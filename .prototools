@@ -1,5 +1,6 @@
 node = "~24"
 pnpm = "~12"
+uv = "~0.13"
 
 [settings]
 auto-install = true
