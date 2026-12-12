@@ -33,13 +33,24 @@ uv run fastapi dev src/server/api.py --host 0.0.0.0
 
 ## Supabase Local
 
-Docker を起動した状態で、別ターミナルのリポジトリルートから実行します。
+Docker Desktop を起動した状態、あるいはDocker Engineがインストールされている状態で、別ターミナルの**リポジトリのルート（`apps/` と `packages/` があるディレクトリ）**から実行します。
 
 ```bash
+# 初回のみ：Supabase CLI をインストール
 pnpm install
+
+# 起動
 pnpm exec supabase --workdir packages start
+
+# 起動状態・接続情報の確認
 pnpm exec supabase --workdir packages status
+
+# 停止
+pnpm exec supabase --workdir packages stop
 ```
+
+`--workdir packages` によって、`packages/supabase/` の設定を使用します。
+初回起動時は Docker イメージのダウンロードに時間がかかります。
 
 Supabase の設定は `packages/supabase/` にあります。DB 接続処理は今後追加します。
 `/health` は API の起動のみを確認するエンドポイントです。
