@@ -1,0 +1,35 @@
+# 改行はリポジトリ内LFに統一。作業ツリーもLFにして Win/Mac/Linux で差分を出さない
+* text=auto eol=lf
+
+# Windows専用スクリプトのみCRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# シェルスクリプトは必ずLF
+*.sh text eol=lf
+
+# バイナリ
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.mp3 binary
+*.mp4 binary
+*.mov binary
+*.zip binary
+*.gz binary
+*.jks binary
+*.keystore binary
+
+# ロックファイルは差分表示から除外
+pnpm-lock.yaml linguist-generated=true -diff
+uv.lock linguist-generated=true -diff
