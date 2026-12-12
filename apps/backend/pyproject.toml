@@ -7,10 +7,17 @@ authors = [
     { name = "黄泉比良坂46(むつみん)", email = "72808408+sasori-256@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.168.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+]
 
 [project.scripts]
-backend = "backend:main"
+server = "server:main"
+
+[tool.uv.build-backend]
+module-name = "server"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
