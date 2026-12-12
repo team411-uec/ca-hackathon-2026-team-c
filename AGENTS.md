@@ -1,0 +1,65 @@
+# AGENTS.md
+
+家の紅茶（茶葉）を写真とバーコードで登録・在庫管理し、AI でおすすめを出すモバイルアプリです（ハッカソン チームC）。
+
+## 最初に読む
+
+- 仕様の正本は `docs/spec.md`。機能・決定事項・未決事項はここにある
+- 作業に関係する資料だけを下の「マップ」から開く。全部読む必要はない
+
+## 守ること
+
+- アプリから DB・Storage・AI・外部API を直接呼ばない。アプリが直接使ってよいのはログイン（Supabase Auth）だけで、それ以外は FastAPI 経由にする
+- `teas`（茶葉マスタ）に書き込むのはバックエンドだけ。ユーザーの修正は `user_tea_overrides` に入れる
+- AI の返却は JSON スキーマで検証し、失敗したら手入力にフォールバックする
+- 残量計算・淹れた記録の減算と取り消し・在庫切れ予測は純粋な関数に切り出し、テストを先に書く（TDD）
+- AI の呼び出し回数には上限がある（今日のおすすめ1日1回、文章での提案し直し1日1回、写真の読み取り1日8回）。呼び出しを増やす変更は上限と無償枠（チャット月3,000回）を確認してから
+- `.env` や API キーはコミットしない
+- 仕様と食い違う実装にするときは、先に `docs/` を直す
+- ドキュメントとコメントは日本語で書く
+
+## コマンド
+
+ツールのバージョンは proto（`.prototools`）と mise（`mise.toml`）で固定している：Node 24、pnpm 12、uv 0.13。Python は 3.14。
+
+| 用途 | 場所 | コマンド |
+| --- | --- | --- |
+| 依存の取得（JS） | ルート | `pnpm install` |
+| アプリの起動 | `apps/mobile` | `pnpm start` |
+| アプリの lint | `apps/mobile` | `pnpm lint` |
+| アプリの型チェック | `apps/mobile` | `pnpm exec tsc --noEmit` |
+| アプリにパッケージ追加 | `apps/mobile` | `pnpm exec expo install <package>` |
+| 依存の取得（Python） | `apps/backend` | `uv sync --locked` |
+| API の起動 | `apps/backend` | `uv run fastapi dev src/server/api.py` |
+| Supabase の起動・確認・停止 | ルート | `pnpm exec supabase --workdir packages start` / `status` / `stop` |
+
+テストの仕組みはまだ入っていない。
+
+## マップ
+
+| やりたいこと | 見る場所 |
+| --- | --- |
+| 機能の仕様、決まったこと・決まっていないことを知る | `docs/spec.md` |
+| 全体の構成、認証の流れ、AI 呼び出しの方針、環境変数を知る | `docs/architecture.md` |
+| テーブル・列・リレーションを知る、マイグレーションを書く | `docs/er.md` → `packages/supabase/` |
+| エンドポイントを追加・変更する | `docs/api.md` → `apps/backend/src/server/` |
+| 処理の順番（写真登録・淹れる・おすすめ・通知）を知る | `docs/sequences.md` |
+| 画面を作る、画面とAPIの対応を知る | `docs/screens.md` → `apps/mobile/src/app/` |
+| Expo / React Native のコードを書く | `apps/mobile/AGENTS.md`（Expo は版ごとに API が変わるので、必ず版に合ったドキュメントを確認する） |
+| バックエンドの環境構築・DB 接続 | `apps/backend/README.md`、`apps/backend/example.env` |
+| DB 接続の取り方 | `apps/backend/src/server/database.py`（`Depends(get_db)`） |
+| 設定値の読み込み | `apps/backend/src/server/config.py` |
+| Supabase のローカル設定 | `packages/supabase/config.jsonc` |
+| 設計書を書く・直す | `.claude/skills/design-doc-writing/SKILL.md` |
+| 資料の一覧と、設計案で足したもの | `docs/README.md` |
+
+## ディレクトリ
+
+```text
+apps/
+  mobile/     Expo アプリ（expo-router、画面は src/app/）
+  backend/    FastAPI（src/server/）
+packages/
+  supabase/   Supabase のローカル設定・マイグレーション
+docs/         仕様書と設計資料
+```
