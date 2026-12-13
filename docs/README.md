@@ -15,7 +15,6 @@
 
 仕様書に書かれていないが、実装に必要なので設計案で追加したものです。チームで確認してください。
 
-- `tea_field_observations`：「複数ユーザーの結果が一致したら teas を書き換えてよい」を判定するため、ユーザーごとの読み取り結果を残すテーブル
-- `users.is_admin`：「管理者が承認したら書き換えてよい」の管理者を表す列
+- `users.is_admin`：tips を承認する管理者を表す列
 - `ai_usage` と `recommendation_cache`：AI Engine の無償枠対策（回数制限とキャッシュ）のためのテーブル
 - 在庫切れのプッシュ通知を毎日送るための定期実行（Cloudflare の Cron Trigger から FastAPI を呼ぶ）

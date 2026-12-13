@@ -29,7 +29,8 @@ flowchart TD
   cups --> timer[抽出タイマー<br/>茶葉情報・tips]
   timer -- 終わり --> rate[星評価]
   rate --> inventory
-  detail -- 情報を直す --> override[茶葉情報の修正]
+  detail -- 情報を直す --> edit[茶葉情報の編集<br/>自分用メモ / みんなの情報]
+  detail -- 履歴を見る --> history[編集履歴<br/>戻す]
 
   register --> camera[撮影・バーコード読み取り]
   camera --> candidates[候補の選択<br/>一致・似ている茶葉]
@@ -60,8 +61,9 @@ flowchart TD
 | 在庫一覧 | 残り杯数（個数）、在庫切れ予想日、劣化が早いものの強調 | `GET /lots` |
 | 在庫の編集 | 個数・残りの割合スライダー・1杯分の使用量・保存容器・開封日 | `PATCH /lots/{lot_id}` |
 | 茶葉の詳細 | フレーバー・産地・特徴（AI推定かどうかの表示）、在庫、星評価、淹れるボタン | `GET /teas/{tea_id}` |
-| 茶葉情報の修正 | 項目ごとの自分用の修正 | `PUT /teas/{tea_id}/overrides` |
-| 杯数を選ぶ | 杯数（初期値1） | `POST /lots/{lot_id}/brews` |
+| 茶葉情報の編集 | 項目ごとに「自分用メモとして保存」か「みんなの茶葉情報を直す」を選ぶ。主観的な項目は自分用メモだけ | `PUT /teas/{tea_id}/notes`、`PATCH /teas/{tea_id}` |
+| 編集履歴 | 共有の茶葉情報を誰がいつ何に変えたか、1つ前に戻す | `GET /teas/{tea_id}/edits`、`POST /teas/{tea_id}/edits/{edit_id}/revert` |
+| 杯数を選ぶ | 杯数（初期値1） | `POST /teas/{tea_id}/brews` |
 | 抽出タイマー | 残り時間、時間の調整、茶葉情報、tips、取り消し | `GET /tips/random`、`DELETE /brews/{brew_id}` |
 | 星評価 | 星3段階とメモ | `PUT /teas/{tea_id}/rating` |
 | 撮影 | カメラ、バーコード読み取り | `POST /registrations/analyze` |

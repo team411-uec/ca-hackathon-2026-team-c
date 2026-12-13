@@ -56,9 +56,8 @@ sequenceDiagram
   F->>V: 記載のない項目（フレーバー分類・産地・標高など）を補完
   V-->>F: 補完した項目（JSON）
   F->>F: JSONスキーマで検証
-  F->>D: tea_field_observations に結果を記録
-  F->>D: teas の空欄を埋める（既存の値は検証できた場合だけ書き換え）
-  F->>D: tea_field_sources を更新
+  F->>D: teas の空欄だけを埋める（値がある項目は書き換えない）
+  F->>D: tea_field_sources に ai と記録
   F->>V: 茶葉の説明文を埋め込み
   V-->>F: 説明文ベクトル
   F->>D: tea_feature_vectors を保存
@@ -74,17 +73,18 @@ sequenceDiagram
   participant D as DB
 
   U->>A: 茶葉を選んで「淹れる」、杯数を選ぶ
-  A->>F: POST /lots/{lot_id}/brews（杯数）
-  F->>D: brew_logs を追加し、inventory_lots の残量を減らす
+  A->>F: POST /teas/{tea_id}/brews（杯数）
+  F->>D: 減らす在庫を決める（開封済み→開封日の古い順）
+  F->>D: brew_logs と brew_log_lots を追加し、inventory_lots の残量を減らす
   F->>D: 抽出時間（本人の調整値 → teas の推奨値）とtipsを1件取得
   F-->>A: 記録・残量・抽出時間・茶葉情報・tips
   A->>A: タイマー開始、茶葉情報とtipsを表示
   opt 抽出時間を調整した
-    A->>F: PUT /teas/{tea_id}/overrides（brew_time_sec）
+    A->>F: PUT /teas/{tea_id}/notes（brew_time_sec）
   end
   opt 誤タップで取り消し
     A->>F: DELETE /brews/{brew_id}
-    F->>D: canceled_at を入れて残量を戻す
+    F->>D: canceled_at を入れ、brew_log_lots の在庫に残量を戻す
   end
 ```
 
@@ -111,7 +111,7 @@ sequenceDiagram
     F->>F: 好みとの一致で加点、星評価で上げ下げ
     F->>V: 絞った候補を渡し、並べ替えと理由付け
     V-->>F: 在庫からの候補・在庫にない候補（JSON）
-    F->>D: 在庫にない候補を teas と名前で照合し紐付け
+    F->>D: 在庫にない候補を teas と照合する（あれば商品名で紐付け、なければ種類名のまま）
     F->>D: recommendation_cache に保存
     F-->>A: 提案
   end
@@ -124,7 +124,35 @@ sequenceDiagram
   end
 ```
 
-## 5. 在庫切れのプッシュ通知（毎日）
+## 5. 茶葉情報の編集
+
+```mermaid
+sequenceDiagram
+  actor U as ユーザー
+  participant A as アプリ
+  participant F as FastAPI
+  participant D as DB
+
+  U->>A: 茶葉の詳細で項目を直し、保存先を選ぶ
+  alt 自分用メモとして保存
+    A->>F: PUT /teas/{tea_id}/notes
+    F->>D: user_tea_notes を保存
+  else みんなの茶葉情報を直す
+    A->>F: PATCH /teas/{tea_id}
+    F->>F: 共有で直せる項目か確認（だめなら 422）
+    F->>D: teas を更新し、tea_edits に変更前後の値を残す
+    F->>D: tea_field_sources を user にする
+    F->>D: 説明文ベクトルを作り直す（tea_feature_vectors）
+  end
+  F-->>A: 更新後の茶葉情報
+  opt 間違った編集を戻す
+    U->>A: 編集履歴から1つ選んで「戻す」
+    A->>F: POST /teas/{tea_id}/edits/{edit_id}/revert
+    F->>D: 変更前の値に戻し、戻したことも tea_edits に残す
+  end
+```
+
+## 6. 在庫切れのプッシュ通知（毎日）
 
 ```mermaid
 sequenceDiagram
@@ -136,7 +164,9 @@ sequenceDiagram
 
   C->>F: POST /internal/jobs/stock-alerts（共有トークン）
   F->>D: 全ユーザーの在庫と直近30日の淹れた記録を取得
-  F->>F: 在庫切れ予想日を計算（記録3回未満は除外）
-  F->>E: 予想日まで3日以内の在庫を持つユーザーに通知を送る
+  F->>F: 茶葉ごとに在庫切れ予想日を計算（記録3回未満は除外）
+  F->>D: stock_alerts で通知済みの茶葉を除く
+  F->>E: 予想日まで3日以内の茶葉があるユーザーに通知を送る
+  F->>D: stock_alerts に送った記録を残す
   E-->>A: プッシュ通知
 ```

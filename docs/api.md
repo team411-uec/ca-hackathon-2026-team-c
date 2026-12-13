@@ -22,11 +22,14 @@
 | メソッド | パス | 内容 |
 | --- | --- | --- |
 | GET | `/teas?q=` | 名前・メーカー・タグで検索（共有の茶葉と自分専用の茶葉） |
-| POST | `/teas/search-by-image` | 個包装の写真から似た茶葉を上位数件返す |
-| GET | `/teas/{tea_id}` | 茶葉の詳細。自分の修正を上書きした値と、項目ごとの情報源を返す |
+| POST | `/teas/search-by-image` | 個包装の写真から似た茶葉を上位数件返す。返すのは茶葉の情報だけで、他の人の写真は返さない |
+| GET | `/teas/{tea_id}` | 茶葉の詳細。共有の値に自分用メモを重ねた値と、項目ごとの出どころ（推定かどうか）を返す |
 | POST | `/teas` | 手入力で自分専用の茶葉を作る |
-| PUT | `/teas/{tea_id}/overrides` | 自分用の修正（抽出時間の調整を含む） |
-| DELETE | `/teas/{tea_id}/overrides/{field_name}` | 自分用の修正を取り消す |
+| PATCH | `/teas/{tea_id}` | みんなの茶葉情報を直す（共有で直せる項目だけ）。`tea_edits` に履歴を残す |
+| GET | `/teas/{tea_id}/edits` | 共有の茶葉情報の編集履歴 |
+| POST | `/teas/{tea_id}/edits/{edit_id}/revert` | その編集を1つ前の値に戻す（戻す操作も履歴に残る） |
+| PUT | `/teas/{tea_id}/notes` | 自分用メモの保存（蒸らし時間の調整・口当たり・感想を含む） |
+| DELETE | `/teas/{tea_id}/notes/{field_name}` | 自分用メモを消す |
 | PUT | `/teas/{tea_id}/rating` | 星評価（1〜3）とメモ |
 
 ## 在庫
@@ -42,7 +45,7 @@
 
 | メソッド | パス | 内容 |
 | --- | --- | --- |
-| POST | `/lots/{lot_id}/brews` | 杯数を送ると、記録を追加して残量を減らす。抽出時間・茶葉情報・tips を1件返す |
+| POST | `/teas/{tea_id}/brews` | 杯数を送ると、記録を追加して残量を減らす。減らす在庫はサーバーが決める（開封済み→開封日の古い順）。蒸らし時間・茶葉情報・tips を1件返す |
 | DELETE | `/brews/{brew_id}` | 淹れた記録を取り消して残量を戻す |
 | GET | `/tips/random` | tips を1件返す（タイマー中に入れ替える用） |
 
@@ -58,7 +61,6 @@
 | メソッド | パス | 内容 |
 | --- | --- | --- |
 | POST | `/admin/tips` | tips の登録・承認（`is_admin` のユーザーだけ） |
-| POST | `/admin/teas/{tea_id}/approve` | 茶葉の項目の値を承認して teas に反映（`is_admin` のユーザーだけ） |
 | POST | `/internal/jobs/stock-alerts` | 在庫切れのプッシュ通知を送る。Cron Trigger から共有トークンで呼ぶ |
 | GET | `/health` | 起動確認。デモ前にコンテナを起こすのにも使う |
 
@@ -68,5 +70,6 @@
 | --- | --- | --- |
 | JWT が無効 | 401 | ログインし直す |
 | 他人の在庫・専用茶葉を触ろうとした | 404 | 存在しない扱い |
+| 共有で直せない項目を `PATCH /teas/{tea_id}` で送った | 422 | 自分用メモとして保存するよう案内する |
 | AI の回数上限に達した | 429 | 「今日はここまで」と表示し、手入力を案内する |
 | AI の応答が壊れていた・使えない | 503（`fallback: manual`） | 手入力の画面に切り替える |
