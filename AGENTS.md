@@ -44,7 +44,8 @@
 | 全体の構成、認証の流れ、AI 呼び出しの方針、環境変数を知る | `docs/architecture.md` |
 | テーブル・列・リレーションを知る、マイグレーションを書く | `docs/er.md` → `packages/supabase/` |
 | エンドポイントを追加・変更する | `docs/api.md` → `apps/backend/src/server/` |
-| 処理の順番（写真登録・淹れる・おすすめ・通知）を知る | `docs/sequences.md` |
+| ユーザーが何をできるか、ある機能の画面・API・処理の流れを一度に引く | `docs/usecases.md` |
+| 処理の順番（写真登録・淹れる・おすすめ・編集・通知）を知る | `docs/sequences.md` |
 | 画面を作る、画面とAPIの対応を知る | `docs/screens.md` → `apps/mobile/src/app/` |
 | Expo / React Native のコードを書く | `apps/mobile/AGENTS.md`（Expo は版ごとに API が変わるので、必ず版に合ったドキュメントを確認する） |
 | バックエンドの環境構築・DB 接続 | `apps/backend/README.md`、`apps/backend/example.env` |
