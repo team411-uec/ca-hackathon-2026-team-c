@@ -1,0 +1,43 @@
+{
+  "description": "品質管理のフック。スクリプトは Claude Code と共有する（.claude/hooks/。説明は docs/quality.md）",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --quiet --no-project --python 3.14 python -B \"$(git rev-parse --show-toplevel)/.claude/hooks/guard_phase.py\" || exit 2",
+            "statusMessage": "編集してよいファイルか確かめています",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --quiet --no-project --python 3.14 python -B \"$(git rev-parse --show-toplevel)/.claude/hooks/check_python_file.py\"",
+            "statusMessage": "ruff と ty で確かめています",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --quiet --no-project --python 3.14 python -B \"$(git rev-parse --show-toplevel)/.claude/hooks/backend_gate.py\"",
+            "statusMessage": "バックエンドのチェックを流しています",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
