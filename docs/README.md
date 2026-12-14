@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | [spec.md](spec.md) | 仕様書（機能・決定事項・未決事項） | 全員 |
 | [architecture.md](architecture.md) | システム構成、デプロイ、認証、AI呼び出しの方針 | 全員 |
+| [backend.md](backend.md) | バックエンドの設計（ヘキサゴナル、モジュールの分け方、ポート、使うライブラリ） | バックエンド |
 | [er.md](er.md) | ER図とテーブル定義 | バックエンド |
 | [usecases.md](usecases.md) | ユースケース図と、ユースケースごとの画面・API・処理の流れの対応 | 全員 |
 | [sequences.md](sequences.md) | 機能ごとの処理の流れ（写真登録・淹れる・おすすめ・編集・通知） | 全員 |

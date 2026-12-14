@@ -69,27 +69,29 @@ flowchart LR
 
 アプリは DB を直接読み書きしないので、RLS は「念のため全拒否」にしておけば足ります。
 
-## ディレクトリ構成（案）
+Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返しません。Supabase のプロジェクトを作ったら、ダッシュボードで JWT Signing Keys に移行してください。
+
+## アプリと API の型の受け渡し
+
+- FastAPI が出す OpenAPI（`/openapi.json`）から、openapi-typescript でアプリ用の型を作る
+- アプリから API を呼ぶときは openapi-fetch と openapi-react-query（TanStack Query）を使う
+- ログインだけは supabase-js で Supabase Auth を直接使う
+- API を変えたら型を作り直し、アプリ側の型エラーで食い違いを見つける（CI での自動化は未導入）
+
+API の約束を、ドキュメントではなく型で守るためです。アプリとバックエンドを別の人が並行して書いても、食い違いがあればすぐ分かります。
+
+## ディレクトリ構成
 
 ```text
 apps/
   mobile/              # Expo アプリ
-  backend/
-    src/server/
-      api.py           # FastAPI の起動（既存）
-      config.py        # 設定値（既存）
-      database.py      # DB 接続（既存）
-      auth.py          # JWT 検証
-      routers/         # エンドポイント（api.md の区分ごと）
-      domain/          # 残量計算・在庫切れ予測など純粋な関数（TDD 対象）
-      services/        # AI Engine・Yahoo・Open-Meteo・Expo Push のクライアント
-      embedding/       # SigLIP 2 とテキスト埋め込み
-      recommend/       # ハイブリッド方式のリコメンド
-    tests/
+  backend/             # FastAPI。中の構成は backend.md
 packages/
   supabase/            # マイグレーションとシードデータ
 docs/
 ```
+
+バックエンドは、ヘキサゴナルアーキテクチャをベースに、機能ごとのモジュール（catalog・inventory・recommendation・account）に分けます。依存のルール、モジュールの担当範囲、使うライブラリは `backend.md` にまとめています。
 
 ## AI呼び出しの方針
 
