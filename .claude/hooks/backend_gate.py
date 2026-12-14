@@ -1,6 +1,6 @@
 """バックエンドのチェックが通るまで、Claude に作業を終わらせない（Stop フック）。
 
-ブランチの分岐元（origin/main）からバックエンドに変更があれば、ruff・ty・pytest を流す。
+ブランチの分岐元（origin/main）からバックエンドに変更があれば、ruff・ty・lint-imports・pytest を流す。
 途中でコミットしていても、分岐元との差分で判定する。
   test フェーズ  : lint と型が通り、テストが「失敗する」（Red）ことを求める
   それ以外       : lint・型・テストがすべて通ることを求める（テスト 0 件は失敗。CI と同じ）
@@ -90,6 +90,7 @@ def run_checks(backend: Path, phase: str) -> list[str]:
         ("ruff check", ("ruff", "check", ".")),
         ("ruff format", ("ruff", "format", "--check", ".")),
         ("ty check", tuple(ty_args)),
+        ("lint-imports（依存のルール。docs/backend.md）", ("lint-imports",)),
     ):
         code, output = run(backend, *args)
         if code != 0:
