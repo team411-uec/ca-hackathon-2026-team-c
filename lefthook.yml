@@ -19,3 +19,14 @@ pre-commit:
       glob: "*.{js,jsx,ts,tsx,json,css}"
       run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+
+# push の前に、時間のかかる型チェックとテストを流す
+pre-push:
+  jobs:
+    - name: backend ty
+      root: apps/backend/
+      run: uv run ty check
+
+    - name: backend pytest
+      root: apps/backend/
+      run: uv run pytest -q
