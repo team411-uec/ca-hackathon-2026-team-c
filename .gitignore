@@ -75,5 +75,9 @@ htmlcov/
 tmp/
 .cache/
 
-# Claude Code (個人設定)
+# Hypothesis（性質ベーステスト）が見つけた反例の保存先
+.hypothesis/
+
+# Claude Code (個人設定・作業フェーズ)
 .claude/settings.local.json
+.claude/phase

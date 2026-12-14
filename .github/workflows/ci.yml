@@ -118,8 +118,10 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run ty check
-      # テストが 0 件 (exit code 5) の間は落とさない
-      - run: uv run pytest || [ $? -eq 5 ]
+      # DB を使う統合テスト（integration）は DATABASE_URL がないのでスキップされる
+      - run: uv run pytest
+        env:
+          HYPOTHESIS_PROFILE: ci
 
   supabase:
     needs: changes
