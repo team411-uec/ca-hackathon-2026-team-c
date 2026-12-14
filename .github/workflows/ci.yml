@@ -118,6 +118,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run ty check
+      # モジュールの依存のルール（docs/backend.md）
+      - run: uv run lint-imports
       # DB を使う統合テスト（integration）は DATABASE_URL がないのでスキップされる
       - run: uv run pytest
         env:

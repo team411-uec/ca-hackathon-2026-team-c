@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.168.0",
+    "psycopg-pool>=3.3.4",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
 ]
@@ -27,6 +28,7 @@ build-backend = "uv_build"
 dev = [
     "httpx>=0.29.0",
     "hypothesis>=6.173.3",
+    "import-linter>=2.17",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
     "ty>=1.4.0",
@@ -55,6 +57,108 @@ possibly-unresolved-reference = "warn"
 [tool.ty.terminal]
 # 警告でも CI を落とす
 error-on-warning = true
+
+# モジュールの依存のルール（docs/backend.md）。`uv run lint-imports` で検査する
+[tool.importlinter]
+root_package = "server"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "モジュールの中は adapters → api → application → ports → domain の向きにだけ依存する"
+type = "layers"
+layers = ["adapters", "api", "application", "ports", "domain"]
+containers = [
+    "server.modules.catalog",
+    "server.modules.inventory",
+    "server.modules.recommendation",
+    "server.modules.account",
+]
+
+[[tool.importlinter.contracts]]
+name = "domain は標準ライブラリだけを使う"
+type = "forbidden"
+source_modules = ["server.modules.*.domain"]
+forbidden_modules = [
+    "fastapi",
+    "pydantic",
+    "pydantic_settings",
+    "psycopg",
+    "psycopg_pool",
+    "httpx",
+    "server.shared",
+    "server.config",
+    "server.main",
+]
+
+[[tool.importlinter.contracts]]
+name = "application は Web・DB・HTTP のライブラリを直接使わない"
+type = "forbidden"
+source_modules = ["server.modules.*.application"]
+forbidden_modules = ["fastapi", "pydantic", "psycopg", "psycopg_pool", "httpx"]
+# shared.db の Connection 型を経由した間接的な import は認める
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "入口のアダプタは出口のアダプタを使わない（組み立ては main.py だけ）"
+type = "forbidden"
+source_modules = ["server.modules.*.adapters.inbound"]
+forbidden_modules = ["server.modules.*.adapters.outbound"]
+
+[[tool.importlinter.contracts]]
+name = "出口のアダプタは入口のアダプタを使わない"
+type = "forbidden"
+source_modules = ["server.modules.*.adapters.outbound"]
+forbidden_modules = ["server.modules.*.adapters.inbound"]
+
+[[tool.importlinter.contracts]]
+name = "shared はモジュールと main.py を使わない"
+type = "forbidden"
+source_modules = ["server.shared"]
+forbidden_modules = ["server.modules", "server.main"]
+
+[[tool.importlinter.contracts]]
+name = "catalog の中身は catalog と main.py だけが import する（他のモジュールは api.py だけを使う）"
+type = "protected"
+protected_modules = [
+    "server.modules.catalog.domain",
+    "server.modules.catalog.application",
+    "server.modules.catalog.ports",
+    "server.modules.catalog.adapters",
+]
+allowed_importers = ["server.modules.catalog", "server.main"]
+
+[[tool.importlinter.contracts]]
+name = "inventory の中身は inventory と main.py だけが import する（他のモジュールは api.py だけを使う）"
+type = "protected"
+protected_modules = [
+    "server.modules.inventory.domain",
+    "server.modules.inventory.application",
+    "server.modules.inventory.ports",
+    "server.modules.inventory.adapters",
+]
+allowed_importers = ["server.modules.inventory", "server.main"]
+
+[[tool.importlinter.contracts]]
+name = "recommendation の中身は recommendation と main.py だけが import する（他のモジュールは api.py だけを使う）"
+type = "protected"
+protected_modules = [
+    "server.modules.recommendation.domain",
+    "server.modules.recommendation.application",
+    "server.modules.recommendation.ports",
+    "server.modules.recommendation.adapters",
+]
+allowed_importers = ["server.modules.recommendation", "server.main"]
+
+[[tool.importlinter.contracts]]
+name = "account の中身は account と main.py だけが import する（他のモジュールは api.py だけを使う）"
+type = "protected"
+protected_modules = [
+    "server.modules.account.domain",
+    "server.modules.account.application",
+    "server.modules.account.ports",
+    "server.modules.account.adapters",
+]
+allowed_importers = ["server.modules.account", "server.main"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

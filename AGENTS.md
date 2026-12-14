@@ -22,7 +22,7 @@
 - `.env` や API キーはコミットしない
 - 仕様と食い違う実装にするときは、先に `docs/` を直す
 - バックエンドはテストを先に書き、人がレビューしてから実装する。実装中にテストを書き換えて通さない。テストが間違っていると思ったら、編集せずに理由を報告する（詳しくは `docs/quality.md`）
-- `.claude/phase` が `implement` のときはテストと `docs/` を、`test` のときは `apps/backend/src/` を編集できない。`test` のときは、新しいテストが失敗する（Red）状態で作業を終える。`.claude/hooks/`・`.claude/settings.json`・`.claude/settings.local.json`・`.claude/phase` はいつでも編集できない
+- `.claude/phase` が `implement` のときはテストと `docs/` を、`test` のときは `apps/backend/src/` を編集できない。`test` のときは、新しいテストが失敗する（Red）状態で作業を終える。`.claude/hooks/`・`.claude/settings.json`・`.claude/settings.local.json`・`.claude/phase`・`.codex/` と、ホームの Claude Code・Codex の設定はいつでも編集できない（Claude Code と Codex のフックで止める）
 - ドキュメントとコメントは日本語で書く
 
 ## コマンド
@@ -37,10 +37,11 @@
 | アプリの型チェック | `apps/mobile` | `pnpm exec tsc --noEmit` |
 | アプリにパッケージ追加 | `apps/mobile` | `pnpm exec expo install <package>` |
 | 依存の取得（Python） | `apps/backend` | `uv sync --locked` |
-| API の起動 | `apps/backend` | `uv run fastapi dev src/server/api.py` |
+| API の起動 | `apps/backend` | `uv run fastapi dev src/server/main.py` |
 | Supabase の起動・確認・停止 | ルート | `pnpm exec supabase --workdir packages start` / `status` / `stop` |
 | API の lint・整形 | `apps/backend` | `uv run ruff check .` / `uv run ruff format .` |
 | API の型チェック | `apps/backend` | `uv run ty check` |
+| API の依存のルールの検査 | `apps/backend` | `uv run lint-imports` |
 | API のテスト | `apps/backend` | `uv run pytest`（統合テストだけ：`uv run pytest -m integration`。Supabase が起動していないとスキップ） |
 
 ## マップ
@@ -57,7 +58,8 @@
 | 画面を作る、画面とAPIの対応を知る | `docs/screens.md` → `apps/mobile/src/app/` |
 | Expo / React Native のコードを書く | `apps/mobile/AGENTS.md`（Expo は版ごとに API が変わるので、必ず版に合ったドキュメントを確認する） |
 | バックエンドの環境構築・DB 接続 | `apps/backend/README.md`、`apps/backend/example.env` |
-| DB 接続の取り方 | `apps/backend/src/server/database.py`（`Depends(get_db)`） |
+| DB 接続の取り方 | `apps/backend/src/server/shared/db.py`（引数に `Db` 型を書く） |
+| アダプタを組み立てる、ルーターを登録する | `apps/backend/src/server/main.py` |
 | 設定値の読み込み | `apps/backend/src/server/config.py` |
 | Supabase のローカル設定 | `packages/supabase/config.jsonc` |
 | テストを書く、品質チェック（フック・CI・型・lint）の仕組みを知る | `docs/quality.md` → `apps/backend/tests/` |

@@ -8,7 +8,8 @@
 - 機能ごとに4つのモジュール（catalog・inventory・recommendation・account）に分ける。モジュールの間は公開窓口（`api.py`）だけでつなぐ、軽いモジュラーモノリスにする
 - ドメインは `dataclass` と純粋な関数、ポートは `typing.Protocol` で書く。Pydantic は入口のアダプタだけで使う
 - DB アクセスは psycopg 3 の生 SQL（非同期）。ORM（SQLModel・SQLAlchemy）は使わない
-- 依存は `main.py` で手で組み立てる。DI コンテナは使わない
+- 依存は `main.py` で手で組み立て、`app.state` 経由で入口に渡す。DI コンテナは使わない
+- 依存のルールは import-linter で CI にかける
 - 分担は層ではなくモジュール（機能）で切る
 
 ## 依存の向き
@@ -43,13 +44,15 @@ flowchart LR
 
 - `domain/` は標準ライブラリだけを import する
   - FastAPI・Pydantic・psycopg・httpx を import しない
-- `application/` は、同じモジュールの `domain/` と `ports.py` と、他のモジュールの `api.py` だけを import する
+- `application/` は、同じモジュールの `domain/` と `ports.py`、他のモジュールの `api.py`、`shared/` だけを import する
+  - FastAPI・Pydantic・psycopg・httpx は直接 import しない。DB の接続を他のモジュールに渡すときは、`shared/db.py` の `Connection` 型を使う
 - `adapters/` はライブラリを import してよい
   - 入口のアダプタは `application/` を呼ぶ。出口のアダプタを直接呼ばない
   - 出口のアダプタは `ports.py` の Protocol を満たすように書く。Protocol は継承しなくてよい
 - `main.py` だけが、出口のアダプタを作ってユースケースに渡す
   - FastAPI の `Depends` で、組み立てたものをルーターに渡す
 - 単純な CRUD（好みの保存、星評価など）でも、`application/` に薄い関数を1つ置き、入口から出口を直接呼ばない
+- これらのルールと、次の「モジュールと担当範囲」の import のルールは、import-linter で検査する（`pyproject.toml` の `[tool.importlinter]`、`uv run lint-imports`）
 
 依存の向きを「外側 → 内側」の一方向にそろえるのは、外部サービスを差し替えやすくするためだ。このアプリは外部とのつなぎ目が7つ以上あり、しかも「Qwen3-VL が使えなくなったら手入力にする」「月の AI の上限に達したら AI を止める」「テストでは偽物を使う」のように、差し替えが仕様の中にすでにある。ポートを決めておけば、これらはどれも `main.py` で渡すアダプタを替えるだけで済む。単純な CRUD にも薄い関数を置くのは、「入口は application だけを呼ぶ」という1つのルールで済ませ、例外を覚えなくてよいようにするためだ。
 
@@ -64,9 +67,9 @@ apps/backend/
     config.py                # 設定値（pydantic-settings）
     shared/                  # どのモジュールからも使うもの
       db.py                  # 接続プールとトランザクション
-      auth.py                # JWT の検証、ユーザーIDの取り出し
-      ai_quota.py            # AI の回数上限（ai_usage）の確認と記録
-      ai_client.py           # AI Engine への接続（openai SDK）
+      auth.py                # JWT の検証、ユーザーIDの取り出し（未作成）
+      ai_quota.py            # AI の回数上限（ai_usage）の確認と記録（未作成）
+      ai_client.py           # AI Engine への接続（openai SDK。未作成）
     modules/
       catalog/
         api.py               # 他のモジュールに公開する関数
@@ -74,7 +77,7 @@ apps/backend/
         application/         # ユースケースごとの関数
         ports.py             # このモジュールが外に求める Protocol
         adapters/
-          inbound/           # HTTP ルーター、内部 API
+          inbound/           # HTTP ルーター（http.py）、内部 API
           outbound/          # repository、外部サービスのクライアント
       inventory/             # 中身は catalog と同じ形
       recommendation/
@@ -91,7 +94,6 @@ apps/backend/
 - ポートの名前は「何をしてほしいか」で付け、外部サービスの名前を入れない
   - 例: `VisionReader`（写真を読み取る）、`ProductLookup`（JAN コードで商品を引く）
   - アダプタの名前に外部サービスの名前を入れる。例: `QwenVisionReader`、`YahooProductLookup`
-- いまの `api.py`（FastAPI の起動）と `database.py` は、モジュールを作り始めるときに `main.py` と `shared/db.py` に移す
 
 ユースケースを1ファイルにするのは、`sequences.md` の図1枚がコードの1ファイルにあたるようにして、資料とコードを行き来しやすくするためだ。クリーンアーキテクチャのように、ユースケースごとに入力・出力のポートや Presenter までは作らない。
 
@@ -153,6 +155,43 @@ apps/backend/
 
 「使えない」を例外ではなく戻り値で返すのは、spec.md で使えないときの動きが決まっていて、通常の分岐の1つだからだ。`Clock` までポートにするのは、在庫切れ予測や「1日1回」の判定を、日付を固定してテストするためだ。
 
+## 組み立て方
+
+```python
+# modules/catalog/ports.py
+class TeaRepository(Protocol):
+    async def find_by_jan(self, jan_code: str) -> Tea | None: ...
+
+
+@dataclass(frozen=True)
+class CatalogAdapters:
+    teas: Callable[[Connection], TeaRepository]  # DB を使うものは「接続 → アダプタ」の関数
+    image_embedder: ImageEmbedder                # DB を使わないものはそのまま
+
+
+# main.py
+app.state.catalog = CatalogAdapters(teas=PgTeaRepository, image_embedder=SiglipEmbedder())
+
+
+# modules/catalog/adapters/inbound/http.py
+@router.get("/teas/{tea_id}")
+async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
+    tea = await show_tea(tea_id, teas=adapters.teas(db))
+    return TeaResponse.from_domain(tea)
+```
+
+- `main.py` が、モジュールごとのアダプタの一式（`ports.py` の `<モジュール名>Adapters`）を作り、`app.state` に入れる
+- 入口のアダプタは、`http.py` の `Adapters` 型でアダプタの一式を受け取る
+- DB を使うアダプタは、リクエストの接続（`shared/db.py` の `Db`）から作る
+  - 一式には「接続を受け取ってアダプタを返す関数」を入れる。クラスをそのまま入れてよい
+- ユースケースの関数は、必要なポートだけを引数で受け取る。アダプタの一式は受け取らない
+- 1つのリクエストは1つのトランザクションになる
+  - `Db` の接続は、リクエストが正常に終われば commit、例外で終われば rollback される
+  - 他のモジュールの `api.py` で書き込むときは、同じ接続を渡す
+- テストでは、`app.state.<モジュール名>` を偽物の一式に差し替える
+
+ユースケースに一式ではなく必要なポートだけを渡すのは、テストで用意する偽物を最小にし、関数の引数を見ればどの外部に触るかが分かるようにするためだ。DB のアダプタを接続ごとに作るのは、1つのリクエストの中の書き込みを、モジュールをまたいでも1つのトランザクションにまとめるためだ。
+
 ## 技術スタック
 
 | 役割 | 使うもの | 補足 |
@@ -160,7 +199,7 @@ apps/backend/
 | HTTP の入口 | FastAPI＋Pydantic v2 | Pydantic は入口のアダプタのスキーマだけで使う |
 | ドメインの型 | 標準の `dataclass` | ドメインをライブラリから切り離す |
 | ポート | 標準の `typing.Protocol` | テスト用の偽物を作りやすい |
-| DB アクセス | psycopg 3（非同期）＋psycopg_pool | ルーターは `async def` にそろえる |
+| DB アクセス | psycopg 3（非同期）＋psycopg_pool | ルーターは `async def` にそろえる。プールは最初に DB を使うときに作る |
 | ベクトル型 | pgvector-python | 非同期の接続には `register_vector_async` で型を登録する |
 | マイグレーション | Supabase CLI | `packages/supabase` で管理する |
 | 設定 | pydantic-settings | 導入済み |
@@ -170,7 +209,7 @@ apps/backend/
 | 画像埋め込み | SigLIP 2 を ONNX に書き出し、onnxruntime（CPU）で動かす | 本番のイメージに PyTorch を入れない |
 | 登録後の後処理 | FastAPI の BackgroundTasks | 情報の補完に使う |
 | 定期実行 | Cloudflare の Cron Trigger | 内部 API を呼ぶ |
-| テスト・静的チェック | pytest・Hypothesis・ruff・ty | 詳しくは `quality.md` |
+| テスト・静的チェック | pytest・Hypothesis・ruff・ty・import-linter | 詳しくは `quality.md` |
 
 使わないもの:
 

@@ -1,13 +1,16 @@
-"""作業フェーズに応じて、Claude が編集してよいファイルを制限する（PreToolUse フック）。
+"""作業フェーズに応じて、AI が編集してよいファイルを制限する（PreToolUse フック）。
+
+Claude Code（.claude/settings.json）と Codex（.codex/hooks.json）の両方から呼ぶ。
 
 フェーズはリポジトリ直下の .claude/phase に人が書く（git では管理しない）。
   test      : テストを書くフェーズ。実装（apps/backend/src/）を編集させない
   implement : 実装するフェーズ。テスト（apps/backend/tests/）と仕様（docs/）を編集させない
   （なし）  : 制限なし
-品質管理の設定（.claude/hooks/、.claude/settings.json、.claude/settings.local.json、.claude/phase）は、
-フェーズに関係なく編集させない。settings.local.json は、人がフックを止めるための抜け道なので守る。
+品質管理の設定（.claude/hooks/、.claude/settings.json、.claude/settings.local.json、.claude/phase、
+.codex/）と、フックを止められるホームの設定（~/.claude/settings.json、~/.codex/ など）は、
+フェーズに関係なく編集させない。settings.local.json などは、人がフックを止めるための抜け道なので守る。
 
-Edit・Write などはファイルのパスで判定する。
+Edit・Write などはファイルのパスで、Codex の apply_patch はパッチに書かれたファイルで判定する。
 Bash はコマンドを字句に分けて、書き込み先だけを判定する。
 （書き込み先：リダイレクト先、rm・mv・sed -i などの対象）
 読むだけのコマンドは止めない。
@@ -21,19 +24,30 @@ import shlex
 import sys
 from pathlib import Path
 
-from hook_common import PROJECT, find_root, read_phase, resolve
+from hook_common import PROJECT, edited_paths, find_root, patch_paths, read_phase, resolve
 
 PROTECTED = (
     ".claude/hooks/",
     ".claude/settings.json",
     ".claude/settings.local.json",
     ".claude/phase",
+    ".codex/",
+)
+# フックを止められる、ホームにある設定
+HOME_PROTECTED = (
+    Path.home() / ".claude" / "settings.json",
+    Path.home() / ".claude" / "settings.local.json",
+    Path.home() / ".codex" / "config.toml",
+    Path.home() / ".codex" / "hooks.json",
+    Path.home() / ".codex" / "requirements.toml",
 )
 PROTECTED_MESSAGE = (
-    "品質管理の設定（.claude/hooks/、.claude/settings.json、.claude/settings.local.json、"
-    ".claude/phase）は Claude からは変更できません。"
+    "品質管理の設定（.claude/hooks/、.claude/settings*.json、.claude/phase、.codex/、"
+    "ホームの Claude Code・Codex の設定）は AI からは変更できません。"
     "変更が必要なら、理由を書いて人に頼んでください。"
 )
+# シェルとして扱うツール名（Claude Code と Codex は Bash。念のため Codex の別名も含める）
+SHELL_TOOLS = {"Bash", "shell", "local_shell", "exec_command"}
 PHASE_RULES = {
     "test": (
         ("apps/backend/src/",),
@@ -73,6 +87,8 @@ def is_under(relative: str, prefixes: tuple[str, ...]) -> bool:
 
 
 def violation(path: Path) -> str | None:
+    if path in HOME_PROTECTED:
+        return PROTECTED_MESSAGE
     root = find_root(path)
     try:
         relative = path.relative_to(root).as_posix()
@@ -184,18 +200,22 @@ def main() -> None:
     tool_input = data.get("tool_input") or {}
     cwd = Path(data.get("cwd") or str(PROJECT))
 
-    if data.get("tool_name") == "Bash":
-        for target in bash_targets(tool_input.get("command") or "", cwd):
+    if data.get("tool_name") in SHELL_TOOLS:
+        command = tool_input.get("command") or ""
+        if isinstance(command, list):
+            command = shlex.join(str(c) for c in command)
+        # シェルから apply_patch を呼ぶ形（ヒアドキュメントでパッチを渡す）も見る
+        targets = bash_targets(command, cwd) + [resolve(p, cwd) for p in patch_paths(command)]
+        for target in targets:
             message = violation(target)
             if message:
-                block(f"{message}\n（Bash で {target} を書き換えようとしています）")
+                block(f"{message}\n（シェルで {target} を書き換えようとしています）")
         return
 
-    raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
-    if raw:
-        message = violation(resolve(raw, cwd))
+    for target in edited_paths(data, cwd):
+        message = violation(target)
         if message:
-            block(message)
+            block(f"{message}\n（{target} を書き換えようとしています）")
 
 
 if __name__ == "__main__":

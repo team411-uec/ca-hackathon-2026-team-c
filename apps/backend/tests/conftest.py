@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from hypothesis import settings
 from pydantic import ValidationError
 
-from server.api import app
 from server.config import get_settings
+from server.main import app
 
 # 性質ベーステスト（Hypothesis）の試行回数。CI では HYPOTHESIS_PROFILE=ci で増やす
 settings.register_profile("dev", max_examples=50)

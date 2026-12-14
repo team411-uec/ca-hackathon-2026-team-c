@@ -63,7 +63,7 @@ APIサーバの操作は`apps/backend`ディレクトリで行う．
 APIサーバの起動コマンド
 
 ```bash
-uv run fastapi dev src/server/api.py --host 0.0.0.0
+uv run fastapi dev src/server/main.py --host 0.0.0.0
 ```
 
 ## 各種開発用URL
