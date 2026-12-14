@@ -4,7 +4,8 @@
   test      : テストを書くフェーズ。実装（apps/backend/src/）を編集させない
   implement : 実装するフェーズ。テスト（apps/backend/tests/）と仕様（docs/）を編集させない
   （なし）  : 制限なし
-品質管理の設定（.claude/hooks/、.claude/settings.json、.claude/phase）は、フェーズに関係なく編集させない。
+品質管理の設定（.claude/hooks/、.claude/settings.json、.claude/settings.local.json、.claude/phase）は、
+フェーズに関係なく編集させない。settings.local.json は、人がフックを止めるための抜け道なので守る。
 
 Edit・Write などはファイルのパスで判定する。
 Bash はコマンドを字句に分けて、書き込み先だけを判定する。
@@ -22,10 +23,15 @@ from pathlib import Path
 
 from hook_common import PROJECT, find_root, read_phase, resolve
 
-PROTECTED = (".claude/hooks/", ".claude/settings.json", ".claude/phase")
+PROTECTED = (
+    ".claude/hooks/",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".claude/phase",
+)
 PROTECTED_MESSAGE = (
-    "品質管理の設定（.claude/hooks/、.claude/settings.json、.claude/phase）は"
-    " Claude からは変更できません。"
+    "品質管理の設定（.claude/hooks/、.claude/settings.json、.claude/settings.local.json、"
+    ".claude/phase）は Claude からは変更できません。"
     "変更が必要なら、理由を書いて人に頼んでください。"
 )
 PHASE_RULES = {
