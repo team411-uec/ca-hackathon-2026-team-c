@@ -11,6 +11,7 @@
 | [sequences.md](sequences.md) | 機能ごとの処理の流れ（写真登録・淹れる・おすすめ・編集・通知） | 全員 |
 | [api.md](api.md) | FastAPI のエンドポイント一覧 | フロント・バック |
 | [screens.md](screens.md) | 画面一覧と画面遷移 | フロント・デザイン |
+| [quality.md](quality.md) | テストの書き方と進め方、品質チェック（Claude Code のフック・CI・型・lint） | バックエンド |
 
 ## 設計案で仕様書に足したもの
 
