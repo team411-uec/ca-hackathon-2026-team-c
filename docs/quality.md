@@ -6,7 +6,8 @@
 
 - バックエンドは「人が受け入れ条件を書く → AI がテストを書く → 人がテストをレビューする → AI が実装する」の順で進める
 - テストを書く段階と実装する段階を `.claude/phase` で切り替え、Claude Code が触れるファイルをフックで制限する
-- Claude Code がバックエンドを変えたら、ruff・ty・pytest が通るまで作業を終わらせない
+- Claude Code がバックエンドを変えたら、ruff・ty・pytest が通るまで作業を終わらせない。テストを書くフェーズでは、逆にテストが失敗する（Red）まで終わらせない
+- テストは同じブランチにコミットしてから実装する。テストだけの状態では push しない
 - 型は ty、lint と整形は ruff で、警告でも CI を落とす
 - テストは単体（DB なし）、統合（実際の DB）、性質ベース（Hypothesis）の3種類
 
@@ -15,14 +16,17 @@
 1. 人が受け入れ条件を書く
    - 仕様に関わるものは `docs/` に書く
    - 小さな変更なら Issue や PR の説明でよい
-2. `echo test > .claude/phase` にして、AI にテストを書かせる
+2. 作業ブランチで `echo test > .claude/phase` にして、AI にテストを書かせる
    - 例を使うテストと、Hypothesis の性質ベーステストの両方を書かせる
-   - テストが失敗する（Red）ことを確かめる
-3. 人がテストをレビューして、マージ（またはコミット）する
+   - まだない関数は `from server.xxx import 関数名` の形で import する。この形の import が解決できないことは、このフェーズでは見逃す
+   - テストが失敗する（Red）状態で作業が終わる
+3. 人がテストをレビューして、同じブランチにコミットする
+   - まだ push しない。テストが落ちる状態なので、lefthook の pre-push と CI が通らないため
+   - 実装の前に別の人にテストを見てもらいたいときは、`LEFTHOOK=0 git push` で push し、ドラフトの PR にする。CI が落ちるのは想定どおり
 4. `echo implement > .claude/phase` にして、AI に実装させる
    - テストと `docs/` は編集できない
    - 全チェックが通るまで作業は終わらない
-5. PR を出し、CI が通ったらレビューしてマージする
+5. push して PR を出し、CI が通ったらレビューしてマージする
 
 実装する段階のテストは、AI にとって動かせないゴールにする。AI はテストが通らないとき、実装ではなくテストのほうを直して通そうとすることがあるので、テストを書く人（段階）と実装する人（段階）を分ける。そのため、テストのレビューは人が必ず行う。AI が書いたテストは、実装の都合に合わせた甘いものになりやすいからだ。
 
@@ -43,16 +47,27 @@
 
 - 編集の前（PreToolUse、`guard_phase.py`）: フェーズに合わないファイルの編集を止める
   - `.claude/hooks/`・`.claude/settings.json`・`.claude/phase` は、フェーズに関係なく編集を止める
-  - Bash から上の3つを書き換えるコマンド（`>`、`rm`、`mv`、`sed -i` など）も止める。`cat` など読むだけなら止めない
+  - Bash は、コマンドの書き込み先だけを見て、上と同じルールで止める
+    - 書き込み先として見るもの: `>`・`>>` のリダイレクト先、`rm`・`mv`・`tee`・`touch` などの対象、`cp` のコピー先、`sed -i` の対象、`git checkout`・`git restore` などに渡したパス
+    - 途中の `cd` は追う（例: `cd apps/backend && sed -i ... tests/x.py` は止める）
+    - 読むだけのコマンド、`2>&1`・`2>/dev/null`、ヒアドキュメントの本文の中の `>` では止めない
+  - フック自体が失敗したときは、黙って通さずに止める
 - 編集の後（PostToolUse、`check_python_file.py`）: 編集した `apps/backend` の `.py` に ruff check・ruff format --check・ty check をかける
   - 問題があれば、その結果を Claude に返して直させる
-- 作業を終える前（Stop、`backend_gate.py`）: `apps/backend` に変更があれば、ruff・ty・pytest を全部流す
+  - テストを書くフェーズでは、ty の `import-not-found`・`missing-module-member`（まだない import）を見逃す
+- 作業を終える前（Stop、`backend_gate.py`）: ブランチの分岐元（`origin/main`）から `apps/backend` に変更があれば、チェックを全部流す
+  - 途中でコミットしていても、分岐元との差分で判定する
+  - テストを書くフェーズでは、lint と型が通り、テストが失敗する（Red）ことを求める。テストがすべて通る、または 0 件なら止める
+  - それ以外では、ruff・ty・pytest がすべて通ることを求める。テストが 0 件なら止める
   - 落ちたら作業を終わらせず、結果を Claude に返す
+  - 前回通ったときから何も変わっていなければ、流し直さない
   - 同じ会話で3回続けて落ちたら、終了を許す。直せない状態で無限に続けさせないため。その場合も CI で止まる
+- Claude Code の worktree（`.claude/worktrees/` の下）で作業しているときは、その worktree を基準にパスを判定する
+  - フェーズは worktree の `.claude/phase` を見て、なければ元のリポジトリのものを使う
 
-ただし、フックは「うっかり」を防ぐもので、抜け道はある。Bash でスクリプトを書いて実行すれば、保護したファイルも書き換えられる。なので、最後の砦は CI と人のレビューで、PR の差分に `apps/backend/tests/` や `.claude/` が入っていたら理由を確かめる。
+ただし、フックは「うっかり」を防ぐもので、抜け道はある。Bash で Python などのスクリプトを書いて実行したり、`git apply` でパッチを当てたりすれば、保護したファイルも書き換えられる。なので、最後の砦は CI と人のレビューで、PR の差分に `apps/backend/tests/` や `.claude/` が入っていたら理由を確かめる。
 
-フックは `uv` で Python を動かすので、`uv` が入っていれば macOS・Linux で動く。Windows ネイティブでは試していない。
+フックは `uv run --python 3.14` で Python 3.14 を使って動かす。古い Python が選ばれると、スクリプトが途中で落ちて、制限が黙って効かなくなることがあるからだ。`uv` が入っていれば macOS・Linux で動く。Windows ネイティブでは試していない。
 
 ## テストの種類と置き場所
 
@@ -75,14 +90,14 @@
 | いつ | ruff | ty | pytest |
 | --- | --- | --- | --- |
 | Claude Code がファイルを編集した後 | ○（そのファイル） | ○（そのファイル） | × |
-| Claude Code が作業を終える前 | ○ | ○ | ○ |
+| Claude Code が作業を終える前 | ○ | ○ | ○（test フェーズでは失敗を求める） |
 | コミット前（lefthook pre-commit） | ○（直して取り込む） | × | × |
 | push 前（lefthook pre-push） | × | ○ | ○ |
 | CI（PR・main） | ○ | ○ | ○（Hypothesis の試行回数を増やす） |
 
 - Hypothesis の試行回数は、手元で 50 回、CI で 300 回
   - `HYPOTHESIS_PROFILE=ci` で切り替える（`tests/conftest.py`）
-- テストが 0 件のとき、pytest は失敗扱いになる
+- テストが 0 件のときは、どこでも失敗扱いにする
 
 ## 型と lint の設定
 
