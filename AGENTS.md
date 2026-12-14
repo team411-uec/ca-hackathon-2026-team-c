@@ -18,7 +18,7 @@
 - `.env` や API キーはコミットしない
 - 仕様と食い違う実装にするときは、先に `docs/` を直す
 - バックエンドはテストを先に書き、人がレビューしてから実装する。実装中にテストを書き換えて通さない。テストが間違っていると思ったら、編集せずに理由を報告する（詳しくは `docs/quality.md`）
-- `.claude/phase` が `implement` のときはテストと `docs/` を、`test` のときは `apps/backend/src/` を編集できない。`test` のときは、新しいテストが失敗する（Red）状態で作業を終える。`.claude/hooks/`・`.claude/settings.json`・`.claude/phase` はいつでも編集できない
+- `.claude/phase` が `implement` のときはテストと `docs/` を、`test` のときは `apps/backend/src/` を編集できない。`test` のときは、新しいテストが失敗する（Red）状態で作業を終える。`.claude/hooks/`・`.claude/settings.json`・`.claude/settings.local.json`・`.claude/phase` はいつでも編集できない
 - ドキュメントとコメントは日本語で書く
 
 ## コマンド
