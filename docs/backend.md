@@ -1,0 +1,182 @@
+# バックエンドの設計
+
+対象: バックエンド（`apps/backend`）を書く人、AI にバックエンドを書かせる人
+
+## TL;DR
+
+- ヘキサゴナルアーキテクチャ（ポート＆アダプタ）をベースにする
+- 機能ごとに4つのモジュール（catalog・inventory・recommendation・account）に分ける。モジュールの間は公開窓口（`api.py`）だけでつなぐ、軽いモジュラーモノリスにする
+- ドメインは `dataclass` と純粋な関数、ポートは `typing.Protocol` で書く。Pydantic は入口のアダプタだけで使う
+- DB アクセスは psycopg 3 の生 SQL（非同期）。ORM（SQLModel・SQLAlchemy）は使わない
+- 依存は `main.py` で手で組み立てる。DI コンテナは使わない
+- 分担は層ではなくモジュール（機能）で切る
+
+## 依存の向き
+
+```mermaid
+flowchart LR
+  subgraph inbound["入口のアダプタ"]
+    http["HTTP ルーター<br/>（Pydantic のスキーマ）"]
+    jobs["内部 API<br/>（Cron から呼ぶ）"]
+  end
+  subgraph inner["内側"]
+    app["application<br/>ユースケースの関数"]
+    domain["domain<br/>dataclass・純粋な関数"]
+    ports["ports.py<br/>Protocol"]
+  end
+  subgraph outbound["出口のアダプタ"]
+    repo["repository<br/>（psycopg の SQL）"]
+    ext["AI Engine・Yahoo!・SigLIP 2<br/>Open-Meteo・Expo Push・Storage"]
+  end
+  main["main.py<br/>組み立て"]
+
+  http --> app
+  jobs --> app
+  app --> domain
+  app --> ports
+  repo -. 実装する .-> ports
+  ext -. 実装する .-> ports
+  main --> http
+  main --> repo
+  main --> ext
+```
+
+- `domain/` は標準ライブラリだけを import する
+  - FastAPI・Pydantic・psycopg・httpx を import しない
+- `application/` は、同じモジュールの `domain/` と `ports.py` と、他のモジュールの `api.py` だけを import する
+- `adapters/` はライブラリを import してよい
+  - 入口のアダプタは `application/` を呼ぶ。出口のアダプタを直接呼ばない
+  - 出口のアダプタは `ports.py` の Protocol を満たすように書く。Protocol は継承しなくてよい
+- `main.py` だけが、出口のアダプタを作ってユースケースに渡す
+  - FastAPI の `Depends` で、組み立てたものをルーターに渡す
+- 単純な CRUD（好みの保存、星評価など）でも、`application/` に薄い関数を1つ置き、入口から出口を直接呼ばない
+
+依存の向きを「外側 → 内側」の一方向にそろえるのは、外部サービスを差し替えやすくするためだ。このアプリは外部とのつなぎ目が7つ以上あり、しかも「Qwen3-VL が使えなくなったら手入力にする」「月の AI の上限に達したら AI を止める」「テストでは偽物を使う」のように、差し替えが仕様の中にすでにある。ポートを決めておけば、これらはどれも `main.py` で渡すアダプタを替えるだけで済む。単純な CRUD にも薄い関数を置くのは、「入口は application だけを呼ぶ」という1つのルールで済ませ、例外を覚えなくてよいようにするためだ。
+
+ほかの構成は、次の理由で選ばなかった。クリーン・オニオン・ヘキサゴナルは「ドメインを中心に置き、外側が内側に依存する」点では同じで、違うのは内側をどこまで細かく分けるかだけだ。このアプリは外部とのつなぎ目が多く、ドメインロジック（在庫を減らす順番、在庫切れ予測、おすすめの点数付け、共有で直せる項目の判定）は薄いので、内側を分けずにつなぎ目を1か所に並べるヘキサゴナルが一番合う。クリーンはユースケースごとに入力・出力のポートや Presenter まで作るので、この規模では書く量が多すぎる。オニオンはドメインをモデルとサービスの2層に分けるが、このアプリのドメインはそこまで厚くない。レイヤード（controller → service → repository）は依存の向きを逆転させないので外部を差し替えにくく、並列開発のしやすさも境界の約束を先に決めれば変わらないので、乗り換える理由にならなかった。
+
+## ディレクトリ構成
+
+```text
+apps/backend/
+  src/server/
+    main.py                  # FastAPI の起動と、アダプタの組み立て
+    config.py                # 設定値（pydantic-settings）
+    shared/                  # どのモジュールからも使うもの
+      db.py                  # 接続プールとトランザクション
+      auth.py                # JWT の検証、ユーザーIDの取り出し
+      ai_quota.py            # AI の回数上限（ai_usage）の確認と記録
+      ai_client.py           # AI Engine への接続（openai SDK）
+    modules/
+      catalog/
+        api.py               # 他のモジュールに公開する関数
+        domain/              # dataclass と純粋な関数
+        application/         # ユースケースごとの関数
+        ports.py             # このモジュールが外に求める Protocol
+        adapters/
+          inbound/           # HTTP ルーター、内部 API
+          outbound/          # repository、外部サービスのクライアント
+      inventory/             # 中身は catalog と同じ形
+      recommendation/
+      account/
+  tests/
+    fakes/                   # ポートの偽物（モジュールをまたいで使い回す）
+    unit/<モジュール名>/      # domain と application のテスト
+    integration/<モジュール名>/  # 出口のアダプタ（repository）のテスト
+```
+
+- 1つのユースケースにつき、`application/` に1つのファイルを置く
+  - 例: `inventory/application/register_by_photo.py`、`inventory/application/brew_tea.py`
+  - ユースケースの名前は `usecases.md` と、処理の流れは `sequences.md` の図とそろえる
+- ポートの名前は「何をしてほしいか」で付け、外部サービスの名前を入れない
+  - 例: `VisionReader`（写真を読み取る）、`ProductLookup`（JAN コードで商品を引く）
+  - アダプタの名前に外部サービスの名前を入れる。例: `QwenVisionReader`、`YahooProductLookup`
+- いまの `api.py`（FastAPI の起動）と `database.py` は、モジュールを作り始めるときに `main.py` と `shared/db.py` に移す
+
+ユースケースを1ファイルにするのは、`sequences.md` の図1枚がコードの1ファイルにあたるようにして、資料とコードを行き来しやすくするためだ。クリーンアーキテクチャのように、ユースケースごとに入力・出力のポートや Presenter までは作らない。
+
+## モジュールと担当範囲
+
+| モジュール | 受け持つユースケース | 書き込むテーブル | API（api.md） |
+| --- | --- | --- | --- |
+| catalog | 名前・写真で茶葉を探す、手入力で茶葉を作る、みんなの茶葉情報を直す・戻す、自分用メモ、星評価、登録後の情報の補完 | teas、tea_field_sources、tea_edits、user_tea_notes、tea_images、tea_feature_vectors、ratings | 茶葉 |
+| inventory | 写真から登録する、在庫の追加・編集・削除、紅茶を入れる・取り消す、tips、在庫切れの通知 | inventory_lots、brew_logs、brew_log_lots、tips、stock_alerts | 登録、在庫、淹れる、`/admin/tips`、`/internal/jobs/stock-alerts` |
+| recommendation | 今日のおすすめ、条件を伝えて提案し直す | recommendation_cache | リコメンド |
+| account | ログイン後のユーザー作成、好み、通知トークン | users、user_preferences | ユーザー・好み |
+| shared | AI の回数上限 | ai_usage | なし |
+
+- 書き込みは、そのテーブルを持つモジュールだけが行う
+- 読み取りは、他のモジュールのテーブルを SQL で直接読んでよい
+  - 例: recommendation は teas・inventory_lots・ratings・brew_logs・user_preferences をまとめて読む
+- 他のモジュールの処理を使うときは、相手の `api.py` の関数を呼ぶ
+  - 相手の `domain/`・`application/`・`adapters/` は import しない
+- 複数のモジュールにまたがって書き込む処理は、`shared/db.py` のトランザクションを相手の `api.py` に渡して、1回で確定する
+  - 例: 写真から登録（inventory）は、同じトランザクションで catalog の `api.py` を呼んで teas・tea_images・tea_edits に書き、自分で inventory_lots に書く
+- `shared/` はどのモジュールも import しない
+- モジュール同士で循環して import しない
+
+厳密なモジュラーモノリス（他のモジュールのテーブルは読み取りも公開関数を通す）にはしない。teas と inventory_lots はほぼすべての機能が読むので、読み取りまで公開関数に通すと、おすすめの集計のように pgvector の1つのクエリで済む処理が、何度もの呼び出しに分かれてしまう。将来サービスを分けたり、大人数で開発したりする予定もないので、厳密に分ける利点がない。一方で「担当がフォルダで分かれ、互いの中身を勝手に触らない」ことは5人の並列開発に効くので、書き込みと import のルールだけを決めた。
+
+## 分担の切り方
+
+- 1人が1つのモジュールを、入口から DB まで担当する
+  - catalog・inventory・recommendation・account に1人ずつ、残りの1人がアプリ
+- モジュールの間の約束は、先に `api.py` の関数の形（引数と戻り値の型）だけを書いて決める
+  - 中身ができるまでは、相手は `tests/fakes/` の偽物で開発を進める
+- アプリとの約束は OpenAPI（`api.md` と FastAPI の `/openapi.json`）、DB との約束はマイグレーション（`packages/supabase`）で決める
+
+層ごと（ルーター担当・DB 担当など）に分けると、どの機能も全員の作業を待つことになり、かえって詰まる。並列に進められるかどうかは、アーキテクチャの種類よりも、境界の約束を先に決めておくかどうかで決まる。
+
+## ポートとアダプタ
+
+外部とのつなぎ目と、そのポートの例。名前は仮で、実装するときに決める。
+
+| つなぎ目 | ポート（例） | 本番のアダプタ | 使うモジュール |
+| --- | --- | --- | --- |
+| DB | `TeaRepository`、`LotRepository` など | psycopg 3 の SQL | すべて |
+| 写真の保存 | `ImageStorage` | Supabase Storage | catalog |
+| パッケージ写真の読み取り | `VisionReader` | AI Engine の Qwen3-VL | inventory |
+| JAN コードで商品を引く | `ProductLookup` | Yahoo!ショッピング | inventory |
+| 個包装写真の埋め込み | `ImageEmbedder` | SigLIP 2（onnxruntime） | catalog |
+| 説明文の埋め込み | `TextEmbedder` | AI Engine の multilingual-e5-large | catalog |
+| 情報の補完・おすすめの文章 | `TeaInfoCompleter`、`RecommendationWriter` | AI Engine のチャットモデル | catalog、recommendation |
+| 気温 | `WeatherProvider` | Open-Meteo | recommendation |
+| プッシュ通知 | `PushSender` | Expo Push | inventory |
+| 今日の日付 | `Clock` | システムの時計 | inventory、recommendation |
+
+- ポートは、それを使うモジュールの `ports.py` に置く
+  - 同じ外部サービスを複数のモジュールが使うときも、ポートはモジュールごとに必要な形で定義する
+  - 外部サービスへの接続（SDK のクライアントを作る、AI の回数上限を確かめる）は `shared/` に置き、各モジュールのアダプタがそれを使う
+- AI を使うアダプタは、呼ぶ前に `shared/ai_quota.py` で回数上限を確かめる
+- AI が使えないとき（上限に達した、応答が壊れていた、モデルが終了した）は、アダプタが「使えない」ことを戻り値で返す。ユースケースはそれを見て手入力の案内に切り替える
+- 日付を使う処理（在庫切れ予測、1日1回のおすすめ）は `Clock` から今日の日付を受け取る
+
+「使えない」を例外ではなく戻り値で返すのは、spec.md で使えないときの動きが決まっていて、通常の分岐の1つだからだ。`Clock` までポートにするのは、在庫切れ予測や「1日1回」の判定を、日付を固定してテストするためだ。
+
+## 技術スタック
+
+| 役割 | 使うもの | 補足 |
+| --- | --- | --- |
+| HTTP の入口 | FastAPI＋Pydantic v2 | Pydantic は入口のアダプタのスキーマだけで使う |
+| ドメインの型 | 標準の `dataclass` | ドメインをライブラリから切り離す |
+| ポート | 標準の `typing.Protocol` | テスト用の偽物を作りやすい |
+| DB アクセス | psycopg 3（非同期）＋psycopg_pool | ルーターは `async def` にそろえる |
+| ベクトル型 | pgvector-python | 非同期の接続には `register_vector_async` で型を登録する |
+| マイグレーション | Supabase CLI | `packages/supabase` で管理する |
+| 設定 | pydantic-settings | 導入済み |
+| JWT の検証 | PyJWT（`PyJWKClient`） | Supabase の公開鍵（JWKS）で手元で検証する |
+| 外部 API | httpx（`AsyncClient`） | Yahoo!・Open-Meteo・Expo Push |
+| AI Engine | openai の公式 SDK | `base_url` を AI Engine に向ける（OpenAI 互換） |
+| 画像埋め込み | SigLIP 2 を ONNX に書き出し、onnxruntime（CPU）で動かす | 本番のイメージに PyTorch を入れない |
+| 登録後の後処理 | FastAPI の BackgroundTasks | 情報の補完に使う |
+| 定期実行 | Cloudflare の Cron Trigger | 内部 API を呼ぶ |
+| テスト・静的チェック | pytest・Hypothesis・ruff・ty | 詳しくは `quality.md` |
+
+使わないもの:
+
+- ORM（SQLModel・SQLAlchemy）
+- Alembic
+- DI コンテナ
+- Celery・Redis などのキュー
+
+ORM を使わないのは、ヘキサゴナルの考え方と合わないうえに、利点がほとんど残らないからだ。SQLModel の売りは「DB のテーブル・API の入出力・ドメインのモデルを1つのクラスで兼ねられる」ことで、これらを分けるヘキサゴナルでは使う理由がなくなる。スキーマは Supabase のマイグレーションで管理していて、pgvector・部分ユニーク制約・`text[]` も使うので、ORM にスキーマを作らせる利点もない。クエリは30個前後で、pgvector の類似検索のような SQL らしいものが多いので、repository の中に SQL を手で書くほうが素直だ。psycopg はすでに依存に入っている。キューと DI コンテナは、この規模では BackgroundTasks・Cron Trigger と `main.py` での手組みで足りる。

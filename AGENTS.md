@@ -14,6 +14,10 @@
 - AI が teas を埋めるのは、新しい茶葉を登録するときの空欄だけ。既存の値を AI で書き換えない
 - AI の返却は JSON スキーマで検証し、失敗したら手入力にフォールバックする
 - 残量計算・淹れた記録の減算と取り消し・在庫切れ予測は純粋な関数に切り出し、テストを先に書く（TDD）
+- バックエンドはヘキサゴナル＋機能ごとのモジュールで書く（`docs/backend.md`）
+  - `domain/` は標準ライブラリだけを import する（FastAPI・Pydantic・psycopg を使わない）
+  - 他のモジュールは `api.py` だけを import する。テーブルへの書き込みは、そのテーブルを持つモジュールだけが行う
+  - DB は psycopg の生 SQL で書く。ORM（SQLModel・SQLAlchemy）は入れない
 - AI の呼び出し回数には上限がある（1人1日：今日のおすすめ1回、文章での提案し直し1回、写真の読み取り8回。全ユーザー合計の月：チャット2,700回、埋め込み9,000回）。呼び出しを増やす変更は、上限と無償枠（チャット月3,000回）を確認してから
 - `.env` や API キーはコミットしない
 - 仕様と食い違う実装にするときは、先に `docs/` を直す
@@ -46,7 +50,8 @@
 | 機能の仕様、決まったこと・決まっていないことを知る | `docs/spec.md` |
 | 全体の構成、認証の流れ、AI 呼び出しの方針、環境変数を知る | `docs/architecture.md` |
 | テーブル・列・リレーションを知る、マイグレーションを書く | `docs/er.md` → `packages/supabase/` |
-| エンドポイントを追加・変更する | `docs/api.md` → `apps/backend/src/server/` |
+| バックエンドのコードをどこに置くか、どのモジュールが何を持つかを知る | `docs/backend.md` |
+| エンドポイントを追加・変更する | `docs/api.md` → `docs/backend.md`（担当モジュール） → `apps/backend/src/server/` |
 | ユーザーが何をできるか、ある機能の画面・API・処理の流れを一度に引く | `docs/usecases.md` |
 | 処理の順番（写真登録・淹れる・おすすめ・編集・通知）を知る | `docs/sequences.md` |
 | 画面を作る、画面とAPIの対応を知る | `docs/screens.md` → `apps/mobile/src/app/` |
@@ -64,7 +69,7 @@
 ```text
 apps/
   mobile/     Expo アプリ（expo-router、画面は src/app/）
-  backend/    FastAPI（src/server/）
+  backend/    FastAPI（src/server/。モジュールの構成は docs/backend.md）
 packages/
   supabase/   Supabase のローカル設定・マイグレーション
 docs/         仕様書と設計資料
