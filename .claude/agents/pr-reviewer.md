@@ -26,10 +26,10 @@ gh pr diff <番号>
 
 `<root>` はリポジトリのメインのチェックアウトの絶対パス（`git rev-parse --path-format=absolute --git-common-dir` の親）。
 
-PR のブランチのワークツリーが Orca にあれば、そこを使う。`linkedPR` が PR 番号と一致するもの、または `branch` が `refs/heads/<headRefName>` と一致するものを探す。
+PR のブランチのワークツリーが手元にあれば、そこを使う。`branch` が `refs/heads/<headRefName>` と一致するものを探す（ワークツリーを管理するツールで作ったものも、ここに出る）。
 
 ```sh
-orca worktree list --repo path:<root> --json
+git -C <root> worktree list --porcelain
 ```
 
 ただし、PR の中身とずれていないときだけ使う。メインのチェックアウト（`<root>`）は使わない。
@@ -37,20 +37,19 @@ orca worktree list --repo path:<root> --json
 - `git -C <ワークツリー> rev-parse HEAD` が PR の `headRefOid` と同じ
 - `git -C <ワークツリー> status --porcelain` が空（作者の未コミットの変更がない）
 
-当てはまるものがなければ、Orca で検証用のワークツリーを作り、検証が終わったら消す。fork からの PR でも取れるように、`pull/<番号>/head` を取ってくる。
+当てはまるものがなければ、検証用のワークツリーを detached で作り、検証が終わったら消す。fork からの PR でも取れるように、`pull/<番号>/head` を取ってくる。
 
 ```sh
 git -C <root> fetch origin +pull/<番号>/head:refs/remotes/origin/pr/<番号>
-orca worktree create --repo path:<root> --name review-pr-<番号> --branch review-pr-<番号> --base-branch origin/pr/<番号> --pr <番号> --no-parent --setup skip --json
+git -C <root> worktree add --detach "${TMPDIR:-/tmp}/review-pr-<番号>" refs/remotes/origin/pr/<番号>
 # 検証後
-orca worktree rm --worktree path:<作ったワークツリーのパス> --force --json
-git -C <root> branch -D review-pr-<番号>   # 名前が使われていて番号が付いたときは、作成時の JSON の branch を使う
+git -C <root> worktree remove --force "${TMPDIR:-/tmp}/review-pr-<番号>"
 git -C <root> update-ref -d refs/remotes/origin/pr/<番号>
 ```
 
 作ったばかりのワークツリーには `node_modules` も `apps/backend/.env` もない（git で管理していない）。
 
-- 作業場所のファイルは書き換えない（依存の取得で生成されるファイルは除く）。`pnpm install` は lefthook の postinstall で共有の `.git/hooks/` も書き直すが、中身は同じなので気にしなくてよい
+- 作業場所のファイルは書き換えない（依存の取得で生成されるファイルは除く）。`pnpm install`（と、`node_modules` がないときに依存の取得を自動で走らせる `pnpm exec`）は lefthook の postinstall で共有の `.git/hooks/` も書き直すが、中身は同じなので気にしなくてよい
 - Bash は呼ぶたびにカレントディレクトリが戻るので、作業場所で流すコマンドは毎回 `cd <作業場所の絶対パス> && ...` の形にする。メインのチェックアウトで流してしまわないため
 
 ## 3. 変更に応じてチェックを流す
