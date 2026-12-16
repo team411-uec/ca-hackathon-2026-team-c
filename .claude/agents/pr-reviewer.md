@@ -24,39 +24,44 @@ gh pr diff <番号>
 
 ## 2. 検証用の作業場所を用意する
 
-PR のブランチのワークツリーが Orca にあれば、そこを使う。
+`<root>` はリポジトリのメインのチェックアウトの絶対パス（`git rev-parse --path-format=absolute --git-common-dir` の親）。
+
+PR のブランチのワークツリーが Orca にあれば、そこを使う。`linkedPR` が PR 番号と一致するもの、または `branch` が `refs/heads/<headRefName>` と一致するものを探す。
 
 ```sh
-orca worktree list --json   # branch が PR の headRefName と一致するものを探す
+orca worktree list --repo path:<root> --json
 ```
 
-なければ、Orca で検証用のワークツリーを作り、検証が終わったら消す。
+なければ、Orca で検証用のワークツリーを作り、検証が終わったら消す。fork からの PR でも取れるように、`pull/<番号>/head` を取ってくる。
 
 ```sh
-git fetch origin <headRefName>
-orca worktree create --name review-pr-<番号> --base-branch origin/<headRefName> --pr <番号> --no-parent --setup skip --json
-# 検証後
-orca worktree rm --worktree id:<作成時に返った id> --force --json
+git -C <root> fetch origin pull/<番号>/head:refs/remotes/origin/pr/<番号>
+orca worktree create --repo path:<root> --name review-pr-<番号> --base-branch origin/pr/<番号> --pr <番号> --no-parent --setup skip --json
+# 検証後。作成時に返った branch（review-pr-<番号> に接頭辞が付いたもの）も消す
+orca worktree rm --worktree path:<作ったワークツリーのパス> --force --json
+git -C <root> branch -D <作成時に返った branch>
+git -C <root> update-ref -d refs/remotes/origin/pr/<番号>
 ```
 
-作業場所のファイルは書き換えない（依存の取得で生成されるファイルは除く）。
+- 作業場所のファイルは書き換えない（依存の取得で生成されるファイルは除く）
+- Bash は呼ぶたびにカレントディレクトリが戻るので、作業場所で流すコマンドは毎回 `cd <作業場所の絶対パス> && ...` の形にする。メインのチェックアウトで流してしまわないため
 
 ## 3. 変更に応じてチェックを流す
 
-CI と同じチェックを手元でも流す。結果はコマンドと一緒に報告する。CI の状態は `gh pr checks <番号>` で確かめる。
+CI（`.github/workflows/ci.yml`）と同じチェックを手元でも流す。どのチェックを流すかは、CI の paths-filter と同じく、変更したファイルで決める。結果はコマンドと一緒に報告する。CI の状態は `gh pr checks <番号>` で確かめる。
 
-| 変更した場所 | 流すもの（作業場所で） |
-| --- | --- |
-| `apps/backend/` | `uv sync --locked`、`uv run ruff check .`、`uv run ruff format --check .`、`uv run ty check`、`uv run lint-imports`、`uv run pytest`。DB を使う変更なら `uv run pytest -m integration` も |
-| `apps/mobile/` | `pnpm install --frozen-lockfile`（ルート）、`pnpm lint`、`pnpm exec tsc --noEmit`、`pnpm test` |
-| `packages/supabase/` | `pnpm exec supabase --workdir packages db reset`、`pnpm exec supabase --workdir packages db lint --level warning --fail-on error`。制約や索引を変えたなら、`docker exec supabase_db_packages psql -U postgres` で通る値と弾かれる値を実際に入れて確かめる（最後に `rollback` するか、検証用の行を消す） |
-| `docs/` だけ | チェックは流さず、他の資料・コードとの食い違いを読む |
+| チェック | 流す条件（変更したファイル） | 流すもの（作業場所で） |
+| --- | --- | --- |
+| backend | `apps/backend/**`、`.prototools`、`ci.yml` | `apps/backend` で `uv sync --locked`、`uv run ruff check .`、`uv run ruff format --check .`、`uv run ty check`、`uv run lint-imports`、`HYPOTHESIS_PROFILE=ci uv run pytest`。DB を使う変更なら `uv run pytest -m integration` も |
+| mobile | `apps/mobile/**`、ルートの `package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`、`.prototools`、`ci.yml` | ルートで `pnpm install --frozen-lockfile`、`apps/mobile` で `pnpm lint`、`pnpm format:check`、`pnpm typecheck`、`pnpm test` |
+| supabase | `packages/supabase/**`、`ci.yml` | `pnpm exec supabase --workdir packages db reset`、`pnpm exec supabase --workdir packages db lint --level warning --fail-on error`。制約や索引を変えたなら、`docker exec supabase_db_packages psql -U postgres` で通る値と弾かれる値を実際に入れて確かめる（最後に `rollback` するか、検証用の行を消す） |
+| 資料と設定 | 上のどれにも当たらない（`docs/`、`AGENTS.md`、`.claude/` など） | チェックは流さず、他の資料・コードとの食い違いと、書いてある手順が実際に動くかを確かめる |
 
 ローカルの Supabase は全ワークツリーで1つ（`project_id` が `packages`、ポートは固定）を共有している。
 
-- 起動していなければ `pnpm exec supabase --workdir packages start` で起動する。Docker が動いていなければ `orb start` で OrbStack を起動する
-- `db reset` は DB の中身を、そのブランチのマイグレーションで作り直す。実行したら報告に書く
-- 別のレビューと同時に Supabase を使わない
+- 起動していなければ `pnpm exec supabase --workdir packages start` で起動する。Docker が動いていなければ起動する（OrbStack なら `orb start`）
+- ローカルの DB の中身は使い捨てとして扱う（マイグレーションとシードで作り直せる）。`db reset` は DB の中身を、そのブランチのマイグレーションで作り直すので、実行したら報告に書く
+- 複数の PR を検証するときに、Supabase を使う検証を同時に走らせない。呼び出す側が順番に流す
 
 ## 4. 観点
 
@@ -73,8 +78,8 @@ CI と同じチェックを手元でも流す。結果はコマンドと一緒�
    - `.env` や API キー、トークンが差分に入っている
 4. テストと TDD
    - 純粋な関数（残量計算・減算と取り消し・在庫切れ予測）にテストがあるか。境界値や不正な入力を確かめているか
-   - 実装と同じ PR でテストが書き換えられていないか。書き換えがあれば、人がレビューしたものかを PR の説明で確かめる。説明がなければ「人の判断が必要」にする
-   - `.claude/hooks/`・`.claude/settings*.json`・`.codex/` が差分にあれば、理由を確かめる（`docs/quality.md`）
+   - 実装の途中でテストが書き換えられていないか。`docs/quality.md` の進め方では、テストのコミットが先にあり、そのあと実装のコミットが続く。`git log --stat --reverse origin/main..HEAD -- apps/backend/tests/` などで、実装のコミットがテストに触れていないかを見る。触れていれば、人がレビューしたものかを PR の説明で確かめ、説明がなければ「人の判断が必要」にする
+   - `apps/backend/tests/`・`.claude/`・`.codex/` が差分にあれば、理由を確かめる（`docs/quality.md`）
 5. Issue の完了条件：1つずつ、満たしているか・未確認かを判定する
 6. セキュリティ：RLS が全拒否のままか、署名付き URL を本人以外に出していないか、認証なしで呼べる API が増えていないか
 7. PR の形：タイトルが `feat: ...` などの形か、説明に何を確かめたかが書いてあるか、ドキュメントとコメントが日本語か
