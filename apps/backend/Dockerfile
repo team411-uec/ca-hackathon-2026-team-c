@@ -20,4 +20,6 @@ COPY --from=build --chown=app:app /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER app
 EXPOSE 8000
+# Worker（apps/worker）が X-Forwarded-Proto・X-Forwarded-For を上書きしてから渡すので、それを信用する
+# Worker は https を http に変えてコンテナに渡すため、これがないとリダイレクト先などが http になる
 CMD ["uvicorn", "server.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

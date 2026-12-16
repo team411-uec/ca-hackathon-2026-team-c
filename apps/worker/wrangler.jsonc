@@ -10,11 +10,14 @@
   "containers": [
     {
       "class_name": "Api",
-      "image": "../backend/Dockerfile",
-      // 1/2 vCPU・4GiB。SigLIP 2 を同じコンテナで動かすため（docs/spec.md の「デプロイ先」）
-      "instance_type": "standard-1",
-      // デモの規模なので1台だけ動かす
-      "max_instances": 1
+      // コンテナの起動・停止を Durable Object（src/index.ts の Api）が受け持つ方式
+      // インスタンスの大きさは、起動するときに src/index.ts で渡す
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "../backend/Dockerfile"
+        }
+      }
     }
   ],
   "durable_objects": {

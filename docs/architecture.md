@@ -17,6 +17,7 @@ flowchart LR
   end
 
   subgraph cf["Cloudflare"]
+    worker["Worker<br/>コンテナへの中継"]
     cron["Cron Trigger<br/>毎日1回"]
     subgraph container["Containers（standard-1）"]
       api["FastAPI"]
@@ -35,7 +36,8 @@ flowchart LR
   app -- "ログイン（SDK）" --> auth
   auth -- "確認コード" --> smtp
   smtp -. メール .-> app
-  app -- "HTTPS＋JWT" --> api
+  app -- "HTTPS＋JWT" --> worker
+  worker --> api
   api --> siglip
   api --> db
   api --> storage
@@ -43,7 +45,7 @@ flowchart LR
   api --> yahoo
   api --> weather
   api --> expo
-  cron --> api
+  cron --> worker
   expo -. 通知 .-> app
 ```
 
@@ -62,7 +64,8 @@ flowchart LR
 | Yahoo!ショッピング | JANコードから商品名・メーカー・内容量を取得 | アプリ登録が必要 |
 | Open-Meteo | リコメンド用の気温 | 無料は非商用のみ |
 | Expo Push | 在庫切れのプッシュ通知 | トークンは `users.push_token` |
-| Cron Trigger | 在庫切れ通知の定期実行 | 毎日1回 FastAPI の内部APIを呼ぶ |
+| Worker | アプリからのリクエストを FastAPI のコンテナに中継し、コンテナの起動・停止を受け持つ | `apps/worker` |
+| Cron Trigger | 在庫切れ通知の定期実行 | Worker に置き、毎日1回 FastAPI の内部APIを呼ぶ |
 
 ## 認証の流れ
 

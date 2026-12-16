@@ -6,8 +6,10 @@ FastAPI（`apps/backend`）を Cloudflare Containers で動かすための Worke
 アプリ ──HTTPS──▶ Worker（team-c-api）──▶ コンテナ（apps/backend/Dockerfile、standard-1 を1台）
 ```
 
+- コンテナは、名前を固定した1つの Durable Object（`src/index.ts` の `Api`）が起動・停止する。なので1台だけ動く（Containers の `durable_object` 方式）
 - コンテナは10分使われないとスリープし、次のリクエストで起動し直す
 - FastAPI の環境変数は Worker のシークレットに入れておき、コンテナを起動するときに渡す（`src/index.ts` の `API_ENV_NAMES`）
+- `X-Forwarded-Proto` と `X-Forwarded-For` は Worker が上書きしてから渡す（クライアントが偽れないように）
 
 ## 手元で動かす
 
@@ -33,7 +35,8 @@ curl http://localhost:8787/health/db   # {"database":"ok"}
 
 1. Cloudflare のアカウントで Workers Paid プラン（月5ドル）を契約する。Containers は Paid プランでしか使えない
 2. `apps/worker` で `pnpm exec wrangler login` を実行し、ブラウザでログインする
-3. シークレットを登録する。値は本番の Supabase などから取る（`docs/architecture.md` の「環境変数（FastAPI）」）
+3. 下の「デプロイする」でデプロイし、`/health` が返ることを確かめる
+4. シークレットを登録する。値は本番の Supabase などから取る（`docs/architecture.md` の「環境変数（FastAPI）」）
 
    ```sh
    pnpm exec wrangler secret put DATABASE_URL
@@ -45,9 +48,9 @@ curl http://localhost:8787/health/db   # {"database":"ok"}
    pnpm exec wrangler secret put INTERNAL_JOB_TOKEN
    ```
 
-   まだ値がないものは飛ばしてよい（登録していない変数は、コンテナに渡さない）。
+   まだ値がないものは飛ばしてよい（登録していない変数は、コンテナに渡さない）。デプロイより前に登録しようとすると、空の Worker を作るかを聞かれるので、先にデプロイする
 
-### 毎回
+### デプロイする
 
 ```sh
 # apps/worker で
@@ -56,8 +59,8 @@ pnpm run deploy
 
 - `pnpm deploy` は pnpm 自身のコマンドなので、`pnpm run deploy` と書く
 - Docker でイメージをビルドしてから送るので、Docker を起動しておく
-- デプロイが終わると Worker の URL（`https://team-c-api.<アカウント>.workers.dev`）が表示される。新しいコンテナに入れ替わるまで、少し時間がかかることがある
-- シークレットはコンテナを起動するときに渡すので、変えたあとはコンテナが起動し直すまで古い値のまま
+- デプロイが終わると Worker の URL（`https://team-c-api.<アカウント>.workers.dev`）が表示される
+- 環境変数はコンテナを起動するときに渡すので、シークレットを変えたあとは、コンテナが起動し直すまで古い値のまま（実際のデプロイで確かめたら、ここを直す）
 
 ## デモの前にコンテナを起こす
 
