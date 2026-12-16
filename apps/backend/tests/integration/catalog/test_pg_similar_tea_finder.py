@@ -7,8 +7,10 @@ import uuid
 from collections.abc import AsyncIterator
 
 import pytest
+from pgvector import Vector
 from pgvector.psycopg import register_vector_async
 from psycopg import AsyncConnection
+
 from server.modules.catalog.adapters.outbound.pg_similar_tea_finder import (
     PgSimilarTeaFinder,
 )
@@ -29,7 +31,7 @@ async def _make_tea_image(
     await connection.execute(
         "insert into tea_images (tea_id, uploaded_by, kind, storage_path, embedding)"
         " values (%(tea_id)s, %(user_id)s, 'sachet', 'dummy', %(embedding)s)",
-        {"tea_id": tea_id, "user_id": user_id, "embedding": embedding},
+        {"tea_id": tea_id, "user_id": user_id, "embedding": Vector(embedding)},
     )
 
 

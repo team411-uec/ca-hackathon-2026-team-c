@@ -10,6 +10,7 @@ import io
 import numpy as np
 import pytest
 from PIL import Image, UnidentifiedImageError
+
 from server.modules.catalog.adapters.outbound.siglip_onnx_infer import preprocess_image
 
 

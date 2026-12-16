@@ -5,11 +5,11 @@ ImageEmbedder・SimilarTeaFinder はどちらもポートの偽物に差し替�
 """
 
 import pytest
+
 from server.modules.catalog.application.find_similar_teas_by_photo import (
     find_similar_teas_by_photo,
 )
 from server.modules.catalog.domain.similar_tea import SimilarTea
-
 from server.modules.catalog.ports import ImageEmbeddingError
 
 

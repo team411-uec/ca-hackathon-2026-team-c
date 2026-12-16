@@ -9,10 +9,10 @@
 import threading
 
 import pytest
+
 from server.modules.catalog.adapters.outbound.siglip_image_embedder import (
     SiglipImageEmbedder,
 )
-
 from server.modules.catalog.ports import ImageEmbeddingError
 
 

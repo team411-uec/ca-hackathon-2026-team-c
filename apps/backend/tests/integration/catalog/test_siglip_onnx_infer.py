@@ -9,6 +9,7 @@ import io
 
 import pytest
 from PIL import Image
+
 from server.modules.catalog.adapters.outbound.siglip_onnx_infer import load_siglip_vision_infer
 
 pytestmark = pytest.mark.model
