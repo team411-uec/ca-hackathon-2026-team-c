@@ -42,26 +42,34 @@ export class Api extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
-    // 同時に来たリクエストは、1回の起動を一緒に待つ
+    const container = this.ctx.container!;
+    // 毎回 /health を確かめる。固まったコンテナに渡し続けないように、温まったあとも省かない
+    // 同時に来たリクエストは、1回の確認（と起動）を一緒に待つ
     this.starting ??= this.startAndWaitForPort().finally(() => {
       this.starting = undefined;
     });
-    await this.starting;
+    try {
+      await this.starting;
+    } catch (error) {
+      console.error(error);
+      return Response.json(
+        { detail: "API を起動できなかった。しばらくしてからやり直す" },
+        { status: 503, headers: { "retry-after": "10" } },
+      );
+    }
 
-    const original = new URL(request.url);
+    // コンテナへは http で渡す。ホストは書き換えない（FastAPI がリダイレクト先などの URL を作るときに使うため）
     const url = new URL(request.url);
     url.protocol = "http:";
-    url.host = "container";
     const forwarded = new Request(url, request);
-    forwarded.headers.delete("host");
     // FastAPI は X-Forwarded-* を信用する（apps/backend/Dockerfile）。クライアントが付けた値で偽れないように、ここで上書きする
-    forwarded.headers.set("x-forwarded-proto", original.protocol.replace(":", ""));
+    forwarded.headers.set("x-forwarded-proto", new URL(request.url).protocol.replace(":", ""));
     forwarded.headers.delete("x-forwarded-for");
     const clientIp = request.headers.get("cf-connecting-ip");
     if (clientIp) {
       forwarded.headers.set("x-forwarded-for", clientIp);
     }
-    return this.ctx.container!.getTcpPort(PORT).fetch(forwarded);
+    return container.getTcpPort(PORT).fetch(forwarded);
   }
 
   private async startAndWaitForPort(): Promise<void> {
@@ -81,6 +89,9 @@ export class Api extends DurableObject<Env> {
     const port = container.getTcpPort(PORT);
     const deadline = Date.now() + STARTUP_TIMEOUT_MS;
     while (Date.now() < deadline) {
+      if (!container.running) {
+        throw new Error("コンテナが起動の途中で止まった");
+      }
       try {
         const response = await port.fetch("http://container/health", {
           signal: AbortSignal.timeout(1000),
@@ -94,7 +105,10 @@ export class Api extends DurableObject<Env> {
       }
       await scheduler.wait(200);
     }
-    throw new Error(`コンテナの FastAPI が ${STARTUP_TIMEOUT_MS / 1000} 秒以内に起動しなかった`);
+    // 応答しないコンテナは止めて、次のリクエストで起動し直せるようにする
+    const error = new Error(`コンテナの FastAPI が ${STARTUP_TIMEOUT_MS / 1000} 秒以内に起動しなかった`);
+    await container.destroy(error);
+    throw error;
   }
 }
 
