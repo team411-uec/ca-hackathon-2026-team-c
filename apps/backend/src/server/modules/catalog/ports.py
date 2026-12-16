@@ -4,6 +4,27 @@
 """
 
 from dataclasses import dataclass
+from typing import Protocol
+
+from server.modules.catalog.domain.similar_tea import SimilarTea
+
+
+class ImageEmbeddingError(Exception):
+    """画像の埋め込みが技術的な理由（モデル未読み込み・推論失敗・タイムアウトなど）で失敗したときに送出する。"""
+
+
+class ImageEmbedder(Protocol):
+    """写真を類似検索用のベクトルに変換してほしい。"""
+
+    async def embed(self, photo: bytes) -> list[float]:
+        """失敗したら ImageEmbeddingError を送出する。"""
+        ...
+
+
+class SimilarTeaFinder(Protocol):
+    """ベクトルに近い茶葉を類似度順で返してほしい。"""
+
+    async def find_similar(self, embedding: list[float], *, limit: int) -> list[SimilarTea]: ...
 
 
 @dataclass(frozen=True)
