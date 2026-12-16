@@ -15,10 +15,12 @@ pnpm start
 
 ## よく使うコマンド
 
-| 用途           | コマンド         |
-| -------------- | ---------------- |
-| lint           | `pnpm lint`      |
-| 整形           | `pnpm format`    |
-| 型チェック     | `pnpm typecheck` |
-| テスト         | `pnpm test`      |
-| API の型の生成 | `pnpm gen:api`   |
+| 用途                  | コマンド             |
+| --------------------- | -------------------- |
+| lint                  | `pnpm lint`          |
+| 整形                  | `pnpm format`        |
+| 型チェック            | `pnpm typecheck`     |
+| テスト                | `pnpm test`          |
+| Storybook（端末）     | `pnpm storybook`     |
+| Storybook（ブラウザ） | `pnpm storybook:web` |
+| API の型の生成        | `pnpm gen:api`       |

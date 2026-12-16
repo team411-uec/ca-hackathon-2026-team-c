@@ -35,6 +35,8 @@ apps/mobile/
   index.ts                       # 入口。偽の API を有効にしてから expo-router/entry を読み込む
   tailwind.config.js             # 色・余白・文字のテーマ（Figma に合わせる）
   .oxlintrc.json                 # import のルール
+  .rnstorybook/                  # 端末の Storybook の設定
+  .storybook/                    # ブラウザの Storybook の設定
   src/
     app/                         # ルートだけ（expo-router）
     features/
@@ -55,6 +57,7 @@ apps/mobile/
       invalidation.ts            # 更新したあとに作り直すクエリ
     lib/
       supabase.ts                # supabase-js のクライアント
+    storybook/decorators.tsx     # 端末とブラウザの Storybook で共通の装飾
     mocks/
       handlers/<feature>.ts      # 偽の API の応答
       network.ts                 # MSW の設定
@@ -264,6 +267,21 @@ NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12
 
 画面のテストを書かないのは、画面の多くは API の値を並べるだけで、ハッカソンの期間では書く手間に見合わないからだ。
 
+## Storybook
+
+- 同じ story を、端末とブラウザの両方で見る
+  - 端末: `pnpm storybook` で、アプリの代わりに Storybook が開く（`@storybook/react-native`。設定は `.rnstorybook/`）
+  - ブラウザ: `pnpm storybook:web` で http://localhost:6006 に開く（`@storybook/react-native-web-vite`。設定は `.storybook/`）
+- story は部品の隣に `<部品名>.stories.tsx` として置き、`Meta`・`StoryObj` は `@storybook/react-native` から import する
+- story を書くのは、表示する値と操作を props で受け取る部品だけにする
+  - API・ルーター・Supabase を使う画面や hook には書かない
+- すべての story に付ける装飾は `src/storybook/decorators.tsx` に置き、両方の preview から使う
+- `.rnstorybook/storybook.requires.ts` は自動で作られるファイルで、コミットする
+  - `.rnstorybook/main.ts` の `stories` を変えたら、`pnpm exec sb-rn-get-stories` で作り直す
+- 端末の Storybook は、軽い UI（`@storybook/react-native-ui-lite`）で動かす
+
+端末では iOS・Android での見た目そのものを確かめ、ブラウザでは Figma と並べて見比べる。props で受け取る部品だけにするのは、ブラウザ（react-native-web）ではネイティブだけの機能（NativeTabs・カメラなど）が動かず、API やルーターを story ごとに用意する手間も省けるからだ。軽い UI にするのは、通常の UI が要求する @gorhom/bottom-sheet などを入れずに済むからだ。`storybook.requires.ts` をコミットするのは、Storybook を起動していない CI でも型チェックを通すためだ。
+
 ## 環境変数（アプリ）
 
 `apps/mobile/.env.example` を `.env` にコピーして使う。
@@ -289,5 +307,6 @@ NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12
 | 通知 | expo-notifications | プッシュは開発ビルドで確かめる |
 | 偽の API | msw・@msw/react-native・openapi-msw | 開発中だけ使う |
 | テスト・静的チェック | Jest（jest-expo）・oxlint・oxfmt・TypeScript | 導入済み |
+| 部品の確認 | storybook・@storybook/react-native・@storybook/react-native-ui-lite・@storybook/react-native-web-vite・vite | 開発中だけ使う |
 
 ライブラリは `pnpm exec expo install <package>` で入れ、SDK 58 に合う版にそろえる。
