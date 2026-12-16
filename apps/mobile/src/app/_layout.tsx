@@ -1,18 +1,52 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import '../global.css';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+
+import { queryClient } from '@/api/client';
+import { AuthErrorScreen, AuthProvider, useAuth } from '@/features/account';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+/** ログイン状態で見せる画面を切り替える（docs/frontend.md の「ログイン状態による振り分け」） */
+function RootNavigator() {
+  const { status, error, retry } = useAuth();
+  const showsSplash = status === 'loading' && !error;
+
+  useEffect(() => {
+    if (!showsSplash) SplashScreen.hide();
+  }, [showsSplash]);
+
+  if (status === 'loading') {
+    return error ? <AuthErrorScreen onRetry={retry} /> : null;
+  }
+
+  return (
+    <Stack>
+      <Stack.Protected guard={status === 'ready'}>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="teas/[teaId]/index" options={{ title: '茶葉の詳細' }} />
+        <Stack.Screen name="teas/[teaId]/edit" options={{ title: '茶葉情報の編集' }} />
+        <Stack.Screen name="teas/[teaId]/history" options={{ title: '編集履歴' }} />
+        <Stack.Screen name="teas/[teaId]/rate" options={{ title: '星評価' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'needsPreferences'}>
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Screen name="login" options={{ title: 'ログイン', presentation: 'modal' }} />
+    </Stack>
   );
 }

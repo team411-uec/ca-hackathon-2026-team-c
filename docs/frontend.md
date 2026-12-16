@@ -35,6 +35,8 @@ apps/mobile/
   index.ts                       # 入口。偽の API を有効にしてから expo-router/entry を読み込む
   tailwind.config.js             # 色・余白・文字のテーマ（Figma に合わせる）
   .oxlintrc.json                 # import のルール
+  .rnstorybook/                  # 端末の Storybook の設定
+  .storybook/                    # ブラウザの Storybook の設定
   src/
     app/                         # ルートだけ（expo-router）
     features/
@@ -55,6 +57,7 @@ apps/mobile/
       invalidation.ts            # 更新したあとに作り直すクエリ
     lib/
       supabase.ts                # supabase-js のクライアント
+    storybook/decorators.tsx     # 端末とブラウザの Storybook で共通の装飾
     mocks/
       handlers/<feature>.ts      # 偽の API の応答
       network.ts                 # MSW の設定
@@ -90,7 +93,7 @@ registration を catalog や inventory と分けるのは、デモの中心で�
 - `@supabase/supabase-js` を import してよいのは `src/lib/supabase.ts` だけ
 - `openapi-fetch`・`openapi-react-query` を import してよいのは `src/api/` だけ
 - `src/app/` 以外から `@/app/...` を import しない
-- これらは `.oxlintrc.json` の `no-restricted-imports` で検査し、`pnpm lint` で落とす（未設定）
+- これらと「ディレクトリ構成」の `logic/`・`components/ui/` の決まりは、`.oxlintrc.json` の `no-restricted-imports` で検査し、`pnpm lint` で落とす
   - feature 同士の循環は検査しないので、レビューで見る
 
 Supabase と API の呼び出しを1か所に閉じ込めるのは、AGENTS.md の「アプリが直接使ってよいのはログイン（Supabase Auth）だけ」を、コードの形でも守るためだ。
@@ -100,6 +103,7 @@ Supabase と API の呼び出しを1か所に閉じ込めるのは、AGENTS.md �
 ```text
 src/app/
   _layout.tsx                    # Provider と、ログイン状態による振り分け
+  index.tsx                      # 「/」で開いたときにホームのタブへ送る
   onboarding.tsx                 # 好みが未登録
   login.tsx                      # メールアドレスでログイン
   (tabs)/
@@ -189,7 +193,7 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
 - バックエンドの OpenAPI を `apps/mobile/src/api/openapi.json` に書き出してコミットする
   - 書き出すコマンドはバックエンドに足す（未作成）
   - API を変えた人が、同じ PR で書き出し直す
-- `apps/mobile` で `pnpm gen:api` を実行し、openapi-typescript で `schema.gen.ts` を作る（未作成）
+- `apps/mobile` で `pnpm gen:api` を実行し、openapi-typescript で `schema.gen.ts` を作る
 - 型が合わなくなったら、`pnpm exec tsc --noEmit` のエラーで見つける
 
 ファイルにしてコミットするのは、アプリを書く人がバックエンドを起動しなくても型を作れて、API の変更が PR の差分に出るからだ。
@@ -240,8 +244,7 @@ AI が使えないことは `api.md` で「アプリの動き」まで決まっ�
 - ライトモードだけを作る
 - 共通の部品（ボタン・カード・星評価・入力欄・空の表示・読み込み中の表示）は、各 feature を書き始める前に1人が `components/ui/` に作る
   - 2つ目の feature で使うと分かった部品は、`components/ui/` に移す
-- 雛型の `constants/theme.ts`・`hooks/use-theme.ts`・`components/themed-*.tsx` は、Tailwind のテーマに置き換えたら消す
-- Web 用の雛型（`*.web.tsx`・`*.web.ts`・`web-badge.tsx`）と、雛型の画面（`explore.tsx` など）は消す
+- 画面を作るまでは `components/ui/placeholder-screen.tsx` で仮の表示を出す。全部の画面を作ったら消す
 
 NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12月の時点でまだ RC なので v4 を使う。
 
@@ -264,7 +267,24 @@ NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12
 
 画面のテストを書かないのは、画面の多くは API の値を並べるだけで、ハッカソンの期間では書く手間に見合わないからだ。
 
+## Storybook
+
+- 同じ story を、端末とブラウザの両方で見る
+  - 端末: `pnpm storybook` で、アプリの代わりに Storybook が開く（`@storybook/react-native`。設定は `.rnstorybook/`）
+  - ブラウザ: `pnpm storybook:web` で http://localhost:6006 に開く（`@storybook/react-native-web-vite`。設定は `.storybook/`）
+- story は部品の隣に `<部品名>.stories.tsx` として置き、`Meta`・`StoryObj` は `@storybook/react-native` から import する
+- story を書くのは、表示する値と操作を props で受け取る部品だけにする
+  - API・ルーター・Supabase を使う画面や hook には書かない
+- すべての story に付ける装飾は `src/storybook/decorators.tsx` に置き、両方の preview から使う
+- `.rnstorybook/storybook.requires.ts` は自動で作られるファイルで、コミットする
+  - `.rnstorybook/main.ts` の `stories` を変えたら、`pnpm exec sb-rn-get-stories` で作り直す
+- 端末の Storybook は、軽い UI（`@storybook/react-native-ui-lite`）で動かす
+
+端末では iOS・Android での見た目そのものを確かめ、ブラウザでは Figma と並べて見比べる。props で受け取る部品だけにするのは、ブラウザ（react-native-web）ではネイティブだけの機能（NativeTabs・カメラなど）が動かず、API やルーターを story ごとに用意する手間も省けるからだ。軽い UI にするのは、通常の UI が要求する @gorhom/bottom-sheet などを入れずに済むからだ。`storybook.requires.ts` をコミットするのは、Storybook を起動していない CI でも型チェックを通すためだ。
+
 ## 環境変数（アプリ）
+
+`apps/mobile/.env.example` を `.env` にコピーして使う。
 
 - `EXPO_PUBLIC_API_URL`: FastAPI の URL
 - `EXPO_PUBLIC_SUPABASE_URL`: Supabase のプロジェクトの URL
@@ -281,11 +301,12 @@ NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12
 | ログイン | @supabase/supabase-js | セッションは AsyncStorage に保存する（Supabase の Expo 向けガイドどおり） |
 | API の型 | openapi-typescript | `openapi.json` から `schema.gen.ts` を作る |
 | API の呼び出し | openapi-fetch・openapi-react-query（TanStack Query） | |
-| 見た目 | NativeWind v4・Tailwind CSS v3 | |
+| 見た目 | NativeWind v4・Tailwind CSS v3 | NativeWind が使う react-native-css-interop も直接入れる（pnpm では入れないと解決できない） |
 | カメラ・バーコード | expo-camera | |
 | 位置情報 | expo-location | |
 | 通知 | expo-notifications | プッシュは開発ビルドで確かめる |
 | 偽の API | msw・@msw/react-native・openapi-msw | 開発中だけ使う |
 | テスト・静的チェック | Jest（jest-expo）・oxlint・oxfmt・TypeScript | 導入済み |
+| 部品の確認 | storybook・@storybook/react-native・@storybook/react-native-ui-lite・@storybook/react-native-web-vite・vite | 開発中だけ使う |
 
 ライブラリは `pnpm exec expo install <package>` で入れ、SDK 58 に合う版にそろえる。
