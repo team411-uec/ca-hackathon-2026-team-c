@@ -1,0 +1,175 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["src/api/schema.gen.ts"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@supabase/supabase-js",
+            "message": "Supabase は src/lib/supabase.ts を通して使う"
+          },
+          {
+            "name": "openapi-fetch",
+            "message": "API は src/api/ を通して呼ぶ"
+          },
+          {
+            "name": "openapi-react-query",
+            "message": "API は src/api/ を通して呼ぶ"
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["@/features/*/**"],
+            "message": "他の feature は @/features/<feature名> だけを import する。feature の中は相対パスで import する"
+          },
+          {
+            "group": ["@/app", "@/app/**"],
+            "message": "ルートは import しない"
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/lib/supabase.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "openapi-fetch",
+                "message": "API は src/api/ を通して呼ぶ"
+              },
+              {
+                "name": "openapi-react-query",
+                "message": "API は src/api/ を通して呼ぶ"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features", "@/features/**"],
+                "message": "src/lib/ は feature を import しない"
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "message": "ルートは import しない"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/api/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@supabase/supabase-js",
+                "message": "Supabase は src/lib/supabase.ts を通して使う"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features", "@/features/**"],
+                "message": "src/api/ は feature を import しない"
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "message": "ルートは import しない"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/*/logic/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@supabase/supabase-js",
+                "message": "Supabase は src/lib/supabase.ts を通して使う"
+              },
+              {
+                "name": "openapi-fetch",
+                "message": "API は src/api/ を通して呼ぶ"
+              },
+              {
+                "name": "openapi-react-query",
+                "message": "API は src/api/ を通して呼ぶ"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features/*/**"],
+                "message": "他の feature は @/features/<feature名> だけを import する。feature の中は相対パスで import する"
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "message": "ルートは import しない"
+              },
+              {
+                "group": [
+                  "react",
+                  "react-native",
+                  "react-native-*",
+                  "expo",
+                  "expo-*",
+                  "@/api",
+                  "@/api/**",
+                  "@/lib",
+                  "@/lib/**"
+                ],
+                "message": "logic/ は純粋な関数だけを置き、React・Expo・API を import しない"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@supabase/supabase-js",
+                "message": "Supabase は src/lib/supabase.ts を通して使う"
+              },
+              {
+                "name": "openapi-fetch",
+                "message": "API は src/api/ を通して呼ぶ"
+              },
+              {
+                "name": "openapi-react-query",
+                "message": "API は src/api/ を通して呼ぶ"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features", "@/features/**"],
+                "message": "components/ui/ は feature を import しない"
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "message": "ルートは import しない"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
