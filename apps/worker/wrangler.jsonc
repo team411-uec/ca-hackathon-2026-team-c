@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // FastAPI のコンテナの前に置く Worker（docs/architecture.md の「デプロイ」）
+  "name": "team-c-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-07",
+  "observability": {
+    "enabled": true
+  },
+  "containers": [
+    {
+      "class_name": "Api",
+      "image": "../backend/Dockerfile",
+      // 1/2 vCPU・4GiB。SigLIP 2 を同じコンテナで動かすため（docs/spec.md の「デプロイ先」）
+      "instance_type": "standard-1",
+      // デモの規模なので1台だけ動かす
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "class_name": "Api",
+        "name": "API"
+      }
+    ]
+  },
+  "exports": {
+    "Api": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

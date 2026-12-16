@@ -130,6 +130,7 @@ API の約束を、ドキュメントではなく型で守るためです。ア�
 apps/
   mobile/              # Expo アプリ
   backend/             # FastAPI。中の構成は backend.md
+  worker/              # FastAPI のコンテナの前に置く Cloudflare Worker
 packages/
   supabase/            # マイグレーションとシードデータ
 docs/
@@ -157,11 +158,15 @@ docs/
 
 | 対象 | 方法 |
 | --- | --- |
-| FastAPI＋SigLIP 2 | Dockerfile を Cloudflare Containers にデプロイ。SigLIP 2 のモデルはイメージに含めて、起動時のダウンロードを避ける |
+| FastAPI＋SigLIP 2 | `apps/backend/Dockerfile` のイメージを Cloudflare Containers で動かす。前に置く Worker（`apps/worker`）が、受けたリクエストをすべてコンテナに渡す。SigLIP 2 のモデルはイメージに含めて、起動時のダウンロードを避ける |
 | DB・Storage・Auth | Supabase のプロジェクト。スキーマは `packages/supabase/migrations` で管理 |
 | アプリ | 開発中は Expo Go または開発ビルド。デモ用は EAS Build |
 
-コンテナはしばらく使われないとスリープし、次の最初のリクエストで SigLIP 2 の読み込みが走ります。デモの前に `/health` を一度呼んで起動しておきます。
+コンテナはしばらく使われないとスリープし、次の最初のリクエストで SigLIP 2 の読み込みが走ります。デモの前に `/health` を一度呼んで起動しておきます。手順は `apps/worker/README.md` にまとめています。
+
+- コンテナは `standard-1`（1/2 vCPU・4GiB）を1台だけ動かし、10分使われないとスリープさせる
+- 下の環境変数は Worker のシークレットに入れておき、Worker がコンテナを起動するときに渡す
+- 在庫切れ通知の Cron Trigger も、同じ Worker に置く
 
 ## 環境変数（FastAPI）
 

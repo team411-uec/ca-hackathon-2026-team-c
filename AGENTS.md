@@ -45,6 +45,9 @@
 | API の lint・整形 | `apps/backend` | `uv run ruff check .` / `uv run ruff format .` |
 | API の型チェック | `apps/backend` | `uv run ty check` |
 | API の依存のルールの検査 | `apps/backend` | `uv run lint-imports` |
+| API のコンテナを手元で動かす（Worker 経由） | `apps/worker` | `pnpm dev`（Docker が要る。先に `.dev.vars.example` を `.dev.vars` にコピーする） |
+| API のデプロイ | `apps/worker` | `pnpm run deploy`（手順は `apps/worker/README.md`） |
+| Worker の型チェック | `apps/worker` | `pnpm typecheck` |
 | API のテスト | `apps/backend` | `uv run pytest`（統合テストだけ：`uv run pytest -m integration`。Supabase が起動していないとスキップ） |
 
 ## マップ
@@ -63,6 +66,7 @@
 | アプリのコードをどこに置くか、どの feature が何を持つかを知る | `docs/frontend.md` → `apps/mobile/src/` |
 | Expo / React Native のコードを書く | `apps/mobile/AGENTS.md`（Expo は版ごとに API が変わるので、必ず版に合ったドキュメントを確認する） |
 | バックエンドの環境構築・DB 接続 | `apps/backend/README.md`、`apps/backend/example.env` |
+| API をデプロイする、デモの前にコンテナを起こす | `apps/worker/README.md`、`apps/backend/Dockerfile` |
 | DB 接続の取り方 | `apps/backend/src/server/shared/db.py`（引数に `Db` 型を書く） |
 | アダプタを組み立てる、ルーターを登録する | `apps/backend/src/server/main.py` |
 | 設定値の読み込み | `apps/backend/src/server/config.py` |
@@ -77,6 +81,7 @@
 apps/
   mobile/     Expo アプリ（expo-router、画面は src/app/）
   backend/    FastAPI（src/server/。モジュールの構成は docs/backend.md）
+  worker/     FastAPI のコンテナの前に置く Cloudflare Worker（Cloudflare Containers）
 packages/
   supabase/   Supabase のローカル設定・マイグレーション
 docs/         仕様書と設計資料

@@ -32,6 +32,7 @@ jobs:
       mobile: ${{ steps.filter.outputs.mobile }}
       backend: ${{ steps.filter.outputs.backend }}
       supabase: ${{ steps.filter.outputs.supabase }}
+      worker: ${{ steps.filter.outputs.worker }}
     steps:
       # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
       - name: Checkout
@@ -61,6 +62,13 @@ jobs:
               - '.github/workflows/ci.yml'
             supabase:
               - 'packages/supabase/**'
+              - '.github/workflows/ci.yml'
+            worker:
+              - 'apps/worker/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.prototools'
               - '.github/workflows/ci.yml'
 
   mobile:
@@ -124,6 +132,33 @@ jobs:
       - run: uv run pytest
         env:
           HYPOTHESIS_PROFILE: ci
+
+  worker:
+    needs: changes
+    if: needs.changes.outputs.worker == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/worker
+    steps:
+      # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
+      - name: Checkout
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "$HEAD_SHA"
+          git checkout --detach FETCH_HEAD
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          auto-install: true
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      # wrangler.jsonc と worker-configuration.d.ts のずれも見る
+      - run: pnpm typecheck
 
   supabase:
     needs: changes
