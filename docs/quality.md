@@ -115,7 +115,7 @@ CI には抜け道を作らない。どうしても急ぐときは、リポジ�
   - 例: 残量は 0 を下回らない
   - 単体テストと同じ場所に置く
 
-統合テストを動かすときは、先に `pnpm exec supabase --workdir packages start` で DB を起動し、`apps/backend/.env` に `DATABASE_URL` を書く。CI ではまだ DB を立てていないので、統合テストはスキップされる。
+統合テストを動かすときは、先に `pnpm exec supabase --workdir packages start` で DB を起動し、`apps/backend/.env` に `DATABASE_URL` を書く。CI では backend のジョブが Supabase を DB だけ起動して、統合テストも流す。CI ではスキップが1件でもあれば失敗にする（DB に接続できないと、統合テストは黙ってスキップされるため）。
 
 ## 自動で流れるチェック
 
@@ -157,4 +157,3 @@ CI には抜け道を作らない。どうしても急ぐときは、リポジ�
   - Schemathesis（OpenAPI から API のテストを自動で作る）
   - inline-snapshot（レスポンスの形をスナップショットで固定する）
   - mutmut（テストがバグを見逃さないかを、コードをわざと壊して確かめる）
-- CI で Supabase を起動して、統合テストも流す
