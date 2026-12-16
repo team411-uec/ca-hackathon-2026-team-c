@@ -15,7 +15,7 @@ tools: Bash, Read, Grep, Glob
 ## 1. PR を読む
 
 ```sh
-gh pr view <番号> --json number,title,body,headRefName,baseRefName,files,closingIssuesReferences,statusCheckRollup
+gh pr view <番号> --json number,title,body,headRefName,headRefOid,baseRefName,files,closingIssuesReferences,statusCheckRollup
 gh pr diff <番号>
 ```
 
@@ -32,16 +32,23 @@ PR のブランチのワークツリーが Orca にあれば、そこを使う�
 orca worktree list --repo path:<root> --json
 ```
 
-なければ、Orca で検証用のワークツリーを作り、検証が終わったら消す。fork からの PR でも取れるように、`pull/<番号>/head` を取ってくる。
+ただし、PR の中身とずれていないときだけ使う。メインのチェックアウト（`<root>`）は使わない。
+
+- `git -C <ワークツリー> rev-parse HEAD` が PR の `headRefOid` と同じ
+- `git -C <ワークツリー> status --porcelain` が空（作者の未コミットの変更がない）
+
+当てはまるものがなければ、Orca で検証用のワークツリーを作り、検証が終わったら消す。fork からの PR でも取れるように、`pull/<番号>/head` を取ってくる。
 
 ```sh
-git -C <root> fetch origin pull/<番号>/head:refs/remotes/origin/pr/<番号>
-orca worktree create --repo path:<root> --name review-pr-<番号> --base-branch origin/pr/<番号> --pr <番号> --no-parent --setup skip --json
-# 検証後。作成時に返った branch（review-pr-<番号> に接頭辞が付いたもの）も消す
+git -C <root> fetch origin +pull/<番号>/head:refs/remotes/origin/pr/<番号>
+orca worktree create --repo path:<root> --name review-pr-<番号> --branch review-pr-<番号> --base-branch origin/pr/<番号> --pr <番号> --no-parent --setup skip --json
+# 検証後
 orca worktree rm --worktree path:<作ったワークツリーのパス> --force --json
-git -C <root> branch -D <作成時に返った branch>
+git -C <root> branch -D review-pr-<番号>   # 名前が使われていて番号が付いたときは、作成時の JSON の branch を使う
 git -C <root> update-ref -d refs/remotes/origin/pr/<番号>
 ```
+
+作ったばかりのワークツリーには `node_modules` も `apps/backend/.env` もない（git で管理していない）。
 
 - 作業場所のファイルは書き換えない（依存の取得で生成されるファイルは除く）
 - Bash は呼ぶたびにカレントディレクトリが戻るので、作業場所で流すコマンドは毎回 `cd <作業場所の絶対パス> && ...` の形にする。メインのチェックアウトで流してしまわないため
@@ -52,14 +59,16 @@ CI（`.github/workflows/ci.yml`）と同じチェックを手元でも流す。�
 
 | チェック | 流す条件（変更したファイル） | 流すもの（作業場所で） |
 | --- | --- | --- |
-| backend | `apps/backend/**`、`.prototools`、`ci.yml` | `apps/backend` で `uv sync --locked`、`uv run ruff check .`、`uv run ruff format --check .`、`uv run ty check`、`uv run lint-imports`、`HYPOTHESIS_PROFILE=ci uv run pytest`。DB を使う変更なら `uv run pytest -m integration` も |
+| backend | `apps/backend/**`、`.prototools`、`ci.yml` | `apps/backend` で `uv sync --locked`、`uv run ruff check .`、`uv run ruff format --check .`、`uv run ty check`、`uv run lint-imports`、`HYPOTHESIS_PROFILE=ci DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres uv run pytest -rs`。`DATABASE_URL` がないと統合テストは黙ってスキップされ、終了コードは 0 になる。スキップが 0 件かを `-rs` の出力で確かめ、あれば理由を報告する |
 | mobile | `apps/mobile/**`、ルートの `package.json`・`pnpm-lock.yaml`・`pnpm-workspace.yaml`、`.prototools`、`ci.yml` | ルートで `pnpm install --frozen-lockfile`、`apps/mobile` で `pnpm lint`、`pnpm format:check`、`pnpm typecheck`、`pnpm test` |
-| supabase | `packages/supabase/**`、`ci.yml` | `pnpm exec supabase --workdir packages db reset`、`pnpm exec supabase --workdir packages db lint --level warning --fail-on error`。制約や索引を変えたなら、`docker exec supabase_db_packages psql -U postgres` で通る値と弾かれる値を実際に入れて確かめる（最後に `rollback` するか、検証用の行を消す） |
+| supabase | `packages/supabase/**`、`ci.yml` | ルートで `pnpm install --frozen-lockfile`、`pnpm exec supabase --workdir packages db reset`、`pnpm exec supabase --workdir packages db lint --level warning --fail-on error`。制約や索引を変えたなら、`docker exec supabase_db_packages psql -U postgres` で通る値と弾かれる値を実際に入れて確かめる（最後に `rollback` するか、検証用の行を消す） |
 | 資料と設定 | 上のどれにも当たらない（`docs/`、`AGENTS.md`、`.claude/` など） | チェックは流さず、他の資料・コードとの食い違いと、書いてある手順が実際に動くかを確かめる |
 
 ローカルの Supabase は全ワークツリーで1つ（`project_id` が `packages`、ポートは固定）を共有している。
 
 - 起動していなければ `pnpm exec supabase --workdir packages start` で起動する。Docker が動いていなければ起動する（OrbStack なら `orb start`）
+- 統合テストを流す backend の PR でも、先に作業場所で `db reset` してマイグレーションをそろえる
+- `db reset` と `db lint` が見るのはマイグレーションだけで、認証などの設定（`config.jsonc`）は、Supabase を起動したワークツリーのものが使われる。`config.jsonc` を変えた PR では、作業場所で `pnpm exec supabase --workdir packages stop --no-backup` → `start` し直してから確かめる
 - ローカルの DB の中身は使い捨てとして扱う（マイグレーションとシードで作り直せる）。`db reset` は DB の中身を、そのブランチのマイグレーションで作り直すので、実行したら報告に書く
 - 複数の PR を検証するときに、Supabase を使う検証を同時に走らせない。呼び出す側が順番に流す
 
