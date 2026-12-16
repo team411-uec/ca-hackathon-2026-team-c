@@ -6,7 +6,11 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from server.modules.inventory.domain import calculate_remaining_cups, calculate_remaining_grams
+from server.modules.inventory.domain import (
+    calculate_remaining_cups,
+    calculate_remaining_grams,
+    validate_remaining_count,
+)
 
 
 # 全体量50 gのリーフが60%残っているとき、残量は30 gになる。
@@ -72,3 +76,26 @@ def test_calculate_remaining_cups_rejects_invalid_inputs(
 ) -> None:
     with pytest.raises(ValueError):  # noqa: PT011 - エラー文言は仕様に含まれない。
         calculate_remaining_cups(remaining_grams, grams_per_cup)
+
+
+# 残り7杯を指定すると、整数の7を返す。
+def test_validate_remaining_count() -> None:
+    remaining_count = validate_remaining_count(7)
+
+    assert type(remaining_count) is int
+    assert remaining_count == 7
+
+
+# 負の残り杯数を指定すると、残り杯数は0以上と伝える入力エラーになる。
+def test_validate_remaining_count_rejects_negative_count() -> None:
+    with pytest.raises(ValueError, match=r"残り杯数.*0以上"):
+        validate_remaining_count(-1)
+
+
+# 生成した0以上の残り杯数は、整数のまま返る。
+@given(count=st.integers(min_value=0))
+def test_validate_remaining_count_for_generated_inputs(count: int) -> None:
+    remaining_count = validate_remaining_count(count)
+
+    assert type(remaining_count) is int
+    assert remaining_count == count
