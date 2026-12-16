@@ -11,7 +11,7 @@ flowchart LR
   end
 
   subgraph supabase["Supabase"]
-    auth["Auth<br/>匿名・Google・Apple"]
+    auth["Auth<br/>匿名・メールOTP"]
     db[("Postgres＋pgvector")]
     storage["Storage<br/>茶葉の写真"]
   end
@@ -29,9 +29,12 @@ flowchart LR
     yahoo["Yahoo!ショッピング<br/>商品検索API"]
     weather["Open-Meteo"]
     expo["Expo Push"]
+    smtp["メール送信<br/>外部SMTP（未定）"]
   end
 
   app -- "ログイン（SDK）" --> auth
+  auth -- "確認コード" --> smtp
+  smtp -. メール .-> app
   app -- "HTTPS＋JWT" --> api
   api --> siglip
   api --> db
@@ -50,6 +53,7 @@ flowchart LR
 | --- | --- | --- |
 | アプリ | 画面、カメラ撮影、バーコード読み取り、位置情報の取得、タイマー | `apps/mobile`（Expo SDK 58・expo-router） |
 | Supabase Auth | ログインとJWTの発行 | アプリから SDK で直接使う唯一の機能 |
+| 外部SMTP | 確認コードのメール送信 | サービスと送信用ドメインは未定 |
 | FastAPI | 認証の検証、在庫ロジック、AI呼び出しの中継、リコメンド計算 | `apps/backend`（Python 3.14・uv） |
 | SigLIP 2 | 個包装写真のベクトル化 | FastAPI と同じコンテナ内で動かす |
 | Postgres＋pgvector | 全データと埋め込みベクトル | `packages/supabase` でマイグレーション管理 |
@@ -62,7 +66,7 @@ flowchart LR
 
 ## 認証の流れ
 
-1. アプリが Supabase Auth でログインし、JWT（アクセストークン）を受け取る。初回は起動時に自動で匿名ログインし、あとから Google / Apple に紐付けられる
+1. アプリが Supabase Auth でログインし、JWT（アクセストークン）を受け取る。初回は起動時に自動で匿名ログインし、あとからメールアドレスを登録できる（「メールアドレスの登録とログイン」参照）
 2. アプリは FastAPI への全リクエストに `Authorization: Bearer <JWT>` を付ける
 3. FastAPI は Supabase の公開鍵（JWKS）で JWT を検証し、`sub` をユーザーIDとして使う
 4. FastAPI は DB にサーバー用の権限で接続する。ユーザーごとの絞り込みは FastAPI のコードで行う
@@ -70,6 +74,45 @@ flowchart LR
 アプリは DB を直接読み書きしないので、RLS は「念のため全拒否」にしておけば足ります。
 
 Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返しません。Supabase のプロジェクトを作ったら、ダッシュボードで JWT Signing Keys に移行してください。
+
+## メールアドレスの登録とログイン
+
+機種変更や再インストールのあとも同じ在庫を使えるように、メールアドレスと6桁の確認コードでログインできるようにします。登録は任意で、パスワードは使いません。
+
+### 登録（設定の画面から）
+
+1. 匿名ログインのまま `updateUser({ email })` を呼び、入力したアドレスに確認コードを送る
+2. 届いたコードを `verifyOtp({ email, token, type: 'email_change' })` で確かめる
+3. `refreshSession()` でトークンを更新する
+
+- 手順2の `type` と、登録で送られるメールのテンプレートは、公式ドキュメントに明記がないので、実装の最初にローカルの Supabase で確かめる
+- 登録してもユーザーID（`sub`）は変わらないので、在庫の移し替えはしない
+- 登録済みのアドレスのとき（`email_exists`）: 登録を止めて、ログインを案内する
+
+### 別の端末でのログイン（好みの登録と設定の画面から）
+
+1. `signInWithOtp({ email, options: { shouldCreateUser: false } })` で確認コードを送る
+2. 届いたコードを `verifyOtp({ email, token, type: 'email' })` で確かめる
+
+- 未登録のアドレスのとき: 登録済みのときと同じく「登録済みの場合はコードを送りました」と表示する
+- その端末でゲストとして登録した在庫があるとき: コードを送る前に「この端末の在庫は引き継がれません」と確認する
+  - ゲストの在庫とログイン先の在庫は統合しない
+
+### 確認コードの決まりと Supabase の設定
+
+- コードは6桁で、有効期限は10分にする（初期値の1時間から `otp_expiry` を600秒に変える）
+- 同じ人への再送は60秒に1回までにする（ローカルの設定は `max_frequency` が1秒なので直す）
+- コードの入力回数は、Supabase の IP ごとの制限（`token_verifications`）で抑える
+- 匿名ログイン（`enable_anonymous_sign_ins`）、手動リンク（`enable_manual_linking`）、メールの確認（`enable_confirmations`）を有効にする
+- メールのテンプレートは、リンクを消して `{{ .Token }}` を入れる
+  - 対象は、登録で使う「Change email address」と、ログインで使う「Magic link or OTP」
+- 外部の SMTP をつなぐ
+  - Supabase 標準のメールは1時間に2通までで、プロジェクトの組織のメンバーにしか届かない
+- 匿名ログインは同じ IP から1時間に30回までなので、会場の Wi-Fi で大勢に試してもらうときは上限を上げる
+
+Apple のログインは有料の Apple Developer Program が必要で、チームの誰も入っていないので使いません。パスキーも、iOS では同じく有料の登録が必要な設定（Associated Domains）を使うので見送ります。電話番号は SMS が1通ごとに有料なので使いません。Google のログインは無料で使えますが、ログイン方法を1つに絞るため MVP では入れません。メールの確認コードは、偽サイトにコードを入力させる手口を防げませんが、扱うのが紅茶の在庫なので許容します。ただし、決済や個人情報を扱うようになったら見直してください。
+
+参考：[匿名ユーザーの変換](https://supabase.com/docs/guides/auth/auth-anonymous/convert)、[メールOTP](https://supabase.com/docs/guides/auth/auth-email-passwordless)、[SMTP の設定](https://supabase.com/docs/guides/auth/auth-smtp)
 
 ## アプリと API の型の受け渡し
 

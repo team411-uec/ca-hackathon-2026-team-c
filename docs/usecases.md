@@ -87,8 +87,9 @@ flowchart LR
   cron((Cron Trigger))
 
   subgraph app["紅茶管理アプリ"]
-    login([ログインする])
-    link([アカウントを連携する<br/>匿名 → Google / Apple])
+    login([匿名で使い始める])
+    link([メールアドレスを登録する])
+    relogin([別の端末でログインする])
     prefs([好みを登録する])
     alert([在庫切れを知らせる])
     approve([tips を承認する])
@@ -96,6 +97,7 @@ flowchart LR
 
   user --- login
   user --- link
+  user --- relogin
   user --- prefs
   cron --- alert
   alert --- user
@@ -124,8 +126,9 @@ flowchart LR
 | 星評価を付ける | 星評価 | `PUT /teas/{tea_id}/rating` | なし |
 | 今日のおすすめを見る | ホーム | `GET /recommendations` | 4-1、4-2 |
 | 条件を伝えて提案し直す | 気分を選ぶ | `POST /recommendations` | 4-3 |
-| ログインする | なし（起動時に自動で匿名ログイン） | Supabase Auth、`GET /me` | なし（architecture.md の「認証の流れ」） |
-| アカウントを連携する | 設定 | Supabase Auth | なし |
+| 匿名で使い始める | なし（起動時に自動で匿名ログイン） | Supabase Auth、`GET /me` | なし（architecture.md の「認証の流れ」） |
+| メールアドレスを登録する | 設定 → メールアドレスの登録 | Supabase Auth | なし（architecture.md の「メールアドレスの登録とログイン」） |
+| 別の端末でログインする | 好みの登録、または設定 → メールアドレスでログイン | Supabase Auth、`GET /me` | なし（同上） |
 | 好みを登録する | 好みの登録 | `PUT /me/preferences` | なし |
 | 在庫切れを知らせる | （プッシュ通知。許可は設定で行う） | `PUT /me/push-token`、`POST /internal/jobs/stock-alerts` | 6 |
 | tips を承認する | 未定 | `POST /admin/tips` | なし |

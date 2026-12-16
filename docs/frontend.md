@@ -38,7 +38,7 @@ apps/mobile/
   src/
     app/                         # ルートだけ（expo-router）
     features/
-      account/                   # 自動の匿名ログイン、アカウント連携、好み、通知の許可
+      account/                   # 自動の匿名ログイン、メールアドレスの登録・ログイン、好み、通知の許可
       registration/              # 新規追加から登録の確定まで（茶葉を探す・手入力を含む）
       catalog/                   # 茶葉の詳細・編集・履歴・星評価
       inventory/                 # ストック、在庫の編集、淹れる、タイマー、tips
@@ -69,7 +69,7 @@ apps/mobile/
 
 | feature | 画面（`screens.md`） | 呼ぶ API（`api.md`） | バックエンドのモジュール |
 | --- | --- | --- | --- |
-| account | 好みの登録、設定 | `/me`、`/me/preferences`、`/me/push-token` | account |
+| account | 好みの登録、設定、メールアドレスの登録、メールアドレスでログイン | `/me`、`/me/preferences`、`/me/push-token` | account |
 | registration | 新規追加、候補の選択、下書きの確認・修正、個数・残りの割合の入力、茶葉を探す、手入力で新しい茶葉 | `/registrations/*`、`GET /teas?q=`、`POST /teas`、`POST /teas/search-by-image`、`POST /lots` | inventory・catalog |
 | catalog | 茶葉の詳細、茶葉情報の編集、編集履歴、星評価 | `/teas/{tea_id}/*`（`brews` を除く） | catalog |
 | inventory | ストック、在庫の編集、抽出タイマー | `/lots/*`、`/teas/{tea_id}/brews`、`/brews/*`、`/tips/random` | inventory |
@@ -101,13 +101,14 @@ Supabase と API の呼び出しを1か所に閉じ込めるのは、AGENTS.md �
 src/app/
   _layout.tsx                    # Provider と、ログイン状態による振り分け
   onboarding.tsx                 # 好みが未登録
+  login.tsx                      # メールアドレスでログイン
   (tabs)/
     _layout.tsx                  # NativeTabs（ホーム・ストック・設定）
     home/        _layout.tsx（Stack）, index.tsx, mood.tsx
     stock/       _layout.tsx, index.tsx, [lotId].tsx, timer.tsx
       add/       _layout.tsx（登録の流れの状態を持つ）, index.tsx, candidates.tsx, draft.tsx,
                  amount.tsx, search.tsx, manual.tsx
-    settings/    _layout.tsx, index.tsx, preferences.tsx
+    settings/    _layout.tsx, index.tsx, preferences.tsx, email.tsx
   teas/[teaId]/
     index.tsx, edit.tsx, history.tsx, rate.tsx
 ```
@@ -129,15 +130,17 @@ stateDiagram-v2
   loading --> needsPreferences: 好みが未登録
   loading --> ready: 好みが登録済み
   needsPreferences --> ready: 好みを保存した（PUT /me/preferences）
-  ready --> loading: ログアウト・401 が続いた
+  ready --> loading: ログアウト・401 が続いた・別のアカウントでログイン
+  needsPreferences --> loading: 登録済みのアカウントでログイン
 ```
 
 - loading: スプラッシュを出したままにする
   - セッションがなければ、自動で匿名ログインする
   - そのあと `GET /me` で好みが登録済みかを見る
   - 匿名ログインか `GET /me` に失敗したとき（通信できないなど）は、もう一度試すボタンを出す
-- needsPreferences: `onboarding` だけを見せる。好みの登録は飛ばせない
-- ready: `(tabs)` と `teas/` を見せる
+- needsPreferences: `onboarding` と `login` だけを見せる。好みの登録は飛ばせない
+- ready: `(tabs)`・`teas/`・`login` を見せる
+- メールアドレスでログインしたとき: TanStack Query のキャッシュを消して loading に戻り、`GET /me` からやり直す
 - ログアウトしたとき・401 が続いたときは、セッションを消して loading に戻り、新しいゲストとして始める
 - 状態は、Supabase のセッションと `GET /me` の結果から純粋な関数で決め、テストを先に書く
 

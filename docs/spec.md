@@ -358,7 +358,7 @@ flowchart LR
 | アプリ | React Native（TypeScript）。カメラ・バーコード読取・位置情報 | 決定 |
 | APIサーバー | Python（FastAPI）。認証、在庫ロジック、AI呼び出しの中継 | 決定 |
 | バックエンドの構成 | ヘキサゴナルアーキテクチャをベースに、機能ごとのモジュールに分ける。DB は psycopg の生 SQL で、ORM は使わない（詳しくは backend.md） | 決定 |
-| 認証 | Supabase Auth。匿名・Google・Appleログイン。アプリからSDKで直接ログインする | 決定 |
+| 認証 | Supabase Auth。匿名ログインで始め、任意でメールアドレスを登録する（6桁の確認コード）。アプリからSDKで直接ログインする（詳しくは architecture.md） | 決定 |
 | デプロイ先 | Cloudflare Containers（standard-1：1/2 vCPU・4GiB）。FastAPIとSigLIP 2を1つのコンテナで動かす。Workers Paidプラン（月5ドル）が必要 | 決定 |
 | DB | Supabase（Postgres＋pgvector）。上記データモデル | 決定 |
 | 画像ストレージ | Supabase Storage。パッケージ写真の保存 | 決定 |
@@ -393,3 +393,4 @@ Python Workers（サーバーレス）ではPyTorchを使うSigLIP 2が動かな
 - [x] 担当の分け方：バックエンドはモジュール単位（backend.md の「分担の切り方」）、アプリは feature 単位（frontend.md）で分ける。誰が何を持つかは固定しない
 - [ ] 見た目が似た個包装（同じブランドの別フレーバー）を見分けられるか、10種類程度で検証する
 - [ ] デモ用にあらかじめ登録しておく茶葉の件数と用意方法を決める
+- [ ] 確認コードのメールを送る外部 SMTP のサービスと、送信用のドメインを決める
