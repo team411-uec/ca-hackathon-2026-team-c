@@ -209,7 +209,7 @@ sequenceDiagram
   participant F as FastAPI
   participant D as DB
 
-  A->>F: POST /recommendations（気分・水色・お菓子・文章）
+  A->>F: POST /recommendations（気分・ホット/アイス・ミルク）
   F->>D: ai_usage で回数上限を確認（1人1日1回、全ユーザー合計の月の上限）
   alt 上限に達している
     F-->>A: 429
