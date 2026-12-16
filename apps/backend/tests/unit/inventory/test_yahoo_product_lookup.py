@@ -1,15 +1,19 @@
 """Yahoo!ショッピング商品検索クライアント（出口アダプタ）のテスト（issue #23）。"""
 
+from collections.abc import Mapping
+
 import httpx
 import pytest
+
 from server.modules.inventory.adapters.outbound.yahoo_product_lookup import (
     YahooProductLookup,
 )
-
 from server.modules.inventory.ports import ProductLookupError
 
 
-def _client_with_response(response_json: dict, status_code: int = 200) -> httpx.AsyncClient:
+def _client_with_response(
+    response_json: Mapping[str, object], status_code: int = 200
+) -> httpx.AsyncClient:
     async def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status_code, json=response_json)
 
