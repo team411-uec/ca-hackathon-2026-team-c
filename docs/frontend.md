@@ -10,6 +10,7 @@
 - `src/app/` にはルートだけを置き、画面の中身は `src/features/` に置く
 - 他の feature は `index.ts` だけを import する。API は `src/api/`、Supabase は `src/lib/supabase.ts` を通してだけ使う。これらは oxlint で検査する
 - サーバーのデータは TanStack Query（openapi-react-query）で持ち、Redux や Zustand は入れない
+- フォームは `useState` で書き、フォームのライブラリは入れない。入力のチェックは最小限にして、判定は FastAPI に任せる
 - API の型は、バックエンドから書き出してコミットした `openapi.json` から作る
 - AI の回数上限や使えないときの応答は、`src/api/errors.ts` で種類の値に直してから画面で分岐する
 - 見た目は NativeWind（Tailwind）で書き、共通の部品とテーマは最初に1人が作る
@@ -147,7 +148,7 @@ NativeTabs には `Tabs.Protected` のような仕組みがないので、タブ
 - サーバーのデータ（在庫・茶葉・おすすめ・自分の情報）: TanStack Query で持つ
   - クエリのキーは openapi-react-query が API のパスから作るものをそのまま使う
 - ログインのセッション: supabase-js が持つ。アプリでは Context で配る
-- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/register/_layout.tsx` に置いた Context で持つ
+- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/stock/add/_layout.tsx` に置いた Context で持つ
   - 登録を確定したとき、または流れを抜けたときに消える
 - それ以外: 各コンポーネントの state で持つ
 
@@ -164,6 +165,19 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
 - 好みを保存したとき: `GET /me`
 
 クエリのキーは feature ではなく API のパスで決まるので、どの feature の更新でも、相手の feature の中身を import せずに作り直せる。
+
+## フォーム
+
+- フォームになる画面: 下書きの確認・修正、手入力で新しい茶葉、個数・残りの割合の入力、茶葉情報の編集、在庫の編集、好みの登録
+- 入力中の値は、画面ごとに `useState` で持つ。フォームのライブラリ（react-hook-form など）は入れない
+- 下書きの確認・修正と手入力は、registration の中の同じ入力部品を使う
+  - 違いは初期値だけ。下書きは analyze の結果を入れて始め、手入力は空で始める
+  - 茶葉情報の編集は、項目ごとに保存先（自分用メモ・みんなの茶葉情報）を選ぶので、この部品を使わず catalog で作る
+- アプリで確かめるのは、必須の項目が空でないことと、数値の範囲（個数・残りの割合・1杯分の使用量）だけにする
+  - それ以外の判定は FastAPI に任せ、zod などで API と同じ型を書き直さない
+  - FastAPI の入力の検証で返る 422 は、「エラーと AI が使えないときの分岐」の `invalid` として扱う
+
+ライブラリを入れないのは、項目が多くても十数個で、入力に応じて項目が増減するような複雑さもないからだ。React Compiler を有効にしているので、Compiler との相性を確かめる手間も省ける。入力のルールの正本はバックエンドに1つだけ置き、アプリと食い違わないようにする。
 
 ## API の呼び出し
 
@@ -192,6 +206,7 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
   - `quota_exceeded`（429）: 「今日はここまで」と表示し、手入力を案内する
   - `ai_unavailable`（503、`fallback: manual`）: 手入力の画面に切り替える
   - `not_shareable`（`PATCH /teas/{tea_id}` の 422）: 自分用メモとして保存するよう案内する
+  - `invalid`（入力の検証での 422）: 「入力を確かめてください」と表示する
   - `not_found`（404）: 「見つかりません」と表示して前の画面に戻る
   - `network`（通信できない）: もう一度試すボタンを出す
   - `unknown`（それ以外）: 汎用のエラー表示を出す
