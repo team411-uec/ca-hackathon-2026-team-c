@@ -2,10 +2,11 @@
 
 from decimal import Decimal
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from server.modules.inventory.domain import calculate_remaining_grams
+from server.modules.inventory.domain import calculate_remaining_cups, calculate_remaining_grams
 
 
 # 全体量50 gのリーフが60%残っているとき、残量は30 gになる。
@@ -24,3 +25,50 @@ def test_calculate_remaining_grams_for_generated_inputs(total_grams: Decimal, pe
     remaining_grams = calculate_remaining_grams(total_grams, Decimal(percent) / 100)
 
     assert remaining_grams * 100 == total_grams * percent
+
+
+# リーフが30 g残っていて、1杯に3 g使うとき、残りは10杯になる。
+def test_calculate_remaining_cups() -> None:
+    remaining_cups = calculate_remaining_cups(Decimal("30"), Decimal("3"))
+
+    assert type(remaining_cups) is int
+    assert remaining_cups == 10
+
+
+# リーフが10 g残っていて、1杯に3 g使うとき、端数を切り捨てて3杯になる。
+def test_calculate_remaining_cups_discards_fraction() -> None:
+    remaining_cups = calculate_remaining_cups(Decimal("10"), Decimal("3"))
+
+    assert type(remaining_cups) is int
+    assert remaining_cups == 3
+
+
+# 生成した杯数と1杯分の使用量から作った残量を換算すると、元の杯数に戻る。
+@given(
+    expected_cups=st.integers(min_value=0, max_value=1000),
+    grams_per_cup=st.decimals(min_value=Decimal("0.01"), max_value=Decimal("20"), places=2),
+)
+def test_calculate_remaining_cups_for_generated_inputs(
+    expected_cups: int, grams_per_cup: Decimal
+) -> None:
+    remaining_grams = expected_cups * grams_per_cup
+    remaining_cups = calculate_remaining_cups(remaining_grams, grams_per_cup)
+
+    assert type(remaining_cups) is int
+    assert remaining_cups == expected_cups
+
+
+# 残量が負、または1杯分の使用量が0 g以下なら入力エラーになる。
+@pytest.mark.parametrize(
+    ("remaining_grams", "grams_per_cup"),
+    [
+        pytest.param(Decimal("-1"), Decimal("3"), id="negative-remaining-grams"),
+        pytest.param(Decimal("30"), Decimal("0"), id="zero-grams-per-cup"),
+        pytest.param(Decimal("30"), Decimal("-3"), id="negative-grams-per-cup"),
+    ],
+)
+def test_calculate_remaining_cups_rejects_invalid_inputs(
+    remaining_grams: Decimal, grams_per_cup: Decimal
+) -> None:
+    with pytest.raises(ValueError):  # noqa: PT011 - エラー文言は仕様に含まれない。
+        calculate_remaining_cups(remaining_grams, grams_per_cup)
