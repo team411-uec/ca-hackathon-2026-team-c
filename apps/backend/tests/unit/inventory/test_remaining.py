@@ -75,3 +75,29 @@ def test_calculate_remaining_cups_rejects_invalid_inputs(
 ) -> None:
     with pytest.raises(ValueError):  # noqa: PT011 - エラー文言は仕様に含まれない。
         calculate_remaining_cups(remaining_grams, grams_per_cup)
+
+
+# 残りの割合が0%なら0 g、100%なら全体量を返す。
+@pytest.mark.parametrize(
+    ("ratio", "expected_grams"),
+    [(Decimal("0"), Decimal("0")), (Decimal("1"), Decimal("50"))],
+)
+def test_calculate_remaining_grams_at_ratio_boundaries(
+    ratio: Decimal, expected_grams: Decimal
+) -> None:
+    assert calculate_remaining_grams(Decimal("50"), ratio) == expected_grams
+
+
+# 残りの割合が0%未満または100%超なら、割合の範囲を示す入力エラーになる。
+@pytest.mark.parametrize("ratio", [Decimal("-0.01"), Decimal("1.01")])
+def test_calculate_remaining_grams_rejects_out_of_range_ratio(ratio: Decimal) -> None:
+    with pytest.raises(ValueError, match=r"割合.*0以上1以下"):
+        calculate_remaining_grams(Decimal("50"), ratio)
+
+
+# リーフの残量が0 gなら、残り杯数は整数の0杯になる。
+def test_calculate_remaining_cups_with_zero_grams() -> None:
+    remaining_cups = calculate_remaining_cups(Decimal("0"), Decimal("3"))
+
+    assert type(remaining_cups) is int
+    assert remaining_cups == 0
