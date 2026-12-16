@@ -57,7 +57,7 @@ flowchart LR
 | FastAPI | 認証の検証、在庫ロジック、AI呼び出しの中継、リコメンド計算 | `apps/backend`（Python 3.14・uv） |
 | SigLIP 2 | 個包装写真のベクトル化 | FastAPI と同じコンテナ内で動かす |
 | Postgres＋pgvector | 全データと埋め込みベクトル | `packages/supabase` でマイグレーション管理 |
-| Storage | 茶葉の写真 | バケットは非公開。FastAPI が署名付きURLを発行する |
+| Storage | 茶葉の写真 | バケット `tea-images` は非公開。FastAPI が署名付きURLを発行する |
 | さくらのAI Engine | パッケージ写真の読み取り（VLM）、情報補完とリコメンド（LLM）、説明文の埋め込み | OpenAI互換API |
 | Yahoo!ショッピング | JANコードから商品名・メーカー・内容量を取得 | アプリ登録が必要 |
 | Open-Meteo | リコメンド用の気温 | 無料は非商用のみ |
@@ -85,7 +85,9 @@ Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返�
 2. 届いたコードを `verifyOtp({ email, token, type: 'email_change' })` で確かめる
 3. `refreshSession()` でトークンを更新する
 
-- 手順2の `type` と、登録で送られるメールのテンプレートは、公式ドキュメントに明記がないので、実装の最初にローカルの Supabase で確かめる
+- 手順2の `type` は `email_change` でよいことと、登録で送られるメールが「Change email address」のテンプレートになることを、ローカルの Supabase で確かめた
+  - 匿名のユーザーには元のアドレスがないので、`double_confirm_changes` が有効でも、確認コードは新しいアドレスに1通だけ届く
+  - 確かめたあと、`is_anonymous` は `false` になる
 - 登録してもユーザーID（`sub`）は変わらないので、在庫の移し替えはしない
 - 登録済みのアドレスのとき（`email_exists`）: 登録を止めて、ログインを案内する
 
@@ -95,13 +97,14 @@ Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返�
 2. 届いたコードを `verifyOtp({ email, token, type: 'email' })` で確かめる
 
 - 未登録のアドレスのとき: 登録済みのときと同じく「登録済みの場合はコードを送りました」と表示する
+  - Supabase は 422（`otp_disabled`）を返すので、アプリはこのエラーを成功と同じに扱う
 - その端末でゲストとして登録した在庫があるとき: コードを送る前に「この端末の在庫は引き継がれません」と確認する
   - ゲストの在庫とログイン先の在庫は統合しない
 
 ### 確認コードの決まりと Supabase の設定
 
 - コードは6桁で、有効期限は10分にする（初期値の1時間から `otp_expiry` を600秒に変える）
-- 同じ人への再送は60秒に1回までにする（ローカルの設定は `max_frequency` が1秒なので直す）
+- 同じ人への再送は60秒に1回までにする（`max_frequency`。超えると 429 の `over_email_send_rate_limit` が返る）
 - コードの入力回数は、Supabase の IP ごとの制限（`token_verifications`）で抑える
 - 匿名ログイン（`enable_anonymous_sign_ins`）、手動リンク（`enable_manual_linking`）、メールの確認（`enable_confirmations`）を有効にする
 - メールのテンプレートは、リンクを消して `{{ .Token }}` を入れる
