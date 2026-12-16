@@ -73,6 +73,11 @@ jobs:
       run:
         working-directory: apps/mobile
     steps:
+      # Supabase のポート（54320〜54329）を、外向きの通信に一時的に割り当てられるポートから外す。
+      # 外さないと、たまたまどこかの通信が 54322 番を使っていて、DB を起動できないことがある
+      - name: Reserve Supabase ports
+        working-directory: ${{ github.workspace }}
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
       - name: Checkout
         working-directory: ${{ github.workspace }}
@@ -147,6 +152,11 @@ jobs:
     if: needs.changes.outputs.supabase == 'true'
     runs-on: ubuntu-latest
     steps:
+      # Supabase のポート（54320〜54329）を、外向きの通信に一時的に割り当てられるポートから外す。
+      # 外さないと、たまたまどこかの通信が 54322 番を使っていて、DB を起動できないことがある
+      - name: Reserve Supabase ports
+        working-directory: ${{ github.workspace }}
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
       - name: Checkout
         working-directory: ${{ github.workspace }}
