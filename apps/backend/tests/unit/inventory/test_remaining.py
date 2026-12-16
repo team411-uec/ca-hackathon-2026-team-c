@@ -61,19 +61,21 @@ def test_calculate_remaining_cups_for_generated_inputs(
     assert remaining_cups == expected_cups
 
 
-# 残量が負、または1杯分の使用量が0 g以下なら入力エラーになる。
+# 負の残量とゼロ以下の使用量について、それぞれの入力エラーの理由を確認する。
 @pytest.mark.parametrize(
-    ("remaining_grams", "grams_per_cup"),
+    ("remaining_grams", "grams_per_cup", "error_match"),
     [
-        pytest.param(Decimal("-1"), Decimal("3"), id="negative-remaining-grams"),
-        pytest.param(Decimal("30"), Decimal("0"), id="zero-grams-per-cup"),
-        pytest.param(Decimal("30"), Decimal("-3"), id="negative-grams-per-cup"),
+        pytest.param(Decimal("-1"), Decimal("3"), r"残量.*非負数", id="negative-remaining-grams"),
+        pytest.param(Decimal("30"), Decimal("0"), r"1杯分の使用量.*正数", id="zero-grams-per-cup"),
+        pytest.param(
+            Decimal("30"), Decimal("-3"), r"1杯分の使用量.*正数", id="negative-grams-per-cup"
+        ),
     ],
 )
 def test_calculate_remaining_cups_rejects_invalid_inputs(
-    remaining_grams: Decimal, grams_per_cup: Decimal
+    remaining_grams: Decimal, grams_per_cup: Decimal, error_match: str
 ) -> None:
-    with pytest.raises(ValueError):  # noqa: PT011 - エラー文言は仕様に含まれない。
+    with pytest.raises(ValueError, match=error_match):
         calculate_remaining_cups(remaining_grams, grams_per_cup)
 
 
