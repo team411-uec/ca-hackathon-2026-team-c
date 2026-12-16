@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["src/api/schema.gen.ts"],
+  "ignorePatterns": ["src/api/schema.gen.ts", ".rnstorybook/storybook.requires.ts"],
   "rules": {
     "no-restricted-imports": [
       "error",

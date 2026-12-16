@@ -13,7 +13,10 @@
     "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests",
-    "gen:api": "openapi-typescript src/api/openapi.json -o src/api/schema.gen.ts"
+    "gen:api": "openapi-typescript src/api/openapi.json -o src/api/schema.gen.ts",
+    "storybook": "STORYBOOK_ENABLED=true expo start",
+    "storybook:web": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@expo/ui": "~58.1.2",
@@ -52,6 +55,9 @@
   },
   "devDependencies": {
     "@msw/react-native": "^0.1.1",
+    "@storybook/react-native": "^11.0.1",
+    "@storybook/react-native-ui-lite": "^11.0.1",
+    "@storybook/react-native-web-vite": "^11.0.5",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
@@ -61,8 +67,10 @@
     "openapi-typescript": "^7.13.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "storybook": "^11.0.5",
     "tailwindcss": "^3.4.19",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vite": "^8.4.3"
   },
   "jest": {
     "preset": "jest-expo"

@@ -4,6 +4,7 @@ packages:
 allowBuilds:
   '@parcel/watcher': false
   core-js: false
+  esbuild: true
   lefthook: true
 minimumReleaseAgeExclude:
   - "@expo/cli@58.1.25"
