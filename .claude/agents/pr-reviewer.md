@@ -39,6 +39,8 @@ git -C <root> worktree list --porcelain
 
 当てはまるものがなければ、検証用のワークツリーを detached で作り、検証が終わったら消す。fork からの PR でも取れるように、`pull/<番号>/head` を取ってくる。
 
+前回の検証の作業場所が同じパスに残っていたら、先に `git -C <root> worktree remove --force` で消す。作ったら、`git -C <root> worktree list` に出る絶対パスを控え、以降はそのパスを使う（macOS では `TMPDIR` が `/var/folders/...` に展開される）。
+
 ```sh
 git -C <root> fetch origin +pull/<番号>/head:refs/remotes/origin/pr/<番号>
 git -C <root> worktree add --detach "${TMPDIR:-/tmp}/review-pr-<番号>" refs/remotes/origin/pr/<番号>
