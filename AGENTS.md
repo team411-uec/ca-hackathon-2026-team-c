@@ -32,9 +32,11 @@
 | 用途 | 場所 | コマンド |
 | --- | --- | --- |
 | 依存の取得（JS） | ルート | `pnpm install` |
-| アプリの起動 | `apps/mobile` | `pnpm start` |
+| アプリの起動 | `apps/mobile` | `pnpm start`（先に `.env.example` を `.env` にコピーする） |
 | アプリの lint | `apps/mobile` | `pnpm lint` |
 | アプリの型チェック | `apps/mobile` | `pnpm exec tsc --noEmit` |
+| アプリのテスト | `apps/mobile` | `pnpm test` |
+| API の型の生成（アプリ） | `apps/mobile` | `pnpm gen:api`（`src/api/openapi.json` から `schema.gen.ts` を作る） |
 | アプリにパッケージ追加 | `apps/mobile` | `pnpm exec expo install <package>` |
 | 依存の取得（Python） | `apps/backend` | `uv sync --locked` |
 | API の起動 | `apps/backend` | `uv run fastapi dev src/server/main.py` |

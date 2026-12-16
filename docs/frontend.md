@@ -90,7 +90,7 @@ registration を catalog や inventory と分けるのは、デモの中心で�
 - `@supabase/supabase-js` を import してよいのは `src/lib/supabase.ts` だけ
 - `openapi-fetch`・`openapi-react-query` を import してよいのは `src/api/` だけ
 - `src/app/` 以外から `@/app/...` を import しない
-- これらは `.oxlintrc.json` の `no-restricted-imports` で検査し、`pnpm lint` で落とす（未設定）
+- これらと「ディレクトリ構成」の `logic/`・`components/ui/` の決まりは、`.oxlintrc.json` の `no-restricted-imports` で検査し、`pnpm lint` で落とす
   - feature 同士の循環は検査しないので、レビューで見る
 
 Supabase と API の呼び出しを1か所に閉じ込めるのは、AGENTS.md の「アプリが直接使ってよいのはログイン（Supabase Auth）だけ」を、コードの形でも守るためだ。
@@ -100,6 +100,7 @@ Supabase と API の呼び出しを1か所に閉じ込めるのは、AGENTS.md �
 ```text
 src/app/
   _layout.tsx                    # Provider と、ログイン状態による振り分け
+  index.tsx                      # 「/」で開いたときにホームのタブへ送る
   onboarding.tsx                 # 好みが未登録
   login.tsx                      # メールアドレスでログイン
   (tabs)/
@@ -189,7 +190,7 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
 - バックエンドの OpenAPI を `apps/mobile/src/api/openapi.json` に書き出してコミットする
   - 書き出すコマンドはバックエンドに足す（未作成）
   - API を変えた人が、同じ PR で書き出し直す
-- `apps/mobile` で `pnpm gen:api` を実行し、openapi-typescript で `schema.gen.ts` を作る（未作成）
+- `apps/mobile` で `pnpm gen:api` を実行し、openapi-typescript で `schema.gen.ts` を作る
 - 型が合わなくなったら、`pnpm exec tsc --noEmit` のエラーで見つける
 
 ファイルにしてコミットするのは、アプリを書く人がバックエンドを起動しなくても型を作れて、API の変更が PR の差分に出るからだ。
@@ -240,8 +241,7 @@ AI が使えないことは `api.md` で「アプリの動き」まで決まっ�
 - ライトモードだけを作る
 - 共通の部品（ボタン・カード・星評価・入力欄・空の表示・読み込み中の表示）は、各 feature を書き始める前に1人が `components/ui/` に作る
   - 2つ目の feature で使うと分かった部品は、`components/ui/` に移す
-- 雛型の `constants/theme.ts`・`hooks/use-theme.ts`・`components/themed-*.tsx` は、Tailwind のテーマに置き換えたら消す
-- Web 用の雛型（`*.web.tsx`・`*.web.ts`・`web-badge.tsx`）と、雛型の画面（`explore.tsx` など）は消す
+- 画面を作るまでは `components/ui/placeholder-screen.tsx` で仮の表示を出す。全部の画面を作ったら消す
 
 NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12月の時点でまだ RC なので v4 を使う。
 
@@ -266,6 +266,8 @@ NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12
 
 ## 環境変数（アプリ）
 
+`apps/mobile/.env.example` を `.env` にコピーして使う。
+
 - `EXPO_PUBLIC_API_URL`: FastAPI の URL
 - `EXPO_PUBLIC_SUPABASE_URL`: Supabase のプロジェクトの URL
 - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase の publishable key
@@ -281,7 +283,7 @@ NativeWind の最新の安定版は v4（Tailwind CSS v3）で、v5 は2026年12
 | ログイン | @supabase/supabase-js | セッションは AsyncStorage に保存する（Supabase の Expo 向けガイドどおり） |
 | API の型 | openapi-typescript | `openapi.json` から `schema.gen.ts` を作る |
 | API の呼び出し | openapi-fetch・openapi-react-query（TanStack Query） | |
-| 見た目 | NativeWind v4・Tailwind CSS v3 | |
+| 見た目 | NativeWind v4・Tailwind CSS v3 | NativeWind が使う react-native-css-interop も直接入れる（pnpm では入れないと解決できない） |
 | カメラ・バーコード | expo-camera | |
 | 位置情報 | expo-location | |
 | 通知 | expo-notifications | プッシュは開発ビルドで確かめる |
