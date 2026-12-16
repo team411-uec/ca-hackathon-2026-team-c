@@ -4,6 +4,21 @@
 """
 
 from dataclasses import dataclass
+from typing import Protocol
+
+from server.modules.inventory.domain.product import Product
+
+
+class ProductLookupError(Exception):
+    """Yahoo!ショッピングへの問い合わせが技術的な理由（通信障害・5xxなど）で失敗したときに送出する。"""
+
+
+class ProductLookup(Protocol):
+    """JANコードで商品を引いてほしい。"""
+
+    async def find_by_jan(self, jan_code: str) -> Product | None:
+        """ヒットが無ければ None を返す。通信障害は ProductLookupError を送出する。"""
+        ...
 
 
 @dataclass(frozen=True)
