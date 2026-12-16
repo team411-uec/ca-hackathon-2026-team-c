@@ -88,6 +88,8 @@ Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返�
 - 手順2の `type` は `email_change` でよいことと、登録で送られるメールが「Change email address」のテンプレートになることを、ローカルの Supabase で確かめた
   - 匿名のユーザーには元のアドレスがないので、`double_confirm_changes` が有効でも、確認コードは新しいアドレスに1通だけ届く
   - 確かめたあと、`is_anonymous` は `false` になる
+- 登録のコードを再送するときは、`updateUser({ email })` をもう一度呼ぶ。新しいコードが届き、古いコードは使えなくなる
+  - 匿名のユーザーが `resend({ type: 'email_change' })` を呼ぶと、成功が返るのにメールは届かない
 - 登録してもユーザーID（`sub`）は変わらないので、在庫の移し替えはしない
 - 登録済みのアドレスのとき（`email_exists`）: 登録を止めて、ログインを案内する
 
