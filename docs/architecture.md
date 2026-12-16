@@ -62,7 +62,7 @@ flowchart LR
 
 ## 認証の流れ
 
-1. アプリが Supabase Auth でログインし、JWT（アクセストークン）を受け取る。初回は匿名ログインで始め、あとから Google / Apple に紐付けられる
+1. アプリが Supabase Auth でログインし、JWT（アクセストークン）を受け取る。初回は起動時に自動で匿名ログインし、あとから Google / Apple に紐付けられる
 2. アプリは FastAPI への全リクエストに `Authorization: Bearer <JWT>` を付ける
 3. FastAPI は Supabase の公開鍵（JWKS）で JWT を検証し、`sub` をユーザーIDとして使う
 4. FastAPI は DB にサーバー用の権限で接続する。ユーザーごとの絞り込みは FastAPI のコードで行う
@@ -73,10 +73,11 @@ Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返�
 
 ## アプリと API の型の受け渡し
 
-- FastAPI が出す OpenAPI（`/openapi.json`）から、openapi-typescript でアプリ用の型を作る
+- FastAPI の OpenAPI をファイル（`apps/mobile/src/api/openapi.json`）に書き出してコミットし、そこから openapi-typescript でアプリ用の型を作る
 - アプリから API を呼ぶときは openapi-fetch と openapi-react-query（TanStack Query）を使う
 - ログインだけは supabase-js で Supabase Auth を直接使う
 - API を変えたら型を作り直し、アプリ側の型エラーで食い違いを見つける（CI での自動化は未導入）
+- アプリの中の構成は `frontend.md` にまとめている
 
 API の約束を、ドキュメントではなく型で守るためです。アプリとバックエンドを別の人が並行して書いても、食い違いがあればすぐ分かります。
 
@@ -101,10 +102,10 @@ docs/
 | 情報の補完 | AI Engine のチャットモデル | 新しい茶葉を登録したとき（1茶葉1回） |
 | 説明文の埋め込み | multilingual-e5-large | teas を作成・更新したとき |
 | 個包装写真の埋め込み | SigLIP 2（コンテナ内） | 写真を登録・検索するとき |
-| リコメンド | AI Engine のチャットモデル | 「今日のおすすめ」の生成（1日1回）、文章で頼んだとき（1日1回まで） |
+| リコメンド | AI Engine のチャットモデル | 「今日のおすすめ」の生成（1日1回）、気分を選んで提案し直したとき（1日1回まで） |
 
 - 無償枠（チャット月3,000回）対策として、ホームの「今日のおすすめ」は1ユーザー1日1回だけ生成し、`recommendation_cache` に保存する
-- `ai_usage` でユーザーごとの1日の回数を数え、文章で頼む提案し直しは1回、写真からの登録（AIの読み取り）は8回までにする
+- `ai_usage` でユーザーごとの1日の回数を数え、提案し直しは1回、写真からの登録（AIの読み取り）は8回までにする
 - `ai_usage` を月で集計し、全ユーザー合計がチャット月2,700回・埋め込み月9,000回（無償枠の9割、仮）に達したら、その月は AI を使う処理を止める（止めたときの動きは spec.md の「さくらのAI Engineの制約と対応」）
 - AI の返却は JSON スキーマで検証し、壊れていたら手入力の画面に切り替える
 - Qwen3-VL が使えなくなったら、写真の読み取りを止めて手入力にフォールバックする
