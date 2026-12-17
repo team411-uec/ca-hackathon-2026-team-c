@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from server.modules.inventory.domain import calculate_leaf_consumption
+from server.modules.inventory.domain.inventory import calculate_leaf_consumption
 
 
 def test_leaf_consumption_preserves_fractional_grams():

@@ -2,7 +2,8 @@ from decimal import Decimal
 from uuid import UUID
 
 import pytest
-from server.modules.inventory.domain.brew_allocation import (
+
+from server.modules.inventory.domain.inventory import (
     BrewAllocation,
     BrewStock,
     allocate_leaf_consumption,

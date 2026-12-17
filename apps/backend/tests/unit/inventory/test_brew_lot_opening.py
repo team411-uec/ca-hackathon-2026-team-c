@@ -3,9 +3,8 @@ from uuid import UUID
 
 from hypothesis import given
 from hypothesis import strategies as st
-from server.modules.inventory.domain.brew_lot_opening import get_lot_opening_dates
 
-from server.modules.inventory.domain.brew_lot import BrewLot
+from server.modules.inventory.domain.inventory import BrewLot, get_lot_opening_dates
 
 REGISTERED_AT = datetime(2026, 12, 1, tzinfo=UTC)
 BREWED_ON = date(2026, 12, 17)

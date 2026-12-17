@@ -3,7 +3,8 @@ from uuid import UUID
 
 from hypothesis import given
 from hypothesis import strategies as st
-from server.modules.inventory.domain.brew_lot_order import BrewLot, sort_lots_for_brew
+
+from server.modules.inventory.domain.inventory import BrewLot, sort_lots_for_brew
 
 
 def make_lot(lot_id, registered_day, *, opened_day=None, purchased_day=None, registered_hour=0):
