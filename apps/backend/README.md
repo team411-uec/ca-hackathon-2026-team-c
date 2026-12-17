@@ -56,6 +56,30 @@ Supabaseを停止
 pnpm exec supabase --workdir packages stop
 ```
 
+### マイグレーション
+
+スキーマは `packages/supabase/migrations/` 配下の SQL ファイルで管理する（`packages/supabase/`）。
+ファイル名の日時順にすべて実行される。
+
+マイグレーションを空の DB に当て直す（新しいマイグレーションを追加したときもこれで反映する）。
+
+```bash
+pnpm exec supabase --workdir packages db reset
+```
+
+当てた内容に問題がないか確認する（CI でも実行している）。
+
+```bash
+pnpm exec supabase --workdir packages db lint
+```
+
+新しいマイグレーションを追加するときは、`packages/supabase/migrations/` に
+`<タイムスタンプ（YYYYMMDDHHMMSS）>_<説明>.sql` という名前でファイルを作る
+（既存のファイルを参考にする）。
+
+`apps/backend/tests/integration/` 配下の統合テスト（`pytest.mark.integration`）は、
+ここで作ったテーブルに対して実DBで検証する。`DATABASE_URL` に接続できないと自動でスキップされる。
+
 ### APIサーバ
 
 APIサーバの操作は`apps/backend`ディレクトリで行う．
