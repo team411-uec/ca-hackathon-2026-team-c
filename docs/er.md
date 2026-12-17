@@ -189,7 +189,7 @@ erDiagram
 | tea_field_sources | 項目ごとに、いまの値がどこから来たかを持つ。`ai` の項目は画面で「推定」と表示し、誰かが編集したら `user` になる |
 | tea_edits | 共有の茶葉情報の編集履歴。1編集1項目1行。差し戻しも1行の編集として残し、`reverted_edit_id` に戻した編集を入れる |
 | user_tea_notes | 自分用メモ。画面では本人にだけ teas より優先して出す。口当たり・レア度・感想・自分の蒸らし時間（`brew_time_sec`）もここに入れる |
-| tea_images | 写真（`storage_path`）は `uploaded_by` の本人にだけ署名付きURLを出す。`embedding` は全ユーザーの画像検索に使う。`kind = sachet`（個包装）の写真を画像検索の基本にする。`embedding` は `vector(768)`（SigLIP 2 base の次元。不確かなので実装時に確認） |
+| tea_images | 写真（`storage_path`）は `uploaded_by` の本人にだけ署名付きURLを出す。`embedding` は全ユーザーの画像検索に使う。`kind = sachet`（個包装）の写真を画像検索の基本にする。`embedding` は `vector(768)`（SigLIP 2 base の次元。onnx-community/siglip2-base-patch16-224-ONNX の vision_model_int8.onnx を実際に推論し、`pooler_output` の次元数として確認済み。issue #25 参照） |
 | tea_feature_vectors | `embedding` は `vector(1024)`（multilingual-e5-large の次元）。teas の更新時に作り直す |
 | inventory_lots | 買い足しごとに1行。リーフは g、ティーバッグは個数の列を使い、使わない側は NULL |
 | brew_logs | 淹れた記録は茶葉単位。取り消しは削除せず `canceled_at` を入れ、`brew_log_lots` に記録した在庫に残量を戻す |
