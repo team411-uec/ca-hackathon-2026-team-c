@@ -1,0 +1,6 @@
+# API_DOMAIN（deploy/.env）の証明書を Let's Encrypt から取り、HTTPS で受けて FastAPI に渡す
+# X-Forwarded-For・X-Forwarded-Proto は Caddy が付け直すので、FastAPI はそれを信用する（apps/backend/Dockerfile）
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8000
+}

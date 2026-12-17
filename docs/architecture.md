@@ -16,9 +16,10 @@ flowchart LR
     storage["Storage<br/>茶葉の写真"]
   end
 
-  subgraph cf["Cloudflare"]
-    cron["Cron Trigger<br/>毎日1回"]
-    subgraph container["Containers（standard-1）"]
+  subgraph vm["OCI の VM（Ampere A1・Docker Compose）"]
+    caddy["Caddy<br/>HTTPS"]
+    timer["systemd timer<br/>毎日1回"]
+    subgraph container["api コンテナ"]
       api["FastAPI"]
       siglip["SigLIP 2<br/>画像埋め込み"]
     end
@@ -35,7 +36,8 @@ flowchart LR
   app -- "ログイン（SDK）" --> auth
   auth -- "確認コード" --> smtp
   smtp -. メール .-> app
-  app -- "HTTPS＋JWT" --> api
+  app -- "HTTPS＋JWT" --> caddy
+  caddy --> api
   api --> siglip
   api --> db
   api --> storage
@@ -43,7 +45,7 @@ flowchart LR
   api --> yahoo
   api --> weather
   api --> expo
-  cron --> api
+  timer --> api
   expo -. 通知 .-> app
 ```
 
@@ -56,13 +58,14 @@ flowchart LR
 | 外部SMTP | 確認コードのメール送信 | サービスと送信用ドメインは未定 |
 | FastAPI | 認証の検証、在庫ロジック、AI呼び出しの中継、リコメンド計算 | `apps/backend`（Python 3.14・uv） |
 | SigLIP 2 | 個包装写真のベクトル化 | FastAPI と同じコンテナ内で動かす |
+| Caddy | HTTPS で受けて FastAPI に渡す。証明書は Let's Encrypt から自動で取る | `deploy/Caddyfile` |
 | Postgres＋pgvector | 全データと埋め込みベクトル | `packages/supabase` でマイグレーション管理 |
 | Storage | 茶葉の写真 | バケット `tea-images` は非公開。FastAPI が署名付きURLを発行する |
 | さくらのAI Engine | パッケージ写真の読み取り（VLM）、情報補完とリコメンド（LLM）、説明文の埋め込み | OpenAI互換API |
 | Yahoo!ショッピング | JANコードから商品名・メーカー・内容量を取得 | アプリ登録が必要 |
 | Open-Meteo | リコメンド用の気温 | 無料は非商用のみ |
 | Expo Push | 在庫切れのプッシュ通知 | トークンは `users.push_token` |
-| Cron Trigger | 在庫切れ通知の定期実行 | 毎日1回 FastAPI の内部APIを呼ぶ |
+| systemd timer | 在庫切れ通知の定期実行 | VM の上で毎日1回 FastAPI の内部APIを呼ぶ（`deploy/systemd/`） |
 
 ## 認証の流れ
 
@@ -135,6 +138,7 @@ API の約束を、ドキュメントではなく型で守るためです。ア�
 apps/
   mobile/              # Expo アプリ
   backend/             # FastAPI。中の構成は backend.md
+deploy/                # 本番の VM で動かす構成（compose・Caddy・定期実行）
 packages/
   supabase/            # マイグレーションとシードデータ
 docs/
@@ -162,11 +166,17 @@ docs/
 
 | 対象 | 方法 |
 | --- | --- |
-| FastAPI＋SigLIP 2 | Dockerfile を Cloudflare Containers にデプロイ。SigLIP 2 のモデルはイメージに含めて、起動時のダウンロードを避ける |
+| FastAPI＋SigLIP 2 | OCI の Always Free の VM（VM.Standard.A1.Flex・ARM64）で、`apps/backend/Dockerfile` のイメージを Docker Compose で動かす。前に Caddy を置く。SigLIP 2 のモデルはイメージに含めて、起動時のダウンロードを避ける |
 | DB・Storage・Auth | Supabase のプロジェクト。スキーマは `packages/supabase/migrations` で管理 |
 | アプリ | 開発中は Expo Go または開発ビルド。デモ用は EAS Build |
 
-コンテナはしばらく使われないとスリープし、次の最初のリクエストで SigLIP 2 の読み込みが走ります。デモの前に `/health` を一度呼んで起動しておきます。
+VM は常に起動しているので、スリープからの起動待ちはありません。手順は `deploy-oci.md` にまとめています。
+
+- API のドメインは `hirasaka46.cc` のサブドメインにする。DNS は Cloudflare で管理し、プロキシは通さない（DNS only）
+- 外に開けるのは 80 番と 443 番だけ。FastAPI の 8000 番は、Caddy とホストの `127.0.0.1` からしか届かない
+- 在庫切れ通知の定期実行は、VM の systemd timer から `127.0.0.1:8000` の内部APIを呼ぶ
+- FastAPI から Supabase の DB へは、接続プーラー（Transaction pooler）を通してつなぐ。直接の接続は IPv6 だけで、VCN の初期設定では IPv6 がなく届かないため
+- Dockerfile は特定の環境に依存させない。VM を確保できないときは、Cloudflare Containers などのコンテナの実行環境に移せる
 
 ## 環境変数（FastAPI）
 
@@ -178,4 +188,4 @@ docs/
 | `SUPABASE_SERVICE_ROLE_KEY` | Storage 操作用 |
 | `SAKURA_AI_API_KEY` | さくらのAI Engine |
 | `YAHOO_CLIENT_ID` | Yahoo!ショッピング商品検索API |
-| `INTERNAL_JOB_TOKEN` | Cron から内部APIを呼ぶときの共有トークン |
+| `INTERNAL_JOB_TOKEN` | 定期実行から内部APIを呼ぶときの共有トークン |

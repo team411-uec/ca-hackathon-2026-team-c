@@ -327,7 +327,7 @@ LLM が自由に商品名を出すと実在しない商品を提案する恐れ�
 flowchart LR
   app["アプリ<br/>React Native（Expo）"]
   auth["Supabase Auth"]
-  subgraph cf["Cloudflare Containers"]
+  subgraph vm["OCI の VM（Ampere A1）"]
     api["APIサーバー<br/>FastAPI"]
     siglip["画像埋め込み<br/>SigLIP 2"]
   end
@@ -359,7 +359,7 @@ flowchart LR
 | APIサーバー | Python（FastAPI）。認証、在庫ロジック、AI呼び出しの中継 | 決定 |
 | バックエンドの構成 | ヘキサゴナルアーキテクチャをベースに、機能ごとのモジュールに分ける。DB は psycopg の生 SQL で、ORM は使わない（詳しくは backend.md） | 決定 |
 | 認証 | Supabase Auth。匿名ログインで始め、任意でメールアドレスを登録する（6桁の確認コード）。アプリからSDKで直接ログインする（詳しくは architecture.md） | 決定 |
-| デプロイ先 | Cloudflare Containers（standard-1：1/2 vCPU・4GiB）。FastAPIとSigLIP 2を1つのコンテナで動かす。Workers Paidプラン（月5ドル）が必要 | 決定 |
+| デプロイ先 | OCI（Oracle Cloud）の Always Free の VM（VM.Standard.A1.Flex・ARM64、東京リージョン）。FastAPIとSigLIP 2を1つのコンテナで動かし、前に Caddy を置いて HTTPS で受ける。無料枠の中で使う | 決定 |
 | DB | Supabase（Postgres＋pgvector）。上記データモデル | 決定 |
 | 画像ストレージ | Supabase Storage。パッケージ写真の保存 | 決定 |
 | LLM / VLM | さくらのAI Engine（OpenAI互換API） | 決定 |
@@ -367,7 +367,7 @@ flowchart LR
 | バーコード商品情報 | Yahoo!ショッピング商品検索API（JANコードで検索） | 決定 |
 | 天気 | Open-Meteo。APIキー不要で、無料で使えるのは非商用のみ（1日10,000回まで） | 決定 |
 
-Python Workers（サーバーレス）ではPyTorchを使うSigLIP 2が動かないため、Dockerをそのまま動かせるContainersを使う。コンテナはしばらく使われないとスリープし、次の起動時にSigLIP 2の読み込みで最初の応答が遅れる。デモの前に一度リクエストを送って起動しておく。（[Cloudflare Containers の料金とインスタンス](https://developers.cloudflare.com/containers/pricing/)）
+SigLIP 2をサーバーの中で動かすため、Dockerをそのまま動かせる環境が要る。はじめは Cloudflare Containers にする予定だったが、月5ドルの Workers Paid が必要で、しばらく使われないとスリープして最初の応答が遅れる。OCI の Always Free の VM なら、無料で常に起動しておける。ただし、7日間 CPU・ネットワーク・メモリの使用率がすべて20%未満だと、アイドルとみなされて回収されることがある。また、無料の VM が在庫切れで作れないこともある。どちらの対策も deploy-oci.md に書く。Dockerfile は特定の環境に依存させず、Cloudflare Containers などに戻せるようにしておく。（[OCI の Always Free のリソース](https://docs.oracle.com/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)）
 
 参考：[Yahoo!ショッピング 商品検索（v3）](https://developer.yahoo.co.jp/webapi/shopping/v3/itemsearch.html)、[Open-Meteo 利用条件](https://open-meteo.com/en/terms)
 

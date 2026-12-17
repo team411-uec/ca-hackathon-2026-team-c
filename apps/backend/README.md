@@ -72,3 +72,8 @@ uv run fastapi dev src/server/main.py --host 0.0.0.0
 - ヘルスチェック: http://127.0.0.1:8000/health
 - DB 接続確認: http://127.0.0.1:8000/health/db
 - OpenAPI: http://127.0.0.1:8000/openapi.json
+
+## 本番へのデプロイ
+
+本番は OCI の VM で、`Dockerfile` のイメージと Caddy を Docker Compose で動かす．
+手順は [docs/deploy-oci.md](../../docs/deploy-oci.md)，構成ファイルは [deploy/](../../deploy/) にある．
