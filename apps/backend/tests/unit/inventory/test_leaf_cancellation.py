@@ -5,7 +5,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from server.modules.inventory.domain.inventory import BrewAllocation, BrewStock, restore_leaf_stock
+from server.modules.inventory.domain.brew_cancellation import restore_leaf_stock
+from server.modules.inventory.domain.brew_stock import BrewAllocation, BrewStock
 
 FIRST = UUID(int=1)
 SECOND = UUID(int=2)

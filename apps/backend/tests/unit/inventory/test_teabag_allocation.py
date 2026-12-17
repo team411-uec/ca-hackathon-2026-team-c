@@ -4,11 +4,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from server.modules.inventory.domain.inventory import (
-    BrewAllocation,
-    BrewStock,
-    allocate_teabag_consumption,
-)
+from server.modules.inventory.domain.brew_allocation import allocate_teabag_consumption
+from server.modules.inventory.domain.brew_stock import BrewAllocation, BrewStock
 
 FIRST = UUID(int=2)
 SECOND = UUID(int=1)

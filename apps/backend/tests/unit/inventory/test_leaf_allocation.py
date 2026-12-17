@@ -3,11 +3,8 @@ from uuid import UUID
 
 import pytest
 
-from server.modules.inventory.domain.inventory import (
-    BrewAllocation,
-    BrewStock,
-    allocate_leaf_consumption,
-)
+from server.modules.inventory.domain.brew_allocation import allocate_leaf_consumption
+from server.modules.inventory.domain.brew_stock import BrewAllocation, BrewStock
 
 FIRST = UUID(int=2)
 SECOND = UUID(int=1)
