@@ -11,7 +11,7 @@ flowchart LR
   end
 
   subgraph supabase["Supabase"]
-    auth["Auth<br/>匿名・Google・Apple"]
+    auth["Auth<br/>匿名・メールOTP"]
     db[("Postgres＋pgvector")]
     storage["Storage<br/>茶葉の写真"]
   end
@@ -29,9 +29,12 @@ flowchart LR
     yahoo["Yahoo!ショッピング<br/>商品検索API"]
     weather["Open-Meteo"]
     expo["Expo Push"]
+    smtp["メール送信<br/>外部SMTP（未定）"]
   end
 
   app -- "ログイン（SDK）" --> auth
+  auth -- "確認コード" --> smtp
+  smtp -. メール .-> app
   app -- "HTTPS＋JWT" --> api
   api --> siglip
   api --> db
@@ -50,10 +53,11 @@ flowchart LR
 | --- | --- | --- |
 | アプリ | 画面、カメラ撮影、バーコード読み取り、位置情報の取得、タイマー | `apps/mobile`（Expo SDK 58・expo-router） |
 | Supabase Auth | ログインとJWTの発行 | アプリから SDK で直接使う唯一の機能 |
+| 外部SMTP | 確認コードのメール送信 | サービスと送信用ドメインは未定 |
 | FastAPI | 認証の検証、在庫ロジック、AI呼び出しの中継、リコメンド計算 | `apps/backend`（Python 3.14・uv） |
 | SigLIP 2 | 個包装写真のベクトル化 | FastAPI と同じコンテナ内で動かす |
 | Postgres＋pgvector | 全データと埋め込みベクトル | `packages/supabase` でマイグレーション管理 |
-| Storage | 茶葉の写真 | バケットは非公開。FastAPI が署名付きURLを発行する |
+| Storage | 茶葉の写真 | バケット `tea-images` は非公開。FastAPI が署名付きURLを発行する |
 | さくらのAI Engine | パッケージ写真の読み取り（VLM）、情報補完とリコメンド（LLM）、説明文の埋め込み | OpenAI互換API |
 | Yahoo!ショッピング | JANコードから商品名・メーカー・内容量を取得 | アプリ登録が必要 |
 | Open-Meteo | リコメンド用の気温 | 無料は非商用のみ |
@@ -62,7 +66,7 @@ flowchart LR
 
 ## 認証の流れ
 
-1. アプリが Supabase Auth でログインし、JWT（アクセストークン）を受け取る。初回は匿名ログインで始め、あとから Google / Apple に紐付けられる
+1. アプリが Supabase Auth でログインし、JWT（アクセストークン）を受け取る。初回は起動時に自動で匿名ログインし、あとからメールアドレスを登録できる（「メールアドレスの登録とログイン」参照）
 2. アプリは FastAPI への全リクエストに `Authorization: Bearer <JWT>` を付ける
 3. FastAPI は Supabase の公開鍵（JWKS）で JWT を検証し、`sub` をユーザーIDとして使う
 4. FastAPI は DB にサーバー用の権限で接続する。ユーザーごとの絞り込みは FastAPI のコードで行う
@@ -71,12 +75,57 @@ flowchart LR
 
 Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返しません。Supabase のプロジェクトを作ったら、ダッシュボードで JWT Signing Keys に移行してください。
 
+## メールアドレスの登録とログイン
+
+機種変更や再インストールのあとも同じ在庫を使えるように、メールアドレスと6桁の確認コードでログインできるようにします。登録は任意で、パスワードは使いません。
+
+### 登録（設定の画面から）
+
+1. 匿名ログインのまま `updateUser({ email })` を呼び、入力したアドレスに確認コードを送る
+2. 届いたコードを `verifyOtp({ email, token, type: 'email_change' })` で確かめる
+3. `refreshSession()` でトークンを更新する
+
+- 手順2の `type` は `email_change` でよいことと、登録で送られるメールが「Change email address」のテンプレートになることを、ローカルの Supabase で確かめた
+  - 匿名のユーザーには元のアドレスがないので、`double_confirm_changes` が有効でも、確認コードは新しいアドレスに1通だけ届く
+  - 確かめたあと、`is_anonymous` は `false` になる
+- 登録のコードを再送するときは、`updateUser({ email })` をもう一度呼ぶ。新しいコードが届き、古いコードは使えなくなる
+  - 匿名のユーザーが `resend({ type: 'email_change' })` を呼ぶと、成功が返るのにメールは届かない
+- 登録してもユーザーID（`sub`）は変わらないので、在庫の移し替えはしない
+- 登録済みのアドレスのとき（`email_exists`）: 登録を止めて、ログインを案内する
+
+### 別の端末でのログイン（好みの登録と設定の画面から）
+
+1. `signInWithOtp({ email, options: { shouldCreateUser: false } })` で確認コードを送る
+2. 届いたコードを `verifyOtp({ email, token, type: 'email' })` で確かめる
+
+- 未登録のアドレスのとき: 登録済みのときと同じく「登録済みの場合はコードを送りました」と表示する
+  - Supabase は 422（`otp_disabled`）を返すので、アプリはこのエラーを成功と同じに扱う
+- その端末でゲストとして登録した在庫があるとき: コードを送る前に「この端末の在庫は引き継がれません」と確認する
+  - ゲストの在庫とログイン先の在庫は統合しない
+
+### 確認コードの決まりと Supabase の設定
+
+- コードは6桁で、有効期限は10分にする（初期値の1時間から `otp_expiry` を600秒に変える）
+- 同じ人への再送は60秒に1回までにする（`max_frequency`。超えると 429 の `over_email_send_rate_limit` が返る）
+- コードの入力回数は、Supabase の IP ごとの制限（`token_verifications`）で抑える
+- 匿名ログイン（`enable_anonymous_sign_ins`）、手動リンク（`enable_manual_linking`）、メールの確認（`enable_confirmations`）を有効にする
+- メールのテンプレートは、リンクを消して `{{ .Token }}` を入れる
+  - 対象は、登録で使う「Change email address」と、ログインで使う「Magic link or OTP」
+- 外部の SMTP をつなぐ
+  - Supabase 標準のメールは1時間に2通までで、プロジェクトの組織のメンバーにしか届かない
+- 匿名ログインは同じ IP から1時間に30回までなので、会場の Wi-Fi で大勢に試してもらうときは上限を上げる
+
+Apple のログインは有料の Apple Developer Program が必要で、チームの誰も入っていないので使いません。パスキーも、iOS では同じく有料の登録が必要な設定（Associated Domains）を使うので見送ります。電話番号は SMS が1通ごとに有料なので使いません。Google のログインは無料で使えますが、ログイン方法を1つに絞るため MVP では入れません。メールの確認コードは、偽サイトにコードを入力させる手口を防げませんが、扱うのが紅茶の在庫なので許容します。ただし、決済や個人情報を扱うようになったら見直してください。
+
+参考：[匿名ユーザーの変換](https://supabase.com/docs/guides/auth/auth-anonymous/convert)、[メールOTP](https://supabase.com/docs/guides/auth/auth-email-passwordless)、[SMTP の設定](https://supabase.com/docs/guides/auth/auth-smtp)
+
 ## アプリと API の型の受け渡し
 
-- FastAPI が出す OpenAPI（`/openapi.json`）から、openapi-typescript でアプリ用の型を作る
+- FastAPI の OpenAPI をファイル（`apps/mobile/src/api/openapi.json`）に書き出してコミットし、そこから openapi-typescript でアプリ用の型を作る
 - アプリから API を呼ぶときは openapi-fetch と openapi-react-query（TanStack Query）を使う
 - ログインだけは supabase-js で Supabase Auth を直接使う
 - API を変えたら型を作り直し、アプリ側の型エラーで食い違いを見つける（CI での自動化は未導入）
+- アプリの中の構成は `frontend.md` にまとめている
 
 API の約束を、ドキュメントではなく型で守るためです。アプリとバックエンドを別の人が並行して書いても、食い違いがあればすぐ分かります。
 
@@ -101,10 +150,10 @@ docs/
 | 情報の補完 | AI Engine のチャットモデル | 新しい茶葉を登録したとき（1茶葉1回） |
 | 説明文の埋め込み | multilingual-e5-large | teas を作成・更新したとき |
 | 個包装写真の埋め込み | SigLIP 2（コンテナ内） | 写真を登録・検索するとき |
-| リコメンド | AI Engine のチャットモデル | 「今日のおすすめ」の生成（1日1回）、文章で頼んだとき（1日1回まで） |
+| リコメンド | AI Engine のチャットモデル | 「今日のおすすめ」の生成（1日1回）、気分を選んで提案し直したとき（1日1回まで） |
 
 - 無償枠（チャット月3,000回）対策として、ホームの「今日のおすすめ」は1ユーザー1日1回だけ生成し、`recommendation_cache` に保存する
-- `ai_usage` でユーザーごとの1日の回数を数え、文章で頼む提案し直しは1回、写真からの登録（AIの読み取り）は8回までにする
+- `ai_usage` でユーザーごとの1日の回数を数え、提案し直しは1回、写真からの登録（AIの読み取り）は8回までにする
 - `ai_usage` を月で集計し、全ユーザー合計がチャット月2,700回・埋め込み月9,000回（無償枠の9割、仮）に達したら、その月は AI を使う処理を止める（止めたときの動きは spec.md の「さくらのAI Engineの制約と対応」）
 - AI の返却は JSON スキーマで検証し、壊れていたら手入力の画面に切り替える
 - Qwen3-VL が使えなくなったら、写真の読み取りを止めて手入力にフォールバックする

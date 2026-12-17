@@ -1,76 +1,93 @@
 # 画面一覧と画面遷移
 
-下のタブは「ホーム」「在庫」「登録」「設定」の4つにします。デモの中心は「登録」タブからの写真登録です。
+画面の見た目と文言は Figma（[紅茶](https://www.figma.com/design/czMJCInZm1n92XEIgMAEKC/%E7%B4%85%E8%8C%B6)）を原本にします。この資料には、画面の一覧と遷移、各画面で使う API をまとめます。Figma と食い違ったときは Figma に合わせて、この資料を直してください。
+
+下のタブは「ホーム」「ストック」「設定」の3つにします。茶葉の登録は、ストックの「新規で追加」から始めます。デモの中心は、新規追加からの写真登録です。
 
 ## 画面遷移
 
 ```mermaid
 flowchart TD
-  start([アプリ起動]) --> login{ログイン済み？}
-  login -- いいえ --> welcome[ようこそ<br/>匿名で始める / Google / Apple]
-  welcome --> prefs[好みの登録]
-  login -- はい --> home
+  start([アプリ起動]) --> session{セッションあり？}
+  session -- いいえ --> anon[自動で匿名ログイン]
+  anon --> prefsCheck
+  session -- はい --> prefsCheck{好みを登録済み？}
+  prefsCheck -- いいえ --> prefs[好みの登録]
+  prefs -- アカウントをお持ちの方 --> login[メールアドレスでログイン<br/>確認コードの入力]
+  login --> prefsCheck
   prefs --> home
+  prefsCheck -- はい --> home
 
   subgraph tabs["下のタブ"]
     home[ホーム<br/>今日のおすすめ]
-    inventory[在庫一覧]
-    register[登録<br/>カメラ]
-    settings[設定]
+    stock[ストック<br/>カードを開くと蒸らし時間・杯数・入れる]
+    settings[設定<br/>アカウント・好み・通知]
   end
 
-  home -- 条件を入れて頼む --> ask[条件入力<br/>気分・水色・お菓子・文章]
-  ask --> home
+  home -- おすすめを変える --> mood[気分を選ぶ<br/>気分 → ホット/アイス → ミルク]
+  mood --> home
   home -- 候補を選ぶ --> detail
 
-  inventory -- 茶葉を選ぶ --> detail[茶葉の詳細<br/>情報・在庫・星評価]
-  inventory -- 編集 --> lotEdit[在庫の編集<br/>個数・残りの割合・保存容器]
-  detail -- 淹れる --> cups[杯数を選ぶ]
-  cups --> timer[抽出タイマー<br/>茶葉情報・tips]
+  stock -- 紅茶を入れる --> timer[抽出タイマー<br/>Tips・茶葉の情報・取り消し]
   timer -- 終わり --> rate[星評価]
-  rate --> inventory
+  rate --> stock
+  stock -- 詳しく見る --> detail[茶葉の詳細<br/>情報・在庫・星評価]
+  stock -- 編集 --> lotEdit[在庫の編集<br/>個数・残りの割合・保存容器]
   detail -- 情報を直す --> edit[茶葉情報の編集<br/>自分用メモ / みんなの情報]
   detail -- 履歴を見る --> history[編集履歴<br/>戻す]
 
-  register --> camera[撮影・バーコード読み取り]
-  camera --> candidates[候補の選択<br/>一致・似ている茶葉]
-  candidates -- 候補を選ぶ --> amount[個数・残りの割合の入力]
+  stock -- 新規で追加 --> add[新規追加<br/>撮って登録 / 茶葉を探す]
+  add -- 撮る --> matched{JANコードが一致？}
+  matched -- はい --> amount[個数・残りの割合の入力]
+  matched -- いいえ --> candidates[候補の選択<br/>似ている茶葉]
+  candidates -- 候補を選ぶ --> amount
   candidates -- 該当なし --> draft[下書きの確認・修正]
   draft --> amount
-  amount --> done[登録完了]
-  done --> inventory
-  register -- 手入力 --> search[茶葉を検索]
-  search -- 見つかった --> amount
+  add -- 探す --> search[茶葉を探す<br/>名前・個包装の写真]
+  search -- 在庫に追加 --> amount
+  search -- 詳しく見る --> detail
   search -- 見つからない --> manual[手入力で新しい茶葉<br/>自分専用]
   manual --> amount
-  register -- 写真で調べる --> imageSearch[写真で茶葉を探す]
-  imageSearch --> detail
+  amount --> stock
 
   settings --> prefs
-  settings --> account[アカウント連携<br/>匿名→Google / Apple]
+  settings -- 登録 --> link[メールアドレスの登録<br/>確認コードの入力]
+  settings -- ログイン --> login
+  link --> settings
 ```
+
+- 撮って登録で JAN コードが登録済みの茶葉と一致したときは、候補の選択と下書きの確認を飛ばして、個数・残りの割合の入力に進む
+- 茶葉を探すでは、名前でも個包装の写真でも探せる。結果の茶葉ごとに「在庫に追加」と「詳しく見る」を出す
 
 ## 画面一覧
 
-| 画面 | 主な内容 | 使うAPI |
-| --- | --- | --- |
-| ようこそ | 匿名で始める・Google・Apple のボタン | Supabase Auth、`GET /me` |
-| 好みの登録 | 飲み方・味の好み（3段階×3）・フレーバー系統・カフェイン | `PUT /me/preferences` |
-| ホーム | 在庫からの候補・在庫にない候補、理由と飲み方 | `GET /recommendations` |
-| 条件入力 | 気分・水色・お菓子・自由な文章 | `POST /recommendations` |
-| 在庫一覧 | 残り杯数（個数）、在庫切れ予想日、劣化が早いものの強調 | `GET /lots` |
-| 在庫の編集 | 個数・残りの割合スライダー・1杯分の使用量・保存容器・開封日 | `PATCH /lots/{lot_id}` |
-| 茶葉の詳細 | フレーバー・産地・特徴（AI推定かどうかの表示）、在庫、星評価、淹れるボタン | `GET /teas/{tea_id}` |
-| 茶葉情報の編集 | 項目ごとに「自分用メモとして保存」か「みんなの茶葉情報を直す」を選ぶ。主観的な項目は自分用メモだけ | `PUT /teas/{tea_id}/notes`、`PATCH /teas/{tea_id}` |
-| 編集履歴 | 共有の茶葉情報を誰がいつ何に変えたか、1つ前に戻す | `GET /teas/{tea_id}/edits`、`POST /teas/{tea_id}/edits/{edit_id}/revert` |
-| 杯数を選ぶ | 杯数（初期値1） | `POST /teas/{tea_id}/brews` |
-| 抽出タイマー | 残り時間、時間の調整、茶葉情報、tips、取り消し | `GET /tips/random`、`DELETE /brews/{brew_id}` |
-| 星評価 | 星3段階とメモ | `PUT /teas/{tea_id}/rating` |
-| 撮影 | カメラ、バーコード読み取り | `POST /registrations/analyze` |
-| 候補の選択 | 一致した茶葉、似ている茶葉の上位、「該当なし」 | （analyze の結果） |
-| 下書きの確認・修正 | AI が読み取った項目の確認 | （analyze の結果） |
-| 個数・残りの割合の入力 | ティーバッグは個数、リーフは1杯分の使用量と残りの割合 | `POST /registrations/confirm` |
-| 茶葉を検索 | 名前・メーカーで検索 | `GET /teas?q=` |
-| 手入力で新しい茶葉 | 全項目の入力（自分専用として保存） | `POST /teas` |
-| 写真で茶葉を探す | 個包装を撮って「どんな茶葉だったか」を引く | `POST /teas/search-by-image` |
-| 設定 | 好みの変更、アカウント連携、通知の許可 | `PUT /me/push-token` |
+「Figma」の列は、Figma に画面があるかを表します。「未」の画面は、まだ描いていないだけで仕様には残っています。
+
+| 画面 | 主な内容 | 使うAPI | Figma |
+| --- | --- | --- | --- |
+| 好みの登録 | 飲み方・味の好み（3段階×3）・フレーバー系統・カフェイン。初回だけ「アカウントをお持ちの方」を出す | `PUT /me/preferences` | 未 |
+| ホーム | 本日のおすすめ（在庫からの候補・在庫にない候補、理由と飲み方）、「おすすめを変える」 | `GET /recommendations` | あり |
+| 気分を選ぶ | 気分（すっきり・ほっと・シャキッ・のんびり・華やか・冒険）→ ホット/アイス → ミルクあり/なしの3ステップと、作り直している間の表示 | `POST /recommendations` | あり |
+| ストック | 茶葉のカードの一覧（残り杯数・在庫切れ予想日・劣化が早いものの強調）。カードを開くと蒸らし時間・杯数・「紅茶を入れる」 | `GET /lots`、`POST /teas/{tea_id}/brews` | あり（予想日と劣化の表示は未） |
+| 在庫の編集 | 個数・残りの割合スライダー・1杯分の使用量・保存容器・開封日 | `PATCH /lots/{lot_id}`、`DELETE /lots/{lot_id}` | 未 |
+| 抽出タイマー | 残り時間、一時停止、やり直し、Tips、茶葉の情報、取り消し | `GET /tips/random`、`DELETE /brews/{brew_id}` | あり（取り消しは未） |
+| 星評価 | 星3段階とメモ | `PUT /teas/{tea_id}/rating` | 未 |
+| 茶葉の詳細 | フレーバー・産地・特徴（AI推定かどうかの表示）、在庫、星評価 | `GET /teas/{tea_id}` | 未 |
+| 茶葉情報の編集 | 項目ごとに「自分用メモとして保存」か「みんなの茶葉情報を直す」を選ぶ。主観的な項目は自分用メモだけ | `PUT /teas/{tea_id}/notes`、`PATCH /teas/{tea_id}` | 未 |
+| 編集履歴 | 共有の茶葉情報を誰がいつ何に変えたか、1つ前に戻す | `GET /teas/{tea_id}/edits`、`POST /teas/{tea_id}/edits/{edit_id}/revert` | 未 |
+| 新規追加 | 撮って登録（カメラ・バーコード読み取り）と、茶葉を探すの2つの入口 | `POST /registrations/analyze` | あり（2つ目の入口は「茶葉を探す」に変える） |
+| 候補の選択 | 似ている茶葉の上位、「該当なし」 | （analyze の結果） | 未 |
+| 下書きの確認・修正 | AI が読み取った項目の確認 | （analyze の結果） | 未 |
+| 個数・残りの割合の入力 | ティーバッグは個数、リーフは1杯分の使用量と残りの割合 | `POST /registrations/confirm`、`POST /lots` | 一部（Figma の杯数のステッパーは仮） |
+| 茶葉を探す | 名前・メーカーか個包装の写真で探し、結果から在庫に追加する | `GET /teas?q=`、`POST /teas/search-by-image` | 未 |
+| 手入力で新しい茶葉 | 全項目の入力（自分専用として保存） | `POST /teas` | 未 |
+| 設定 | アカウント（ゲスト利用中なら「メールアドレスを登録」と「ログイン」、登録済みならアドレスとログアウト）、好みの変更、通知の許可 | Supabase Auth、`PUT /me/push-token` | あり（Google / Apple をメールアドレスに変える。好みの変更・通知の許可は未） |
+| メールアドレスの登録 | アドレスの入力 → 6桁の確認コードの入力、再送 | Supabase Auth | 未 |
+| メールアドレスでログイン | アドレスの入力 → 6桁の確認コードの入力、再送。ゲストの在庫があれば、引き継がれないことを先に確認する | Supabase Auth | 未 |
+
+- ようこそ画面は置かない。初めて起動したときは、自動でゲスト（匿名ログイン）として始める
+- 在庫の量は、Figma では「杯」で入力しているが仮とする。入力はティーバッグなら個数、リーフなら残りの割合で受け、表示だけを「残り7杯」のような杯数にする（spec.md の「在庫・残量管理」）
+- 確認コードの入力欄は、数字キーボード・コードの自動入力・貼り付けに対応する
+- ログアウトは、メールアドレスを登録済みのときだけ出す
+
+ログアウトを登録済みのときだけにするのは、ゲストのままログアウトすると同じアカウントに戻れず、登録した在庫をすべて失うからだ。

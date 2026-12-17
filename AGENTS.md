@@ -18,7 +18,7 @@
   - `domain/` は標準ライブラリだけを import する（FastAPI・Pydantic・psycopg を使わない）
   - 他のモジュールは `api.py` だけを import する。テーブルへの書き込みは、そのテーブルを持つモジュールだけが行う
   - DB は psycopg の生 SQL で書く。ORM（SQLModel・SQLAlchemy）は入れない
-- AI の呼び出し回数には上限がある（1人1日：今日のおすすめ1回、文章での提案し直し1回、写真の読み取り8回。全ユーザー合計の月：チャット2,700回、埋め込み9,000回）。呼び出しを増やす変更は、上限と無償枠（チャット月3,000回）を確認してから
+- AI の呼び出し回数には上限がある（1人1日：今日のおすすめ1回、提案し直し1回、写真の読み取り8回。全ユーザー合計の月：チャット2,700回、埋め込み9,000回）。呼び出しを増やす変更は、上限と無償枠（チャット月3,000回）を確認してから
 - `.env` や API キーはコミットしない
 - 仕様と食い違う実装にするときは、先に `docs/` を直す
 - バックエンドはテストを先に書き、人がレビューしてから実装する。実装中にテストを書き換えて通さない。テストが間違っていると思ったら、編集せずに理由を報告する（詳しくは `docs/quality.md`）
@@ -32,9 +32,12 @@
 | 用途 | 場所 | コマンド |
 | --- | --- | --- |
 | 依存の取得（JS） | ルート | `pnpm install` |
-| アプリの起動 | `apps/mobile` | `pnpm start` |
+| アプリの起動 | `apps/mobile` | `pnpm start`（先に `.env.example` を `.env` にコピーする） |
 | アプリの lint | `apps/mobile` | `pnpm lint` |
 | アプリの型チェック | `apps/mobile` | `pnpm exec tsc --noEmit` |
+| アプリのテスト | `apps/mobile` | `pnpm test` |
+| 部品の確認（Storybook） | `apps/mobile` | 端末：`pnpm storybook`、ブラウザ：`pnpm storybook:web` |
+| API の型の生成（アプリ） | `apps/mobile` | `pnpm gen:api`（`src/api/openapi.json` から `schema.gen.ts` を作る） |
 | アプリにパッケージ追加 | `apps/mobile` | `pnpm exec expo install <package>` |
 | 依存の取得（Python） | `apps/backend` | `uv sync --locked` |
 | API の起動 | `apps/backend` | `uv run fastapi dev src/server/main.py` |
@@ -52,10 +55,12 @@
 | 全体の構成、認証の流れ、AI 呼び出しの方針、環境変数を知る | `docs/architecture.md` |
 | テーブル・列・リレーションを知る、マイグレーションを書く | `docs/er.md` → `packages/supabase/` |
 | バックエンドのコードをどこに置くか、どのモジュールが何を持つかを知る | `docs/backend.md` |
+| バックエンドのテストを書く・レビュー済みテストに沿って実装する | `.claude/skills/backend-implementation/SKILL.md` |
 | エンドポイントを追加・変更する | `docs/api.md` → `docs/backend.md`（担当モジュール） → `apps/backend/src/server/` |
 | ユーザーが何をできるか、ある機能の画面・API・処理の流れを一度に引く | `docs/usecases.md` |
 | 処理の順番（写真登録・淹れる・おすすめ・編集・通知）を知る | `docs/sequences.md` |
 | 画面を作る、画面とAPIの対応を知る | `docs/screens.md` → `apps/mobile/src/app/` |
+| アプリのコードをどこに置くか、どの feature が何を持つかを知る | `docs/frontend.md` → `apps/mobile/src/` |
 | Expo / React Native のコードを書く | `apps/mobile/AGENTS.md`（Expo は版ごとに API が変わるので、必ず版に合ったドキュメントを確認する） |
 | バックエンドの環境構築・DB 接続 | `apps/backend/README.md`、`apps/backend/example.env` |
 | DB 接続の取り方 | `apps/backend/src/server/shared/db.py`（引数に `Db` 型を書く） |
