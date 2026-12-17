@@ -125,7 +125,7 @@ CI には抜け道を作らない。どうしても急ぐときは、リポジ�
 | AI が作業を終える前 | ○ | ○ | ○ | ○（test フェーズでは失敗を求める） |
 | コミット前（lefthook pre-commit） | ○（直して取り込む） | × | × | × |
 | push 前（lefthook pre-push） | × | ○ | ○ | ○ |
-| CI（PR・main） | ○ | ○ | ○ | ○（Hypothesis の試行回数を増やす） |
+| CI（PR・main） | ○ | ○ | ○ | ○（Hypothesis の試行回数を増やす。Supabase を起動して統合テストも流し、スキップがあれば失敗にする） |
 
 - Hypothesis の試行回数は、手元で 50 回、CI で 300 回
   - `HYPOTHESIS_PROFILE=ci` で切り替える（`tests/conftest.py`）
