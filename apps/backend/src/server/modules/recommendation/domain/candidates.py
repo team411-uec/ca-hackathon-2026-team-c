@@ -91,13 +91,11 @@ def select_exploration_candidate(
     if not isinstance(ranked_candidate_ids, list) or any(
         not isinstance(tea_id, UUID) for tea_id in ranked_candidate_ids
     ):
-        raise TypeError("候補の茶葉 ID（ranked_candidate_ids）は UUID のリストで指定してください")
+        raise TypeError("ranked_candidate_ids must be a list of UUIDs.")
     if not isinstance(high_similarity_ids, set) or any(
         not isinstance(tea_id, UUID) for tea_id in high_similarity_ids
     ):
-        raise TypeError(
-            "類似度上位の茶葉 ID（high_similarity_ids）は UUID の集合で指定してください"
-        )
+        raise TypeError("high_similarity_ids must be a set of UUIDs.")
 
     return next(
         (tea_id for tea_id in ranked_candidate_ids if tea_id not in high_similarity_ids), None

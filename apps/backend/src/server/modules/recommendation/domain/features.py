@@ -27,16 +27,16 @@ def _validate_preference_traits(traits: object, argument: str) -> None:
         飲み方またはフレーバー系統に仕様外の値が含まれる場合。
     """
     if not isinstance(traits, dict):
-        raise TypeError(f"{argument} は辞書で指定してください")
+        raise TypeError(f"{argument} must be a dictionary.")
 
     for category, values in traits.items():
         if not isinstance(category, str):
-            raise TypeError(f"{argument} の項目名は文字列で指定してください")
+            raise TypeError(f"{argument} must have string keys.")
         if not isinstance(values, set) or any(not isinstance(value, str) for value in values):
-            raise TypeError(f"{argument} の {category} は文字列の集合で指定してください")
+            raise TypeError(f"{argument}[{category!r}] must be a set of strings.")
         allowed = _PREFERENCE_CHOICES.get(category)
         if allowed is not None and not values <= allowed:
-            raise ValueError(f"{argument} の {category} に選択肢にない値が含まれています")
+            raise ValueError(f"{argument}[{category!r}] contains unsupported choices.")
 
 
 def calculate_preference_match(

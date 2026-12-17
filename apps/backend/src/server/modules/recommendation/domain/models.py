@@ -30,13 +30,13 @@ class RatedTeaSimilarity:
             星評価または類似度が許容範囲外か、類似度が有限でない場合。
         """
         if not isinstance(self.rating, int) or isinstance(self.rating, bool):
-            raise TypeError("星評価（rating）は整数で指定してください")
+            raise TypeError("rating must be an integer.")
         if not 1 <= self.rating <= 3:
-            raise ValueError("星評価（rating）は1〜3で指定してください")
+            raise ValueError("rating must be between 1 and 3, inclusive.")
         if not isinstance(self.similarity, (int, float)) or isinstance(self.similarity, bool):
-            raise TypeError("コサイン類似度（similarity）は数値で指定してください")
+            raise TypeError("similarity must be a number.")
         if not -1.0 <= self.similarity <= 1.0:
-            raise ValueError("コサイン類似度（similarity）は-1〜1の有限値で指定してください")
+            raise ValueError("similarity must be a finite number between -1 and 1.")
 
 
 @dataclass(frozen=True)
@@ -57,8 +57,8 @@ class CandidateFeatures:
             類似度が欠けているか、入力された値が有限または許容範囲の条件を満たさない場合。
         """
         if self.similarity is None or not -1.0 <= self.similarity <= 1.0:
-            raise ValueError("ベクトル類似度（similarity）には -1〜1 の有限値が必要です")
+            raise ValueError("similarity must be a finite number between -1 and 1.")
         if self.preference_match is not None and not 0.0 <= self.preference_match <= 1.0:
-            raise ValueError("好みとの一致率（preference_match）は 0〜1 の有限値にしてください")
+            raise ValueError("preference_match must be a finite number between 0 and 1.")
         if self.rating_influence is not None and not -1.0 <= self.rating_influence <= 1.0:
-            raise ValueError("星評価の影響（rating_influence）は -1〜1 の有限値にしてください")
+            raise ValueError("rating_influence must be a finite number between -1 and 1.")
