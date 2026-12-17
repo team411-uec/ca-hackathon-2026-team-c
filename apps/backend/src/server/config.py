@@ -7,7 +7,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     database_url: SecretStr
-    yahoo_client_id: SecretStr
+    # main.py からはまだ使っていない。CI は DATABASE_URL しか設定しないため、
+    # 必須にすると Settings() の構築自体が失敗し、DB の統合テストがスキップ扱いに
+    # なって CI が落ちる（スキップが1件でもあれば失敗にする方針のため）
+    yahoo_client_id: SecretStr | None = None
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env",
