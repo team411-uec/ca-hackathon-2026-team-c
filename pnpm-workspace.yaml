@@ -1,13 +1,11 @@
 packages:
   - "apps/mobile"
-  - "apps/worker"
   - "packages/*"
 allowBuilds:
   '@parcel/watcher': false
   core-js: false
   esbuild: true
   lefthook: true
-  workerd: true
 minimumReleaseAgeExclude:
   - "@expo/cli@58.1.25"
   - "@expo/metro-config@58.0.27"

@@ -27,11 +27,6 @@ $RECYCLE.BIN/
 .env.*
 !.env.example
 !.env.*.example
-# wrangler dev のシークレット
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
-.wrangler/
 .env.keys
 *.pem
 *.key
