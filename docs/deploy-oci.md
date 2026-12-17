@@ -47,7 +47,7 @@
   - PAYG にしても作れないときは、チームで相談して Cloudflare Containers などのコンテナの実行環境に移す。Dockerfile はそのまま使える
 - パブリック IP は VM を止めても変わらないが、作り直すと変わる。そのときは DNS の A レコードを向け直す
 
-A1 の無料枠は、アカウントの種類によらず月 1,500 OCPU時間・9,000 GB時間（常に起動して 2 OCPU・12 GB 分）。なので、1 OCPU・4 GB なら枠の半分以下に収まる。東京リージョンは無料の VM の在庫切れが多いと報告されている。公式の回避策は「時間を置く」と「PAYG にする」の2つだ（[Always Free Resources](https://docs.oracle.com/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)）。
+A1 の無料枠は、アカウントの種類によらず月 1,500 OCPU時間・9,000 GB時間（常に起動して 2 OCPU・12 GB 分）。なので、1 OCPU・4 GB なら枠の半分以下に収まる。東京リージョンは無料の VM の在庫切れが多いと報告されている。公式の回避策は「別の可用性ドメインを試す」「時間を置く」「PAYG にする」の3つだが、東京リージョンは可用性ドメインが1つなので、使えるのは後の2つになる（[Always Free Resources](https://docs.oracle.com/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)）。
 
 ## アイドルで回収されないようにするとき
 
@@ -73,6 +73,8 @@ sudo iptables -I INPUT <REJECT の行の番号> -p tcp -m state --state NEW --dp
 sudo iptables -I INPUT <REJECT の行の番号> -p tcp -m state --state NEW --dport 443 -j ACCEPT
 sudo netfilter-persistent save          # 再起動しても消えないように保存する
 ```
+
+- 保存は Docker を入れる前に済ませる。Docker を入れた後は `netfilter-persistent save` を流さない
 
 - ufw は有効にしない。OCI の iptables のルールとぶつかるため
 
@@ -113,7 +115,7 @@ sudo usermod -aG docker ubuntu   # 入り直すと sudo なしで docker を使�
    ```
 
    - `API_DOMAIN`：手順1のサブドメイン
-   - `DATABASE_URL`：Supabase のダッシュボードの Connect → **Transaction pooler** の URI（ポート 6543）
+   - `DATABASE_URL`：Supabase のダッシュボードの Connect → **Session pooler** の URI（ポート 5432）
    - `INTERNAL_JOB_TOKEN`：`openssl rand -hex 32` で作る
    - ほかの値は `architecture.md` の「環境変数（FastAPI）」を見る。まだ使わないものは空でよい
 
@@ -134,7 +136,7 @@ sudo usermod -aG docker ubuntu   # 入り直すと sudo なしで docker を使�
 - `/health/db` が 503 のとき：`DATABASE_URL` を見直す
 - 証明書が取れないとき：`docker compose logs caddy` を見る。DNS が VM を向いているか、80 番が外から届くかを確かめる
 
-DB を接続プーラーにするのは、Supabase に直接つなぐ接続が IPv6 しか受けず、VCN の初期設定には IPv6 がないためだ。Transaction pooler では、サーバー側のプリペアドステートメントが使えない。そのため `apps/backend/src/server/shared/db.py` では使わない設定にしてある。
+DB を接続プーラーにするのは、Supabase に直接つなぐ接続が IPv6 しか受けず、VCN の初期設定には IPv6 がないためだ。プーラーのうち Session pooler にするのは、Supabase が IPv4 だけの常に起動しているサーバーに勧めているのがこちらだからだ。なお `apps/backend/src/server/shared/db.py` は、Transaction pooler でも動くように、サーバー側のプリペアドステートメントを使わない設定にしてある。
 
 ## 在庫切れ通知の定期実行を入れるとき
 
@@ -151,8 +153,10 @@ journalctl -u team-c-stock-alerts.service -n 20        # 結果
 ```
 
 - 送る時刻は毎日 9:00（日本時間、仮）。VM が止まっていて逃したときは、起動したあとに1回送る
+- `stock-alerts.sh` は、api の `/health` が返るまで最大5分待ってから送る。VM の起動直後やデプロイの途中でも失敗しないようにするため
+  - 送る POST はやり直さない。失敗したときは `journalctl` で確かめて、手で1回動かす
 - トークンは、systemd が `deploy/.env` から渡す。`stock-alerts.sh` は、トークンがプロセスの一覧に出ないように、ヘッダーを標準入力から curl に渡す
-- 内部 API は `127.0.0.1:8000` で呼ぶ。Caddy を通らないので、外からは呼べない
+- 内部 API は `127.0.0.1:8000` で呼ぶ。Caddy は `/internal/*` に 404 を返すので、外からは呼べない
 
 ## 新しい版に更新するとき
 

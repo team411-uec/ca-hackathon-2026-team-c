@@ -1,6 +1,9 @@
 # API_DOMAIN（deploy/.env）の証明書を Let's Encrypt から取り、HTTPS で受けて FastAPI に渡す
 # X-Forwarded-For・X-Forwarded-Proto は Caddy が付け直すので、FastAPI はそれを信用する（apps/backend/Dockerfile）
+# 内部 API（/internal/*）は VM の中の定期実行だけが 127.0.0.1:8000 で呼ぶので、外からは受けない
 {$API_DOMAIN} {
 	encode zstd gzip
+	@internal path /internal/*
+	respond @internal 404
 	reverse_proxy api:8000
 }

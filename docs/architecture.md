@@ -174,9 +174,11 @@ VM は常に起動しているので、スリープからの起動待ちはあ�
 
 - API のドメインは `hirasaka46.cc` のサブドメインにする。DNS は Cloudflare で管理し、プロキシは通さない（DNS only）
 - 外に開けるのは 80 番と 443 番だけ。FastAPI の 8000 番は、Caddy とホストの `127.0.0.1` からしか届かない
+  - Caddy は `/internal/*` を外から受けず、404 を返す
 - 在庫切れ通知の定期実行は、VM の systemd timer から `127.0.0.1:8000` の内部APIを呼ぶ
-- FastAPI から Supabase の DB へは、接続プーラー（Transaction pooler）を通してつなぐ。直接の接続は IPv6 だけで、VCN の初期設定では IPv6 がなく届かないため
-- Dockerfile は特定の環境に依存させない。VM を確保できないときは、Cloudflare Containers などのコンテナの実行環境に移せる
+- FastAPI から Supabase の DB へは、接続プーラー（Session pooler）を通してつなぐ（理由は `deploy-oci.md`）
+- Dockerfile は特定の環境に依存させない
+  - VM を確保できないときは、Cloudflare Containers などのコンテナの実行環境に移す
 
 ## 環境変数（FastAPI）
 
