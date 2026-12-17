@@ -1,6 +1,7 @@
 """新しく試す紅茶の候補に使う特徴量の計算。"""
 
 from .models import CandidateFeatures as CandidateFeatures
+from .models import RatedTeaSimilarity
 
 _PREFERENCE_CHOICES = {
     "drink_style": frozenset({"straight", "milk", "lemon", "iced"}),
@@ -76,3 +77,24 @@ def calculate_preference_match(
         for category, values in configured.items()
     )
     return matched / len(configured)
+
+
+def calculate_rating_influence(rated_similarities: list[RatedTeaSimilarity]) -> float | None:
+    """過去の星評価による推薦候補1件の補正スコアを求める。
+
+    Parameters
+    ----------
+    rated_similarities : list[RatedTeaSimilarity]
+        評価済みの茶葉ごとの星評価と、推薦候補との計算済みのコサイン類似度。
+
+    Returns
+    -------
+    float or None
+        各茶葉の寄与を平均した -1〜1 の補正スコア。入力が空なら None。
+        星2や類似度が0以下の茶葉の寄与は0で、平均の件数には含める。
+    """
+    if not rated_similarities:
+        return None
+
+    total = sum((rated.rating - 2) * max(0.0, rated.similarity) for rated in rated_similarities)
+    return total / len(rated_similarities)
