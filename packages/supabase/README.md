@@ -30,6 +30,7 @@ pnpm exec supabase --workdir packages stop     # 停止
 - Postgres：17（`config.jsonc` の `major_version` と同じ）
 - JWT：ES256 の非対称鍵で署名する。JWKS は `https://dwqdgpmrrwflvzzdebzb.supabase.co/auth/v1/.well-known/jwks.json`
 - Data API（PostgREST）：使わないので閉じている
+- メール：Resend の SMTP で、`co-chaba <no-reply@mail.hirasaka46.cc>` から送る。1時間に30通まで（Supabase）、1日100通まで（Resend の無料プラン）
 
 作り直すときは、ダッシュボードの New project で「Specific region」のトグルを入れてから Tokyo を選ぶ。トグルを入れないと大まかな地域しか選べず、東京以外になることがある。最近のプロジェクトは最初から非対称鍵で署名するので、JWT Signing Keys への移行は要らない。JWKS が鍵を返すことだけ確かめる。
 
@@ -58,12 +59,10 @@ pnpm exec supabase --workdir packages db push --remote
 
 - マイグレーションは main にマージしてから当てる。PR の途中で当てると、あとで日付が前のマイグレーションがマージされたときに、順番が合わなくなる
 - 当てたマイグレーションは `pnpm exec supabase --workdir packages migration list --remote` で見られる
-- 無料プランで Supabase 標準のメールを使う間は、テンプレートを本番に送れない（push が 400 になる）。いまは `remotes.production` で本番の初期値のまま残している
-  - それまでは、本番の確認コードのメールにコードが入らないので、メールでの登録とログインは本番では使えない
-  - 外部の SMTP をつないだら、`remotes.production.auth.email` を消して push する
-  - メールの本文（`templates/`）は `config diff` で比べられないので、push したあとに、ダッシュボードの Authentication → Emails で本文に `{{ .Token }}` があることを確かめる
-- テンプレートを送らないのは、`content_path` を空にすると本文を読まないという CLI の挙動に頼っている（CLI v3.6 で確認）。CLI を上げたら `config diff` で差分が出ないことを確かめる
+- メールの本文（`templates/`）は `config diff` で比べられない。push したあとに、ダッシュボードの Authentication → Emails で本文に `{{ .Token }}` があることを確かめる
 - link したワークツリーで `supabase start` すると、ローカルの Postgres に本番と同じイメージが使われる。このイメージでは `db lint --level warning` が Supabase 側の関数（`extensions.apply_pg_net_grants`）のエラーで失敗するので、`--schema public` を付けて流す
+
+本番の SMTP（Resend）のパスワードは API キーで、`config.jsonc` には `env(RESEND_API_KEY)` とだけ書いている。push する前に、`packages/supabase/.env`（git には入らない）に `RESEND_API_KEY=...` を書いておく。キーがないまま push すると、`env(RESEND_API_KEY)` という文字列がそのままパスワードとして送られるおそれがあるので、push の前に `.env` があることを確かめる。
 
 `config.jsonc` の上の方の値はローカル用で、本番にもそのまま送られる。本番で違う値にしたいものだけ `remotes.production` に書く。link した（または `--remote` で指定した）プロジェクトの ref が `remotes.production.project_id` と一致したときだけ、その値で上書きされる。ローカルの `supabase start` と CI には効かない。
 
@@ -72,4 +71,4 @@ pnpm exec supabase --workdir packages db push --remote
 - 匿名ログインの上限（1つの IP から1時間に30回）を上げる
   - `remotes.production.auth.rate_limit.anonymous_users` に値を書いて `config push` する
   - 終わったら消して、もう一度 push する
-- 外部の SMTP をまだつないでいないので、確認コードのメールは1時間に2通までで、組織のメンバーにしか届かない（`docs/architecture.md`）
+- 確認コードのメールは Resend の無料プランで送るので、1日100通・月3,000通まで。超えそうなときは、メールの登録を試してもらう人数を絞る

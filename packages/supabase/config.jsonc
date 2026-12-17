@@ -515,14 +515,23 @@
         // 確認コードだけを使い、リンクでのリダイレクトはしないので、本番の初期値（localhost:3000）のまま残し、ローカル用の 127.0.0.1 を送らない
         "site_url": "http://localhost:3000",
         "additional_redirect_urls": [],
-        // 無料プランで Supabase 標準のメールを使う間は、テンプレートを変えられない（変えようとすると push が 400 になる）
-        // なので外部の SMTP をつなぐまでは、本番の初期値のまま送らない。つないだらこのブロックを消す
-        // content_path を空にすると本文を送らない（CLI v3.6 で確認）
+        // 確認コードのメールは Resend の SMTP で送る（docs/architecture.md）
+        // API キーは packages/supabase/.env の RESEND_API_KEY に置き、コミットしない
         "email": {
-          "template": {
-            "email_change": { "subject": "Confirm your new email address", "content_path": "" },
-            "magic_link": { "subject": "Your sign-in link", "content_path": "" }
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.resend.com",
+            "port": 465,
+            "user": "resend",
+            "pass": "env(RESEND_API_KEY)",
+            "admin_email": "no-reply@mail.hirasaka46.cc",
+            "sender_name": "co-chaba"
           }
+        },
+        // 外部の SMTP を使うときの Supabase の初期値（1時間に30通）にする。上のローカル用の 2 を本番に送らない
+        // 1日の上限は Resend の無料プランの100通が別にかかる
+        "rate_limit": {
+          "email_sent": 30
         }
       },
       // 接続プーラーの上限は、本番のプランの値のままにする

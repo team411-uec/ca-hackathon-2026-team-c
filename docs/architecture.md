@@ -29,7 +29,7 @@ flowchart LR
     yahoo["Yahoo!ショッピング<br/>商品検索API"]
     weather["Open-Meteo"]
     expo["Expo Push"]
-    smtp["メール送信<br/>外部SMTP（未定）"]
+    smtp["メール送信<br/>Resend（SMTP）"]
   end
 
   app -- "ログイン（SDK）" --> auth
@@ -53,7 +53,7 @@ flowchart LR
 | --- | --- | --- |
 | アプリ | 画面、カメラ撮影、バーコード読み取り、位置情報の取得、タイマー | `apps/mobile`（Expo SDK 58・expo-router） |
 | Supabase Auth | ログインとJWTの発行 | アプリから SDK で直接使う唯一の機能 |
-| 外部SMTP | 確認コードのメール送信 | サービスと送信用ドメインは未定 |
+| Resend | 確認コードのメール送信 | Supabase Auth から SMTP で送る。送信元は `no-reply@mail.hirasaka46.cc` |
 | FastAPI | 認証の検証、在庫ロジック、AI呼び出しの中継、リコメンド計算 | `apps/backend`（Python 3.14・uv） |
 | SigLIP 2 | 個包装写真のベクトル化 | FastAPI と同じコンテナ内で動かす |
 | Postgres＋pgvector | 全データと埋め込みベクトル | `packages/supabase` でマイグレーション管理 |
@@ -111,13 +111,15 @@ Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返�
 - 匿名ログイン（`enable_anonymous_sign_ins`）、手動リンク（`enable_manual_linking`）、メールの確認（`enable_confirmations`）を有効にする
 - メールのテンプレートは、リンクを消して `{{ .Token }}` を入れる
   - 対象は、登録で使う「Change email address」と、ログインで使う「Magic link or OTP」
-- 外部の SMTP をつなぐ
-  - Supabase 標準のメールは1時間に2通までで、プロジェクトの組織のメンバーにしか届かない
-  - 2026年6月3日以降に作った無料プランのプロジェクトは、標準のメールを使う間はテンプレートを変えられず、確認コード（`{{ .Token }}`）がメールに入らない。本番（co-chaba）はこれに当たるので、メールでの登録とログインは、SMTP をつなぐまで使えない
-  - SMTP のほかに、Send Email フックか有料プランでもテンプレートを変えられる（[メールのテンプレート](https://supabase.com/docs/guides/auth/auth-email-templates)）
+- 本番のメールは、Resend の SMTP（無料プラン）で送る
+  - 送信元は `no-reply@mail.hirasaka46.cc`。`mail.hirasaka46.cc` を Resend に登録し、DNS（Cloudflare）に認証用のレコードを置く
+  - Resend の無料プランは1日100通・月3,000通まで
+  - 設定は `packages/supabase/config.jsonc` の `remotes.production` に書き、API キーはリポジトリに入れない（手順は `packages/supabase/README.md`）
 - 匿名ログインは同じ IP から1時間に30回までなので、会場の Wi-Fi で大勢に試してもらうときは上限を上げる
 
 Apple のログインは有料の Apple Developer Program が必要で、チームの誰も入っていないので使いません。パスキーも、iOS では同じく有料の登録が必要な設定（Associated Domains）を使うので見送ります。電話番号は SMS が1通ごとに有料なので使いません。Google のログインは無料で使えますが、ログイン方法を1つに絞るため MVP では入れません。メールの確認コードは、偽サイトにコードを入力させる手口を防げませんが、扱うのが紅茶の在庫なので許容します。ただし、決済や個人情報を扱うようになったら見直してください。
+
+メールを Resend の SMTP で送るのは、Supabase 標準のメールが1時間に2通までで、プロジェクトの組織のメンバーにしか届かないためです。それに、2026年6月3日以降に作った無料プランのプロジェクトは、標準のメールを使う間はテンプレートを変えられず、確認コードがメールに入りません。テンプレートは Send Email フックか有料プランでも変えられますが、SMTP をつなぐのが一番手軽です。（[メールのテンプレート](https://supabase.com/docs/guides/auth/auth-email-templates)）
 
 参考：[匿名ユーザーの変換](https://supabase.com/docs/guides/auth/auth-anonymous/convert)、[メールOTP](https://supabase.com/docs/guides/auth/auth-email-passwordless)、[SMTP の設定](https://supabase.com/docs/guides/auth/auth-smtp)
 
