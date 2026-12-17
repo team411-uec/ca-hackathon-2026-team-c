@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from .features import CandidateFeatures as CandidateFeatures
+from .models import CandidateFeatures as CandidateFeatures
 
 
 def select_new_tea_candidates(
