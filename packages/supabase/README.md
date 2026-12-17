@@ -71,4 +71,7 @@ pnpm exec supabase --workdir packages db push --remote
 - 匿名ログインの上限（1つの IP から1時間に30回）を上げる
   - `remotes.production.auth.rate_limit.anonymous_users` に値を書いて `config push` する
   - 終わったら消して、もう一度 push する
-- 確認コードのメールは Resend の無料プランで送るので、1日100通・月3,000通まで。超えそうなときは、メールの登録を試してもらう人数を絞る
+- メールの送信の上限（プロジェクト全体で1時間に30通）を上げる
+  - 先に当たるのはこちらで、たとえば1時間に40人がメールアドレスを登録すると、31人目から 429 になる
+  - `remotes.production.auth.rate_limit.email_sent` の値を変えて `config push` する。終わったら30に戻して push する
+  - 上げても、Resend の無料プランの1日100通・月3,000通は超えられない。超えそうなときは、メールの登録を試してもらう人数を絞る
