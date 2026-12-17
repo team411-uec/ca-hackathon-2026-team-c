@@ -177,5 +177,6 @@ docs/
 | `DATABASE_URL` | Postgres の接続文字列 |
 | `SUPABASE_SERVICE_ROLE_KEY` | Storage 操作用 |
 | `SAKURA_AI_API_KEY` | さくらのAI Engine |
+| `SAKURA_AI_BASE_URL` | さくらのAI Engine（OpenAI互換）のエンドポイントURL |
 | `YAHOO_CLIENT_ID` | Yahoo!ショッピング商品検索API |
 | `INTERNAL_JOB_TOKEN` | Cron から内部APIを呼ぶときの共有トークン |
