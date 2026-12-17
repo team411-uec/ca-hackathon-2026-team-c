@@ -28,10 +28,17 @@ def _vector(dominant_index: int) -> list[float]:
 async def _make_tea_image(
     connection: AsyncConnection, *, user_id: uuid.UUID, tea_id: uuid.UUID, embedding: list[float]
 ) -> None:
+    # storage_path は一意制約があるため、呼び出すたびに異なる値にする
+    storage_path = f"dummy/{uuid.uuid4()}"
     await connection.execute(
         "insert into tea_images (tea_id, uploaded_by, kind, storage_path, embedding)"
-        " values (%(tea_id)s, %(user_id)s, 'sachet', 'dummy', %(embedding)s)",
-        {"tea_id": tea_id, "user_id": user_id, "embedding": Vector(embedding)},
+        " values (%(tea_id)s, %(user_id)s, 'sachet', %(storage_path)s, %(embedding)s)",
+        {
+            "tea_id": tea_id,
+            "user_id": user_id,
+            "storage_path": storage_path,
+            "embedding": Vector(embedding),
+        },
     )
 
 

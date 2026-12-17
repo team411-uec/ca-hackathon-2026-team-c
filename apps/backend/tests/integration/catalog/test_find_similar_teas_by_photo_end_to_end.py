@@ -60,10 +60,16 @@ async def test_finds_the_tea_whose_registered_photo_matches(connection: AsyncCon
     )
     for tea_id, photo in ((tea_a, photo_a), (tea_b, photo_b)):
         embedding = await embedder.embed(photo)
+        # storage_path は一意制約があるため、茶葉ごとに異なる値にする
         await connection.execute(
             "insert into tea_images (tea_id, uploaded_by, kind, storage_path, embedding)"
-            " values (%(tea_id)s, %(user_id)s, 'sachet', 'dummy', %(embedding)s)",
-            {"tea_id": tea_id, "user_id": user_id, "embedding": Vector(embedding)},
+            " values (%(tea_id)s, %(user_id)s, 'sachet', %(storage_path)s, %(embedding)s)",
+            {
+                "tea_id": tea_id,
+                "user_id": user_id,
+                "storage_path": f"dummy/{tea_id}",
+                "embedding": Vector(embedding),
+            },
         )
 
     finder = PgSimilarTeaFinder(connection)
