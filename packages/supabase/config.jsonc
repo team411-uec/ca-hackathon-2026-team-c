@@ -500,5 +500,43 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // 本番のプロジェクト（co-chaba、東京）だけに当てる値。ここにない値は上の設定をそのまま使う
+  // 反映は packages/supabase/README.md の手順で config push する
+  "remotes": {
+    "production": {
+      "project_id": "dwqdgpmrrwflvzzdebzb",
+      // アプリが Supabase を直接使うのはログイン（Auth）だけなので、Data API（PostgREST）は閉じる
+      "api": {
+        "enabled": false
+      },
+      "auth": {
+        // 確認コードだけを使い、リンクでのリダイレクトはしないので、ローカルの URL を本番に入れない
+        "site_url": "http://localhost:3000",
+        "additional_redirect_urls": [],
+        // 無料プランで Supabase 標準のメールを使う間は、テンプレートを変えられない（変えようとすると push が 400 になる）
+        // なので外部の SMTP をつなぐまでは、本番の初期値のまま送らない。つないだらこのブロックを消す
+        "email": {
+          "template": {
+            "email_change": { "subject": "Confirm your new email address", "content_path": "" },
+            "magic_link": { "subject": "Your sign-in link", "content_path": "" }
+          }
+        }
+      },
+      // 接続プーラーの上限は、本番のプランの値のままにする
+      "db": {
+        "pooler": {
+          "default_pool_size": 15,
+          "max_client_conn": 200
+        }
+      },
+      // ベクトルを入れる Storage のバケットは使わない
+      "storage": {
+        "vector": {
+          "enabled": false
+        }
+      }
+    }
   }
 }
