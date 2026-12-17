@@ -2,7 +2,6 @@
 
 import asyncio
 import os
-import sys
 from collections.abc import Iterator
 
 import psycopg
@@ -14,11 +13,20 @@ from pydantic import ValidationError
 from server.config import get_settings
 from server.main import app
 
-if sys.platform == "win32":
-    # psycopg の非同期接続は Windows の既定（ProactorEventLoop）で動かないため。
-    # Python 3.16 で削除予定だが、代替の pytest_asyncio_loop_factories フックは
-    # テストごとのマーカー指定が要り、asyncio_mode = "auto" と相性が悪いためこちらを使う
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())  # ty: ignore[deprecated]
+
+class _SelectorEventLoopPolicy(asyncio.DefaultEventLoopPolicy):
+    """psycopg の非同期接続は Windows の既定（ProactorEventLoop）で動かないため、
+    どの OS でも SelectorEventLoop を使う（Linux・macOS では既定と同じ実装）。
+
+    プラットフォームで分岐すると、Windows 以外では # ty: ignore[deprecated] が
+    使われない注釈になり CI が落ちるため、分岐せず常に上書きする。
+    """
+
+    def new_event_loop(self) -> asyncio.AbstractEventLoop:
+        return asyncio.SelectorEventLoop()
+
+
+asyncio.set_event_loop_policy(_SelectorEventLoopPolicy())  # ty: ignore[deprecated]
 
 # 性質ベーステスト（Hypothesis）の試行回数。CI では HYPOTHESIS_PROFILE=ci で増やす
 settings.register_profile("dev", max_examples=50)
