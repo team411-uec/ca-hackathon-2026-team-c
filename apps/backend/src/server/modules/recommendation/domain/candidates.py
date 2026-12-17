@@ -100,3 +100,68 @@ def select_exploration_candidate(
     return next(
         (tea_id for tea_id in ranked_candidate_ids if tea_id not in high_similarity_ids), None
     )
+
+
+def recommend_new_teas(
+    candidates: list[CandidateFeatures],
+    owned_tea_ids: set[UUID],
+    *,
+    limit: int,
+    similarity_top_count: int,
+) -> list[UUID]:
+    """在庫外の茶葉を順位付けし、外れ枠を含む推薦一覧を作る。
+
+    Parameters
+    ----------
+    candidates : list[CandidateFeatures]
+        茶葉 ID と計算済みの特徴量を持つ候補。同じ ID が複数ある場合は最初を使う。
+    owned_tea_ids : set[UUID]
+        ユーザーが在庫に持っている茶葉 ID。
+    limit : int
+        外れ枠を含めた推薦件数の上限。1以上。
+    similarity_top_count : int
+        在庫外の候補のうち類似度上位とする件数。1以上。同点は入力順で選ぶ。
+
+    Returns
+    -------
+    list[UUID]
+        上限以内の重複しない茶葉 ID。通常枠は総合順位順で、外れ枠があれば末尾に置く。
+        在庫外の候補がなければ空のリストを返す。
+
+    Raises
+    ------
+    TypeError
+        候補、在庫 ID または件数の型が不正な場合。
+    ValueError
+        件数が1未満の場合。
+    """
+    if not isinstance(candidates, list) or any(
+        not isinstance(candidate, CandidateFeatures) or not isinstance(candidate.tea_id, UUID)
+        for candidate in candidates
+    ):
+        raise TypeError("candidates must be a list of CandidateFeatures with UUID tea IDs.")
+    if not isinstance(owned_tea_ids, set) or any(
+        not isinstance(tea_id, UUID) for tea_id in owned_tea_ids
+    ):
+        raise TypeError("owned_tea_ids must be a set of UUIDs.")
+    for name, count in (("limit", limit), ("similarity_top_count", similarity_top_count)):
+        if not isinstance(count, int) or isinstance(count, bool):
+            raise TypeError(f"{name} must be an integer.")
+        if count < 1:
+            raise ValueError(f"{name} must be at least 1.")
+
+    candidates_by_id: dict[UUID, CandidateFeatures] = {}
+    for candidate in candidates:
+        candidates_by_id.setdefault(candidate.tea_id, candidate)
+    eligible_ids = select_new_tea_candidates(list(candidates_by_id), owned_tea_ids)
+    eligible = [candidates_by_id[tea_id] for tea_id in eligible_ids]
+
+    ranked_ids = rank_candidates_by_score(eligible)
+    by_similarity = sorted(eligible, key=lambda candidate: candidate.similarity, reverse=True)
+    high_similarity_ids = {candidate.tea_id for candidate in by_similarity[:similarity_top_count]}
+    exploration_id = select_exploration_candidate(ranked_ids, high_similarity_ids)
+    if exploration_id is None:
+        return ranked_ids[:limit]
+
+    usual_ids = [tea_id for tea_id in ranked_ids if tea_id != exploration_id]
+    return [*usual_ids[: limit - 1], exploration_id]
