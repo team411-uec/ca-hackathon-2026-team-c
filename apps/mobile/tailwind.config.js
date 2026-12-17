@@ -11,6 +11,10 @@ module.exports = {
         title: '36px',
         subtitle: '24px',
         button: '32px',
+        // 本文（Tips・お茶の情報一覧など）
+        body: ['20px', '24px'],
+        // 小さい補足（タイマーの STEEPING など）
+        caption: '15px',
       },
       fontFamily: {
         mincho: ['ZenOldMincho_400Regular', 'serif'],
