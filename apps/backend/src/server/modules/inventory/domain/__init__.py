@@ -1,7 +1,17 @@
 """inventory のドメイン：dataclass と純粋な関数。標準ライブラリだけを import する。"""
 
+from .brew_allocation import allocate_leaf_consumption, allocate_teabag_consumption
 from .brew_consumption import calculate_leaf_consumption
 from .brew_lot import BrewLot
 from .brew_lot_order import sort_lots_for_brew
+from .brew_stock import BrewAllocation, BrewStock
 
-__all__ = ["BrewLot", "calculate_leaf_consumption", "sort_lots_for_brew"]
+__all__ = [
+    "BrewAllocation",
+    "BrewLot",
+    "BrewStock",
+    "allocate_leaf_consumption",
+    "allocate_teabag_consumption",
+    "calculate_leaf_consumption",
+    "sort_lots_for_brew",
+]
