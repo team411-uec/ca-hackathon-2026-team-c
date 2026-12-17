@@ -167,3 +167,5 @@ addopts = ["--strict-markers", "--import-mode=importlib"]
 markers = [
     "integration: 実際の DB（Supabase のローカル環境）に接続するテスト。DATABASE_URL がなければスキップする",
 ]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

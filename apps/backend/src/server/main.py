@@ -8,15 +8,36 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
+from server.config import get_settings
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
+from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
+from server.modules.catalog.adapters.outbound.supabase_image_storage import (
+    SupabaseImageStorage,
+)
 from server.modules.catalog.ports import CatalogAdapters
 from server.modules.inventory.adapters.inbound import http as inventory_http
 from server.modules.inventory.ports import InventoryAdapters
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
 from server.shared.db import Db, close_pool
+
+_image_storage: SupabaseImageStorage | None = None
+
+
+def _get_image_storage() -> SupabaseImageStorage:
+    """設定を読むのは最初に使うときにする（DB がなくても /health が動くのと同じ理由）。"""
+    global _image_storage
+    if _image_storage is None:
+        settings = get_settings()
+        _image_storage = SupabaseImageStorage(
+            base_url=settings.supabase_url,
+            service_role_key=settings.supabase_service_role_key.get_secret_value(),
+            bucket="tea-images",
+        )
+    return _image_storage
+
 
 health = APIRouter(tags=["health"])
 
@@ -42,7 +63,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Team C API", lifespan=lifespan)
 
     # 出口のアダプタを組み立てて、モジュールごとに渡す
-    app.state.catalog = CatalogAdapters()
+    app.state.catalog = CatalogAdapters(teas=PgTeaRepository, image_storage=_get_image_storage)
     app.state.inventory = InventoryAdapters()
     app.state.recommendation = RecommendationAdapters()
     app.state.account = AccountAdapters()

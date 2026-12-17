@@ -6,6 +6,10 @@ from collections.abc import AsyncIterator
 import pytest
 from psycopg import AsyncConnection
 
+from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
+from server.modules.catalog.adapters.outbound.supabase_image_storage import (
+    SupabaseImageStorage,
+)
 from server.modules.catalog.api import find_tea_by_jan, save_registration_photo
 
 pytestmark = pytest.mark.integration
@@ -29,14 +33,23 @@ async def test_find_tea_by_jan_returns_matching_tea(connection: AsyncConnection)
         (tea_id,),
     )
 
-    result = await find_tea_by_jan("4901234567894", connection)
+    result = await find_tea_by_jan("4901234567894", PgTeaRepository(connection))
 
     assert result is not None
     assert result.id == tea_id
 
 
 # save_registration_photo は、写真を保存して署名付きURLを返す
-async def test_save_registration_photo_returns_a_signed_url() -> None:
-    signed_url = await save_registration_photo(b"photo-bytes", content_type="image/png")
+async def test_save_registration_photo_returns_a_signed_url(
+    storage_settings: tuple[str, str],
+) -> None:
+    base_url, service_role_key = storage_settings
+    image_storage = SupabaseImageStorage(
+        base_url=base_url, service_role_key=service_role_key, bucket="tea-images"
+    )
+
+    signed_url = await save_registration_photo(
+        b"photo-bytes", content_type="image/png", image_storage=image_storage
+    )
 
     assert signed_url.startswith("http")
