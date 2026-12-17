@@ -1,5 +1,6 @@
 """テスト全体で使うフィクスチャと設定。"""
 
+import asyncio
 import os
 from collections.abc import Iterator
 
@@ -20,7 +21,11 @@ settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "dev"))
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(app) as test_client:
+    # psycopg の非同期接続は Windows の既定（ProactorEventLoop）で動かないため、
+    # SelectorEventLoop を明示する（SelectorEventLoop は Linux・macOS の既定と同じ実装）
+    with TestClient(
+        app, backend_options={"loop_factory": asyncio.SelectorEventLoop}
+    ) as test_client:
         yield test_client
 
 
