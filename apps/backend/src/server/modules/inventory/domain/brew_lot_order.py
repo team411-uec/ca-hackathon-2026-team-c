@@ -1,19 +1,8 @@
 """淹れるときに消費する在庫の順序を決める。"""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
-from datetime import date, datetime
-from uuid import UUID
 
-
-@dataclass(frozen=True)
-class BrewLot:
-    """消費順を決めるための在庫情報。"""
-
-    id: UUID
-    opened_on: date | None
-    purchased_on: date | None
-    created_at: datetime
+from .brew_lot import BrewLot as BrewLot
 
 
 def sort_lots_for_brew(lots: Sequence[BrewLot]) -> list[BrewLot]:
