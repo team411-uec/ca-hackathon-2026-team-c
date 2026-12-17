@@ -9,6 +9,11 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.168.0",
+    "huggingface-hub>=2.7.0",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "pgvector>=0.5.1",
+    "pillow>=13.0.0",
     "psycopg-pool>=3.3.4",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
@@ -30,6 +35,7 @@ dev = [
     "hypothesis>=6.173.3",
     "import-linter>=2.17",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "ruff>=0.17.7",
     "ty>=1.4.0",
 ]
@@ -165,4 +171,7 @@ testpaths = ["tests"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
 markers = [
     "integration: 実際の DB（Supabase のローカル環境）に接続するテスト。DATABASE_URL がなければスキップする",
+    "model: 実際のモデルの重みを読み込んで推論するテスト。初回はダウンロードが走る",
 ]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
