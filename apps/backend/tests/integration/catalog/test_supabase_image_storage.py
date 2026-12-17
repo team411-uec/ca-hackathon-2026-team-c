@@ -4,10 +4,10 @@
 """
 
 import pytest
+
 from server.modules.catalog.adapters.outbound.supabase_image_storage import (
     SupabaseImageStorage,
 )
-
 from server.modules.catalog.ports import ImageStorageError
 
 pytestmark = pytest.mark.integration

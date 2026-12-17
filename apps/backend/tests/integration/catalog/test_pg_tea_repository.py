@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 from psycopg import AsyncConnection
+
 from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
 
 pytestmark = pytest.mark.integration
