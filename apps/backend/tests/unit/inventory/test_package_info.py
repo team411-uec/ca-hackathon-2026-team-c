@@ -1,6 +1,6 @@
 """商品名・説明文から全体量g・個数を抜き出す純粋関数のテスト（issue #23）。"""
 
-from server.modules.inventory.domain.package_info import extract_package_info
+from server.modules.inventory.domain.extract_package_info import extract_package_info
 
 
 # 商品名に「500g」のような表記があれば、全体量gを抜き出せる
