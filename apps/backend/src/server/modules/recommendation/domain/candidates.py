@@ -63,3 +63,42 @@ def rank_candidates_by_score(candidates: list[CandidateFeatures]) -> list[UUID]:
     """
     ranked = sorted(candidates, key=_mean_score, reverse=True)
     return [candidate.tea_id for candidate in ranked]
+
+
+def select_exploration_candidate(
+    ranked_candidate_ids: list[UUID],
+    high_similarity_ids: set[UUID],
+) -> UUID | None:
+    """類似度上位以外で総合順位が最も高い茶葉を選ぶ。
+
+    Parameters
+    ----------
+    ranked_candidate_ids : list[UUID]
+        総合スコアが高い順に並んだ候補の茶葉 ID。
+    high_similarity_ids : set[UUID]
+        呼び出し側が類似度上位と判定した茶葉 ID。
+
+    Returns
+    -------
+    UUID or None
+        類似度上位の集合に含まれない最初の候補 ID。該当候補がなければ None。
+
+    Raises
+    ------
+    TypeError
+        引数が指定のリストや集合でないか、UUID 以外の要素を含む場合。
+    """
+    if not isinstance(ranked_candidate_ids, list) or any(
+        not isinstance(tea_id, UUID) for tea_id in ranked_candidate_ids
+    ):
+        raise TypeError("候補の茶葉 ID（ranked_candidate_ids）は UUID のリストで指定してください")
+    if not isinstance(high_similarity_ids, set) or any(
+        not isinstance(tea_id, UUID) for tea_id in high_similarity_ids
+    ):
+        raise TypeError(
+            "類似度上位の茶葉 ID（high_similarity_ids）は UUID の集合で指定してください"
+        )
+
+    return next(
+        (tea_id for tea_id in ranked_candidate_ids if tea_id not in high_similarity_ids), None
+    )
