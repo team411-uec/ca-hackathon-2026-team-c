@@ -7,7 +7,7 @@
 - 設定は `config.jsonc`、スキーマは `migrations/` で管理する。コマンドはリポジトリのルートで `--workdir packages` を付けて流す
 - 本番は Supabase のプロジェクト `co-chaba`（ref `dwqdgpmrrwflvzzdebzb`、東京）
 - 本番だけに当てる値は、`config.jsonc` の `remotes.production` に書く
-- 本番へは、`config diff`・`db push --dry-run` で差分を確かめてから `config push`・`db push --remote` で反映する
+- 本番へは、`config diff`・`db push --remote --dry-run` で差分を確かめてから `config push`・`db push --remote` で反映する
 - `db push` は `--remote` を付けないとローカルに当たる
 
 ## ローカルで動かすとき
@@ -58,12 +58,14 @@ pnpm exec supabase --workdir packages db push --remote
 
 - マイグレーションは main にマージしてから当てる。PR の途中で当てると、あとで日付が前のマイグレーションがマージされたときに、順番が合わなくなる
 - 当てたマイグレーションは `pnpm exec supabase --workdir packages migration list --remote` で見られる
-- メールの本文（`templates/`）は `config diff` で比べられない。push したあとに、ダッシュボードの Authentication → Emails で、本文に `{{ .Token }}` があることを確かめる
 - 無料プランで Supabase 標準のメールを使う間は、テンプレートを本番に送れない（push が 400 になる）。いまは `remotes.production` で本番の初期値のまま残している
-  - 外部の SMTP をつないだら、`remotes.production.auth.email` を消して push する
   - それまでは、本番の確認コードのメールにコードが入らないので、メールでの登録とログインは本番では使えない
+  - 外部の SMTP をつないだら、`remotes.production.auth.email` を消して push する
+  - メールの本文（`templates/`）は `config diff` で比べられないので、push したあとに、ダッシュボードの Authentication → Emails で本文に `{{ .Token }}` があることを確かめる
+- テンプレートを送らないのは、`content_path` を空にすると本文を読まないという CLI の挙動に頼っている（CLI v3.6 で確認）。CLI を上げたら `config diff` で差分が出ないことを確かめる
+- link したワークツリーで `supabase start` すると、ローカルの Postgres に本番と同じイメージが使われる。このイメージでは `db lint --level warning` が Supabase 側の関数（`extensions.apply_pg_net_grants`）のエラーで失敗するので、`--schema public` を付けて流す
 
-`config.jsonc` の上の方の値はローカル用で、本番にもそのまま送られる。本番で違う値にしたいものだけ `remotes.production` に書くと、`project_id` が本番の ref と一致したときに上書きされる。いまは、Data API を閉じることと、`site_url`・メールのテンプレート・接続プーラーの上限・ベクトルを入れる Storage のバケットを本番の値のまま残すことを書いている。
+`config.jsonc` の上の方の値はローカル用で、本番にもそのまま送られる。本番で違う値にしたいものだけ `remotes.production` に書く。link した（または `--remote` で指定した）プロジェクトの ref が `remotes.production.project_id` と一致したときだけ、その値で上書きされる。ローカルの `supabase start` と CI には効かない。
 
 ## 会場で大勢に試してもらうとき
 

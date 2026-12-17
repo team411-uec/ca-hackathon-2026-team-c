@@ -512,11 +512,12 @@
         "enabled": false
       },
       "auth": {
-        // 確認コードだけを使い、リンクでのリダイレクトはしないので、ローカルの URL を本番に入れない
+        // 確認コードだけを使い、リンクでのリダイレクトはしないので、本番の初期値（localhost:3000）のまま残し、ローカル用の 127.0.0.1 を送らない
         "site_url": "http://localhost:3000",
         "additional_redirect_urls": [],
         // 無料プランで Supabase 標準のメールを使う間は、テンプレートを変えられない（変えようとすると push が 400 になる）
         // なので外部の SMTP をつなぐまでは、本番の初期値のまま送らない。つないだらこのブロックを消す
+        // content_path を空にすると本文を送らない（CLI v3.6 で確認）
         "email": {
           "template": {
             "email_change": { "subject": "Confirm your new email address", "content_path": "" },
