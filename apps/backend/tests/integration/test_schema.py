@@ -25,7 +25,6 @@ EXPECTED_TABLES = {
 }
 
 
-@pytest.mark.usefixtures("database_url")
 def test_all_er_tables_exist(database_url: str) -> None:
     with psycopg.connect(database_url) as connection:
         rows = connection.execute(
@@ -35,7 +34,6 @@ def test_all_er_tables_exist(database_url: str) -> None:
     assert {row[0] for row in rows} >= EXPECTED_TABLES
 
 
-@pytest.mark.usefixtures("database_url")
 def test_pgvector_extension_is_enabled(database_url: str) -> None:
     with psycopg.connect(database_url) as connection:
         rows = connection.execute(
@@ -45,7 +43,6 @@ def test_pgvector_extension_is_enabled(database_url: str) -> None:
     assert len(rows) == 1
 
 
-@pytest.mark.usefixtures("database_url")
 def test_tea_images_embedding_is_a_768_dimensional_vector(database_url: str) -> None:
     with psycopg.connect(database_url) as connection:
         row = connection.execute(
@@ -58,7 +55,6 @@ def test_tea_images_embedding_is_a_768_dimensional_vector(database_url: str) -> 
     assert row[0] == 768
 
 
-@pytest.mark.usefixtures("database_url")
 def test_users_has_is_admin_column(database_url: str) -> None:
     with psycopg.connect(database_url) as connection:
         row = connection.execute(
@@ -67,3 +63,30 @@ def test_users_has_is_admin_column(database_url: str) -> None:
         ).fetchone()
 
     assert row == ("boolean",)
+
+
+# teas.form は 'teabag' か 'leaf' 以外を拒否する
+def test_teas_rejects_invalid_form(database_url: str) -> None:
+    with (
+        psycopg.connect(database_url) as connection,
+        pytest.raises(psycopg.errors.CheckViolation),
+    ):
+        connection.execute("insert into teas (name, form) values ('t', 'powder')")
+
+
+# teas.jan_code は 8 桁か 13 桁の数字以外を拒否する
+def test_teas_rejects_invalid_jan_code(database_url: str) -> None:
+    with (
+        psycopg.connect(database_url) as connection,
+        pytest.raises(psycopg.errors.CheckViolation),
+    ):
+        connection.execute("insert into teas (name, form, jan_code) values ('t', 'leaf', '123')")
+
+
+# teas.rarity は 1〜3 以外を拒否する
+def test_teas_rejects_rarity_out_of_range(database_url: str) -> None:
+    with (
+        psycopg.connect(database_url) as connection,
+        pytest.raises(psycopg.errors.CheckViolation),
+    ):
+        connection.execute("insert into teas (name, form, rarity) values ('t', 'leaf', 99)")
