@@ -6,13 +6,13 @@ set -eu
 
 : "${INTERNAL_JOB_TOKEN:?INTERNAL_JOB_TOKEN が設定されていない}"
 
-# VM の起動直後やデプロイの途中は api がまだ受け付けないので、/health が返るまで最大5分待つ
+# VM の起動直後やデプロイの途中は api がまだ受け付けないので、/health が返るまで待つ（10秒おきに30回まで）
 # POST はやり直さない（送ったかどうか分からないまま、二重に送らないため）
 tries=0
 until curl --silent --fail --output /dev/null --max-time 5 http://127.0.0.1:8000/health; do
   tries=$((tries + 1))
   if [ "$tries" -ge 30 ]; then
-    echo "api が5分たっても起動しない" >&2
+    echo "api が起動しない（/health を30回確かめた）" >&2
     exit 1
   fi
   sleep 10

@@ -3,7 +3,7 @@
 # 内部 API（/internal/*）は VM の中の定期実行だけが 127.0.0.1:8000 で呼ぶので、外からは受けない
 {$API_DOMAIN} {
 	encode zstd gzip
-	@internal path /internal/*
+	@internal path /internal /internal/*
 	respond @internal 404
 	reverse_proxy api:8000
 }

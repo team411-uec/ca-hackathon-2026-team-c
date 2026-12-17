@@ -75,8 +75,9 @@ sudo netfilter-persistent save          # 再起動しても消えないよう�
 ```
 
 - 保存は Docker を入れる前に済ませる。Docker を入れた後は `netfilter-persistent save` を流さない
+- ufw は有効にしない
 
-- ufw は有効にしない。OCI の iptables のルールとぶつかるため
+Docker は自分の iptables のルールを足すので、Docker を入れた後に保存し直すと、そのルールまで保存されて次の起動でぶつかることがある。ufw を使わないのも、OCI の iptables のルールとぶつかるためだ。
 
 ## Docker を入れるとき
 
@@ -153,10 +154,12 @@ journalctl -u team-c-stock-alerts.service -n 20        # 結果
 ```
 
 - 送る時刻は毎日 9:00（日本時間、仮）。VM が止まっていて逃したときは、起動したあとに1回送る
-- `stock-alerts.sh` は、api の `/health` が返るまで最大5分待ってから送る。VM の起動直後やデプロイの途中でも失敗しないようにするため
+- `stock-alerts.sh` は、api の `/health` が返るまで待ってから送る（10秒おきに30回まで）
   - 送る POST はやり直さない。失敗したときは `journalctl` で確かめて、手で1回動かす
-- トークンは、systemd が `deploy/.env` から渡す。`stock-alerts.sh` は、トークンがプロセスの一覧に出ないように、ヘッダーを標準入力から curl に渡す
-- 内部 API は `127.0.0.1:8000` で呼ぶ。Caddy は `/internal/*` に 404 を返すので、外からは呼べない
+- トークンは、systemd が `deploy/.env` から渡す。`stock-alerts.sh` は、ヘッダーを標準入力から curl に渡す
+- 内部 API は `127.0.0.1:8000` で呼ぶ。Caddy は `/internal` 以下に 404 を返すので、外からは呼べない
+
+`/health` を待つのは、VM の起動直後やデプロイの途中は api がまだ受け付けず、逃した分の実行がすぐ失敗するからだ。POST をやり直さないのは、送ったかどうか分からないまま二重に通知しないためだ。ヘッダーを標準入力から渡すのは、トークンがプロセスの一覧に出ないようにするためだ。
 
 ## 新しい版に更新するとき
 
