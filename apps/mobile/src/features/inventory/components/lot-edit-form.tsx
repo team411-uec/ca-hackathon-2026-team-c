@@ -20,6 +20,7 @@ import {
 
 type Props = {
   teaName: string;
+  isSaving?: boolean;
   initialContainersOpen?: boolean;
   initialValues: LotEditValues;
   onSave: (values: LotEditValues) => void;
@@ -79,6 +80,7 @@ function BagAmount({ count, onChange }: { count: number; onChange: (count: numbe
 /** 在庫の入力画面。見た目と編集操作だけを担当し、保存処理は呼び出し元に任せる。 */
 export function LotEditForm({
   teaName,
+  isSaving = false,
   initialContainersOpen = false,
   initialValues,
   onSave,
@@ -103,6 +105,7 @@ export function LotEditForm({
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerClassName="px-6 pt-20 pb-24"
       >
         <ScreenHeader title="在庫の編集" onBack={onCancel} />
@@ -201,8 +204,8 @@ export function LotEditForm({
         />
         <View className="flex-row justify-end mt-3">
           <UnderlineButton
-            title="保存する"
-            disabled={!gramValid || !dateValid}
+            title={isSaving ? '保存中…' : '保存する'}
+            disabled={isSaving || !gramValid || !dateValid}
             onPress={() => onSave({ ...values, amount: displayAmount })}
           />
         </View>

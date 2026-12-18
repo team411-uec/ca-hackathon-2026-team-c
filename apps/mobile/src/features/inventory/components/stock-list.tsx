@@ -24,12 +24,12 @@ export type StockItem = {
 
 type StockListProps = {
   lots: StockItem[];
-  onAdjust: (id: string, delta: number) => void;
+  onAdjust?: (id: string, delta: number) => void;
   onSearch: () => void;
   onAdd: () => void;
   onSelect: (lotId: string) => void;
   onDetails: (teaId: string) => void;
-  onBrew: (lotId: string, seconds: number, cups: number) => void;
+  onBrew?: (lotId: string, seconds: number, cups: number) => void;
   emptyMessage?: string;
   initialExpandedId?: string;
 };
@@ -183,7 +183,7 @@ function RemainingControl({
   onSelect,
 }: {
   lot: StockItem;
-  onAdjust: (delta: number) => void;
+  onAdjust?: (delta: number) => void;
   onSelect: () => void;
 }) {
   const label = lot.unit === '杯' ? '残り杯数' : '残り個数';
@@ -191,7 +191,7 @@ function RemainingControl({
   const commit = () => {
     if (draft) {
       const next = Math.min(lot.capacity, Number(draft));
-      if (next !== lot.remainingCups) onAdjust(next - lot.remainingCups);
+      if (next !== lot.remainingCups) onAdjust?.(next - lot.remainingCups);
     }
     setDraft(null);
   };
@@ -203,7 +203,7 @@ function RemainingControl({
         accessibilityLabel={label + (delta < 0 ? 'を減らす' : 'を増やす')}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={() => onAdjust(delta)}
+        onPress={() => onAdjust?.(delta)}
         hitSlop={3}
         className="border-stockControl rounded-full items-center justify-center active:opacity-60"
         style={{ width: 39, height: 39, borderWidth: 0.8 }}
@@ -253,10 +253,10 @@ function ExpandedStock({
   onBrew,
 }: {
   lot: StockItem;
-  onAdjust: (delta: number) => void;
+  onAdjust?: (delta: number) => void;
   onSelect: () => void;
   onDetails: () => void;
-  onBrew: (seconds: number, cups: number) => void;
+  onBrew?: (seconds: number, cups: number) => void;
 }) {
   const [seconds, setSeconds] = useState(lot.steepSeconds);
   const [cups, setCups] = useState(1);
@@ -332,11 +332,15 @@ function ExpandedStock({
         <UnderlineButton
           title="紅茶を入れる"
           size="large"
-          disabled={!canBrew}
-          onPress={() => onBrew(seconds, Math.min(cups, maximum))}
+          disabled={!canBrew || !onBrew}
+          onPress={() => onBrew?.(seconds, Math.min(cups, maximum))}
         />
       </View>
-      <RemainingControl lot={lot} onAdjust={onAdjust} onSelect={onSelect} />
+      {onAdjust ? (
+        <RemainingControl lot={lot} onAdjust={onAdjust} onSelect={onSelect} />
+      ) : (
+        <UnderlineButton title="在庫を編集" onPress={onSelect} className="mt-4" />
+      )}
     </View>
   );
 }
@@ -417,11 +421,11 @@ export function StockList({
                 />
                 {open && (
                   <ExpandedStock
-                    onAdjust={(delta) => onAdjust(lot.id, delta)}
+                    onAdjust={onAdjust ? (delta) => onAdjust(lot.id, delta) : undefined}
                     lot={lot}
                     onSelect={() => onSelect(lot.id)}
                     onDetails={() => onDetails(lot.teaId)}
-                    onBrew={(seconds, cups) => onBrew(lot.id, seconds, cups)}
+                    onBrew={onBrew ? (seconds, cups) => onBrew(lot.id, seconds, cups) : undefined}
                   />
                 )}
               </View>

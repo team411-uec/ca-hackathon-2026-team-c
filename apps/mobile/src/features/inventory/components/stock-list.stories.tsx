@@ -13,7 +13,7 @@ function PreviewList(props: React.ComponentProps<typeof StockList>) {
       {...props}
       lots={props.lots.map((item) => lots.find((lot) => lot.id === item.id) ?? item)}
       onAdjust={(id, delta) => {
-        props.onAdjust(id, delta);
+        props.onAdjust?.(id, delta);
         setLots((current) => current.map((lot) => (lot.id === id ? adjustedLot(lot, delta) : lot)));
       }}
     />
