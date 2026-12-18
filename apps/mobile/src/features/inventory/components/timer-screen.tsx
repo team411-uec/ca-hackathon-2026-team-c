@@ -24,7 +24,7 @@ export function TimerScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<TimerParams>();
   const total = Number(params.steepSeconds) || 0;
-  const { remaining, paused, done, togglePause } = useCountdown(total);
+  const { remaining, pausedRemainingMs, endsAt, paused, done, togglePause } = useCountdown(total);
   const cancelBrew = useCancelBrew();
 
   // 全画面を閉じて、開いたときのストックに戻る
@@ -61,6 +61,8 @@ export function TimerScreen() {
             teaName={params.teaName}
             remaining={remaining}
             total={total}
+            endsAt={endsAt}
+            remainingMs={pausedRemainingMs}
             status={paused ? 'PAUSED' : 'STEEPING'}
             pauseLabel={paused ? '再開' : '一時停止'}
             onPause={togglePause}

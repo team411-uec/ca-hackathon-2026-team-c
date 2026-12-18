@@ -1,4 +1,14 @@
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  ReduceMotion,
+  useAnimatedProps,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { UnderlineButton } from '@/components/ui/underline-button';
@@ -16,12 +26,21 @@ const STROKE = 2;
 const DIGIT_WIDTH = 50;
 const COLON_WIDTH = 26;
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
 type TimerCardProps = {
   teaName: string;
   /** 残りの秒数。logic/timer.ts の remainingSeconds で出す */
   remaining: number;
   /** 全体の秒数 */
   total: number;
+  /**
+   * 動いている間の、終わる時刻（ミリ秒）。渡すと、リングを1秒ごとではなく滑らかに減らす。
+   * 止めている・終わったときは渡さない
+   */
+  endsAt?: number | null;
+  /** 止めているときの残り（ミリ秒）。渡すと、リングを止めた位置ちょうどに描く */
+  remainingMs?: number | null;
   /** 円の下に出す状態（例: STEEPING、PAUSED、DONE） */
   status: string;
   /** 一時停止のボタンの文字。止めているときは「再開」にする */
@@ -36,6 +55,8 @@ export function TimerCard({
   teaName,
   remaining,
   total,
+  endsAt = null,
+  remainingMs = null,
   status,
   pauseLabel = '一時停止',
   onPause,
@@ -44,7 +65,46 @@ export function TimerCard({
   const radius = (SIZE - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
   // 終わったら円を全部塗る（Figma の蒸らし完了画面）
-  const ratio = remaining <= 0 ? 1 : remainingRatio(remaining, total);
+  const ratio =
+    remaining <= 0
+      ? 1
+      : remainingRatio(remainingMs !== null ? remainingMs / 1000 : remaining, total);
+
+  // 残りの割合。動いている間は、終わる時刻に向けて UI のスレッドで滑らかに 0 まで減らす
+  const progress = useSharedValue(ratio);
+  // 「動きを減らす」の設定のときは、これまでどおり1秒ごとに描き直す
+  const reduceMotion = useReducedMotion();
+  const animates = endsAt !== null && !reduceMotion;
+
+  // 止めている・終わった・動きを減らすときは、そのときの割合の位置に描く
+  useEffect(() => {
+    if (animates) return;
+    cancelAnimation(progress);
+    progress.set(ratio);
+  }, [animates, ratio, progress]);
+
+  // 動いている間は、今の位置から終わる時刻まで一定の速さで減らす
+  useEffect(() => {
+    if (!animates || endsAt === null) return;
+    const left = Math.max(0, endsAt - Date.now());
+    progress.set(remainingRatio(left / 1000, total));
+    // 時間の進みそのものを表すので、端末の設定で飛ばさない（動きを減らすときは上の effect で扱う）
+    progress.set(
+      withTiming(0, {
+        duration: left,
+        easing: Easing.linear,
+        reduceMotion: ReduceMotion.Never,
+      }),
+    );
+  }, [animates, endsAt, total, progress]);
+
+  // 依存を明示する。ブラウザの Storybook（Vite）には Reanimated の Babel プラグインが入らず、渡さないと警告が出る
+  const ringProps = useAnimatedProps(
+    () => ({
+      strokeDashoffset: circumference * (1 - progress.get()),
+    }),
+    [circumference, progress],
+  );
 
   return (
     <View className="items-center gap-6">
@@ -64,7 +124,7 @@ export function TimerCard({
             fill="none"
           />
           {/* 残りの分だけ、12時の位置から時計回りに線を引く */}
-          <Circle
+          <AnimatedCircle
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={radius}
@@ -72,7 +132,7 @@ export function TimerCard({
             strokeWidth={STROKE}
             fill="none"
             strokeDasharray={`${circumference} ${circumference}`}
-            strokeDashoffset={circumference * (1 - ratio)}
+            animatedProps={ringProps}
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
           />
         </Svg>
