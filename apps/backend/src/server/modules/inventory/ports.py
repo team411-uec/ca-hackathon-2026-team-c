@@ -3,7 +3,15 @@
 ポートは typing.Protocol で書く。外部サービスの名前ではなく、「何をしてほしいか」で名前を付ける。
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
+
+
+class VisionReader(Protocol):
+    """写真と指示文を受け取り、画像認識モデルの応答を返す。"""
+
+    async def read(self, photos: Sequence[bytes], *, prompt: str) -> str: ...
 
 
 @dataclass(frozen=True)
