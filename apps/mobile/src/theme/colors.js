@@ -25,10 +25,10 @@ module.exports = {
   rule: '#A6998C',
   // 劣化注意のスタンプ（Figma の 落ち着いた赤茶の印章）
   rust: '#6E4029',
-  // 気分を選ぶの泡の色（Figma のリコメンド画面 STEP1〜3）
   // 泡の影（黒の 15%）とつやの光（白の 45%）
   bubbleShadow: '#00000026',
   bubbleShine: '#FFFFFF73',
+  // 気分を選ぶの泡の色（Figma のリコメンド画面 STEP1〜3）
   bubble: {
     refreshing: '#A9C4B8',
     relaxing: '#D9A88A',

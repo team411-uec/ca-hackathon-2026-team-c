@@ -14,7 +14,7 @@ type BrewSettingsCardProps = {
   onPressSteepTime?: () => void;
   /** 何杯分淹れるか（初期値は1杯。docs/spec.md の「淹れた記録」） */
   cups: number;
-  /** 淹れられる上限（残り杯数・個数） */
+  /** 淹れられる上限（残り杯数・個数）。小数は切り捨てる。0 でも1杯は選べるが、在庫が足りなければバックエンドが弾く */
   maxCups?: number;
   onChangeCups: (cups: number) => void;
   /** 「紅茶を入れる」を押したとき */
@@ -77,7 +77,7 @@ export function BrewSettingsCard({
           value={cups}
           onChange={onChangeCups}
           min={1}
-          max={Math.max(1, maxCups)}
+          max={Math.max(1, Math.floor(maxCups))}
           label="淹れる杯数"
         />
       </View>

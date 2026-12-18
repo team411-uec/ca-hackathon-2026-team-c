@@ -70,7 +70,7 @@ export function TimerCard({
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
           />
         </Svg>
-        <Text className="font-mincho text-guide text-ink" numberOfLines={1}>
+        <Text className="font-mincho text-overlay text-ink" numberOfLines={1}>
           {teaName}
         </Text>
         <Text className="font-mincho-bold text-countdown text-ink">{formatTimer(remaining)}</Text>

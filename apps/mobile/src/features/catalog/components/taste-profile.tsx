@@ -2,8 +2,8 @@ import { Text, View } from 'react-native';
 
 import { TasteScaleRow, type TasteLevel } from '@/components/ui/taste-scale-row';
 
-// TODO: 仮の部品。茶葉ごとのコク・渋み・甘みは、いまの teas にも docs/spec.md にもない。
-// 好みの仕様を直す別の PR（Issue #57 と一緒に決める）で、茶葉側にも持つかを決める
+// TODO: 仮の部品。茶葉ごとのコク・渋み・甘みは teas に持つと決まった（#112 のレビューでの合意）が、
+// teas にその3列を足す PR がまだないので、それが入るまでは仮
 
 type TasteProfileProps = {
   /** 香り（例: 花・果実）。分からなければ null */
