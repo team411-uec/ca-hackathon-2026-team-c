@@ -57,6 +57,8 @@ jobs:
               - '.github/workflows/ci.yml'
             backend:
               - 'apps/backend/**'
+              # マイグレーションが変わると repository の SQL が壊れることがあるので、統合テストも流す
+              - 'packages/supabase/**'
               - '.prototools'
               - '.github/workflows/ci.yml'
             supabase:
@@ -100,6 +102,11 @@ jobs:
       run:
         working-directory: apps/backend
     steps:
+      # Supabase のポート（54320〜54329）を、外向きの通信に一時的に割り当てられるポートから外す。
+      # 外さないと、たまたまどこかの通信が 54322 番を使っていて、DB を起動できないことがある
+      - name: Reserve Supabase ports
+        working-directory: ${{ github.workspace }}
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
       - name: Checkout
         working-directory: ${{ github.workspace }}
@@ -120,16 +127,37 @@ jobs:
       - run: uv run ty check
       # モジュールの依存のルール（docs/backend.md）
       - run: uv run lint-imports
-      # DB を使う統合テスト（integration）は DATABASE_URL がないのでスキップされる
-      - run: uv run pytest
+      # 統合テスト（integration）のために、ローカルの Supabase を DB だけ起動する。マイグレーションもここで当たる
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - name: Start Supabase (DB only)
+        working-directory: .
+        run: pnpm exec supabase --workdir packages start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      # DB につながらないと統合テストは黙ってスキップされ、終了コードは 0 のままになる。
+      # なので、スキップが1件でもあれば失敗にする
+      - name: Test
+        shell: bash
         env:
           HYPOTHESIS_PROFILE: ci
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          # 色が付くと行頭が SKIPPED にならないので、色を切る。-rfEs で失敗とスキップの一覧を出す
+          uv run pytest -rfEs --color=no | tee pytest.log
+          if grep -q '^SKIPPED' pytest.log; then
+            echo "::error::スキップされたテストがある。CI ではすべてのテストを流す（DB に接続できていないなど）"
+            exit 1
+          fi
 
   supabase:
     needs: changes
     if: needs.changes.outputs.supabase == 'true'
     runs-on: ubuntu-latest
     steps:
+      # Supabase のポート（54320〜54329）を、外向きの通信に一時的に割り当てられるポートから外す。
+      # 外さないと、たまたまどこかの通信が 54322 番を使っていて、DB を起動できないことがある
+      - name: Reserve Supabase ports
+        working-directory: ${{ github.workspace }}
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
       - name: Checkout
         working-directory: ${{ github.workspace }}

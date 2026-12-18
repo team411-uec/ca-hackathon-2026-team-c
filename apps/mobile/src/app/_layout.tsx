@@ -1,4 +1,9 @@
 import '../global.css';
+import {
+  useFonts,
+  ZenOldMincho_400Regular,
+  ZenOldMincho_700Bold,
+} from '@expo-google-fonts/zen-old-mincho';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -23,11 +28,19 @@ export default function RootLayout() {
 /** ログイン状態で見せる画面を切り替える（docs/frontend.md の「ログイン状態による振り分け」） */
 function RootNavigator() {
   const { status, error, retry } = useAuth();
-  const showsSplash = status === 'loading' && !error;
+  const [fontsLoaded, fontsError] = useFonts({
+    ZenOldMincho_400Regular,
+    ZenOldMincho_700Bold,
+  });
+
+  const fontsReady = fontsLoaded || fontsError !== null;
+  const showsSplash = !fontsReady || (status === 'loading' && !error);
 
   useEffect(() => {
     if (!showsSplash) SplashScreen.hide();
   }, [showsSplash]);
+
+  if (!fontsReady) return null;
 
   if (status === 'loading') {
     return error ? <AuthErrorScreen onRetry={retry} /> : null;

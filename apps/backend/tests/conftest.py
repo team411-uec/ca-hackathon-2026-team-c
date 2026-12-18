@@ -1,5 +1,6 @@
 """テスト全体で使うフィクスチャと設定。"""
 
+import asyncio
 import os
 from collections.abc import Iterator
 
@@ -12,6 +13,21 @@ from pydantic import ValidationError
 from server.config import get_settings
 from server.main import app
 
+
+class _SelectorEventLoopPolicy(asyncio.DefaultEventLoopPolicy):
+    """psycopg の非同期接続は Windows の既定（ProactorEventLoop）で動かないため、
+    どの OS でも SelectorEventLoop を使う（Linux・macOS では既定と同じ実装）。
+
+    プラットフォームで分岐すると、Windows 以外では # ty: ignore[deprecated] が
+    使われない注釈になり CI が落ちるため、分岐せず常に上書きする。
+    """
+
+    def new_event_loop(self) -> asyncio.AbstractEventLoop:
+        return asyncio.SelectorEventLoop()
+
+
+asyncio.set_event_loop_policy(_SelectorEventLoopPolicy())  # ty: ignore[deprecated]
+
 # 性質ベーステスト（Hypothesis）の試行回数。CI では HYPOTHESIS_PROFILE=ci で増やす
 settings.register_profile("dev", max_examples=50)
 settings.register_profile("ci", max_examples=300, deadline=None)
@@ -20,7 +36,11 @@ settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "dev"))
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(app) as test_client:
+    # psycopg の非同期接続は Windows の既定（ProactorEventLoop）で動かないため、
+    # SelectorEventLoop を明示する（SelectorEventLoop は Linux・macOS の既定と同じ実装）
+    with TestClient(
+        app, backend_options={"loop_factory": asyncio.SelectorEventLoop}
+    ) as test_client:
         yield test_client
 
 

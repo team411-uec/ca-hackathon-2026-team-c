@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
+from pgvector.psycopg import register_vector_async
 from psycopg import AsyncConnection, OperationalError
 from psycopg.rows import TupleRow
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
@@ -34,6 +35,8 @@ async def get_pool() -> AsyncConnectionPool[Connection]:
                 # Supabase の接続プーラー（トランザクションモード）でも動くように、
                 # サーバー側のプリペアドステートメントを使わない
                 kwargs={"connect_timeout": 5, "prepare_threshold": None},
+                # pgvector の vector 型を list[float] とやり取りできるようにする
+                configure=register_vector_async,
             )
             await pool.open(wait=False)
             _pool = pool
