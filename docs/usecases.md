@@ -6,7 +6,7 @@
 
 - ユーザー：アプリを使う人。匿名ログインの人も含む
 - 管理者：tips を承認するチームメンバー（`users.is_admin`）
-- Cron Trigger：毎日1回、在庫切れの確認を始める
+- 定期実行（systemd timer）：毎日1回、在庫切れの確認を始める
 
 ## ユースケース図
 
@@ -84,7 +84,7 @@ flowchart LR
 flowchart LR
   user((ユーザー))
   admin((管理者))
-  cron((Cron Trigger))
+  cron((定期実行))
 
   subgraph app["紅茶管理アプリ"]
     login([匿名で使い始める])

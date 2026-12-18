@@ -263,7 +263,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-  participant C as Cron Trigger
+  participant C as 定期実行（systemd timer）
   participant F as FastAPI
   participant D as DB
   participant E as Expo Push

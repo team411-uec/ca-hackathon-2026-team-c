@@ -63,6 +63,7 @@
 | アプリのコードをどこに置くか、どの feature が何を持つかを知る | `docs/frontend.md` → `apps/mobile/src/` |
 | Expo / React Native のコードを書く | `apps/mobile/AGENTS.md`（Expo は版ごとに API が変わるので、必ず版に合ったドキュメントを確認する） |
 | バックエンドの環境構築・DB 接続 | `apps/backend/README.md`、`apps/backend/example.env` |
+| 本番の API をデプロイ・更新する（OCI の VM） | `docs/deploy-oci.md` → `deploy/`、`apps/backend/Dockerfile` |
 | DB 接続の取り方 | `apps/backend/src/server/shared/db.py`（引数に `Db` 型を書く） |
 | アダプタを組み立てる、ルーターを登録する | `apps/backend/src/server/main.py` |
 | 設定値の読み込み | `apps/backend/src/server/config.py` |
@@ -77,6 +78,7 @@
 apps/
   mobile/     Expo アプリ（expo-router、画面は src/app/）
   backend/    FastAPI（src/server/。モジュールの構成は docs/backend.md）
+deploy/       本番の VM で動かす構成（compose・Caddy・定期実行。手順は docs/deploy-oci.md）
 packages/
   supabase/   Supabase のローカル設定・マイグレーション
 docs/         仕様書と設計資料

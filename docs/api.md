@@ -61,8 +61,8 @@
 | メソッド | パス | 内容 |
 | --- | --- | --- |
 | POST | `/admin/tips` | tips の登録・承認（`is_admin` のユーザーだけ） |
-| POST | `/internal/jobs/stock-alerts` | 在庫切れのプッシュ通知を送る。Cron Trigger から共有トークンで呼ぶ |
-| GET | `/health` | 起動確認。デモ前にコンテナを起こすのにも使う |
+| POST | `/internal/jobs/stock-alerts` | 在庫切れのプッシュ通知を送る。VM の systemd timer が `Authorization: Bearer <INTERNAL_JOB_TOKEN>` を付けて呼ぶ |
+| GET | `/health` | 起動確認。compose のヘルスチェックにも使う |
 
 ## エラーの返し方
 

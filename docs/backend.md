@@ -18,7 +18,7 @@
 flowchart LR
   subgraph inbound["入口のアダプタ"]
     http["HTTP ルーター<br/>（Pydantic のスキーマ）"]
-    jobs["内部 API<br/>（Cron から呼ぶ）"]
+    jobs["内部 API<br/>（定期実行から呼ぶ）"]
   end
   subgraph inner["内側"]
     app["application<br/>ユースケースの関数"]
@@ -208,7 +208,7 @@ async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
 | AI Engine | openai の公式 SDK | `base_url` を AI Engine に向ける（OpenAI 互換） |
 | 画像埋め込み | SigLIP 2 を ONNX に書き出し、onnxruntime（CPU）で動かす | 本番のイメージに PyTorch を入れない |
 | 登録後の後処理 | FastAPI の BackgroundTasks | 情報の補完に使う |
-| 定期実行 | Cloudflare の Cron Trigger | 内部 API を呼ぶ |
+| 定期実行 | VM の systemd timer | 内部 API を呼ぶ（`deploy/systemd/`） |
 | テスト・静的チェック | pytest・Hypothesis・ruff・ty・import-linter | 詳しくは `quality.md` |
 
 使わないもの:
@@ -218,4 +218,4 @@ async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
 - DI コンテナ
 - Celery・Redis などのキュー
 
-ORM を使わないのは、ヘキサゴナルの考え方と合わないうえに、利点がほとんど残らないからだ。SQLModel の売りは「DB のテーブル・API の入出力・ドメインのモデルを1つのクラスで兼ねられる」ことで、これらを分けるヘキサゴナルでは使う理由がなくなる。スキーマは Supabase のマイグレーションで管理していて、pgvector・部分ユニーク制約・`text[]` も使うので、ORM にスキーマを作らせる利点もない。クエリは30個前後で、pgvector の類似検索のような SQL らしいものが多いので、repository の中に SQL を手で書くほうが素直だ。psycopg はすでに依存に入っている。キューと DI コンテナは、この規模では BackgroundTasks・Cron Trigger と `main.py` での手組みで足りる。
+ORM を使わないのは、ヘキサゴナルの考え方と合わないうえに、利点がほとんど残らないからだ。SQLModel の売りは「DB のテーブル・API の入出力・ドメインのモデルを1つのクラスで兼ねられる」ことで、これらを分けるヘキサゴナルでは使う理由がなくなる。スキーマは Supabase のマイグレーションで管理していて、pgvector・部分ユニーク制約・`text[]` も使うので、ORM にスキーマを作らせる利点もない。クエリは30個前後で、pgvector の類似検索のような SQL らしいものが多いので、repository の中に SQL を手で書くほうが素直だ。psycopg はすでに依存に入っている。キューと DI コンテナは、この規模では BackgroundTasks・systemd timer と `main.py` での手組みで足りる。
