@@ -74,9 +74,32 @@ flowchart LR
 3. FastAPI は Supabase の公開鍵（JWKS）で JWT を検証し、`sub` をユーザーIDとして使う
 4. FastAPI は DB にサーバー用の権限で接続する。ユーザーごとの絞り込みは FastAPI のコードで行う
 
+JWT の検証条件は次のとおりです。
+
+- 署名方式は ES256 と RS256 を許可する。JWT のヘッダーにある `alg` をそのまま信頼せず、この許可リストと JWKS の鍵に基づいて署名を検証する
+- `iss` は `SUPABASE_URL` に `/auth/v1` を付けた値、`aud` は `authenticated` と一致することを確認する
+- `exp` が現在時刻より後であることを確認し、時計のずれは許容しない（leeway 0 秒）
+- `sub` が UUID として読み取れることを確認する。読み取れない場合は無効な JWT として扱う
+- JWKS は5分間キャッシュする。キャッシュにない `kid` を受け取った場合は JWKS を再取得して一度だけ検証し直す。未知の `kid` による再取得は30秒に1回までに制限する
+- JWKS の取得は5秒でタイムアウトする。有効なキャッシュを使えず、通信障害・タイムアウトなどで検証できない場合や、取得した応答が不正なJSON・形式である場合、使える鍵がない場合は503を返す。取得した JWKS に `kid` がない、または署名・claim が無効なら401を返す
+
 アプリは DB を直接読み書きしないので、RLS は「念のため全拒否」にしておけば足ります。
 
 Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返しません。Supabase のプロジェクトを作ったら、JWKS の URL が鍵を返すかを確かめてください。最近のプロジェクトは最初から非対称鍵で署名するので、そのままで返します。返さないときは、ダッシュボードで JWT Signing Keys に移行します。
+
+### `/me` の初回ユーザー作成
+
+- `GET /v1/me` はJWT検証で得た `sub` をユーザーIDとして account のユースケースへ渡す
+- ユースケースはDBやSQLを直接扱わず、`UserRepository` の `get_or_create_user` を呼ぶ
+- 現在の `PgUserRepository` は `users.id` を `INSERT ... ON CONFLICT (id) DO NOTHING` で作成し、そのIDの行を読み返す。同じユーザーから繰り返し呼ばれても行は増えない
+- repository は `main.py` で組み立てる。差し替え方は [バックエンド構成](backend.md) を参照
+- users テーブルは #10 の migration で作成される。repository の SQL はその定義に合わせ、`tests/integration/account/` で初回作成と再呼び出し時の重複防止を確認する
+- 現在の `/me` 応答はユーザーIDだけ。ユーザー情報と好みを含む最終形は別途確定する（[API仕様](api.md)）
+
+#### 現在の範囲
+
+- users テーブルの作成と repository の初回作成・再呼び出し時の重複防止は、#10 の migration と `tests/integration/account/` で確認する
+- `GET /me` は現時点ではユーザーIDだけを返す。ユーザー情報と好みを含む最終レスポンスは別途仕様を決めて実装する（[API仕様](api.md)）
 
 ## メールアドレスの登録とログイン
 
