@@ -5,9 +5,19 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
+from server.modules.inventory.domain.brew import (
+    BrewLotStock,
+    BrewPlan,
+    BrewTea,
+    BrewToCancel,
+    Cancellation,
+    SavedBrew,
+    Tip,
+)
 from server.modules.inventory.domain.lot import Lot, NewLot
 from server.shared.db import Connection
 
@@ -53,3 +63,46 @@ class InventoryAdapters:
     """
 
     lots: Callable[[Connection], LotRepository]
+    brews: Callable[[Connection], BrewRepository]
+    tips: Callable[[Connection], TipRepository]
+    clock: Clock
+
+
+class BrewRepository(Protocol):
+    """淹れた記録の追加・取り消しで、茶葉・在庫・記録を読み書きするポート。"""
+
+    async def find_tea(self, user_id: UUID, tea_id: UUID) -> BrewTea | None:
+        """本人に見える茶葉（共有か本人専用）と、本人の蒸らし時間のメモを返す。"""
+        ...
+
+    async def lock_lots(self, user_id: UUID, tea_id: UUID) -> list[BrewLotStock]:
+        """本人のその茶葉の、飲み切っていない在庫を行ロックして返す。"""
+        ...
+
+    async def save_brew(self, plan: BrewPlan) -> SavedBrew:
+        """淹れた記録と減らした在庫ごとの量を追加し、在庫の残量・開封日を更新する。"""
+        ...
+
+    async def lock_brew(self, user_id: UUID, brew_id: UUID) -> BrewToCancel | None:
+        """本人の淹れた記録と、減らした在庫を行ロックして返す。"""
+        ...
+
+    async def save_cancellation(self, cancellation: Cancellation) -> datetime:
+        """在庫の残量を戻し、記録に canceled_at を入れる。入れた日時を返す。"""
+        ...
+
+
+class TipRepository(Protocol):
+    """tips を読むポート。"""
+
+    async def pick_random_approved(self) -> Tip | None:
+        """承認済みの tips から1件を選ぶ。なければ None。"""
+        ...
+
+
+class Clock(Protocol):
+    """今日の日付を返すポート。"""
+
+    def today(self) -> date:
+        """今日の日付（日本時間）。"""
+        ...
