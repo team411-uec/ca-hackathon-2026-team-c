@@ -1,15 +1,26 @@
-import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
+import { router } from 'expo-router';
 
+import { StockList } from './stock-list';
+import { adjustPreviewLot, usePreviewLots } from '../preview-data';
+
+/** API 接続前のプレビュー。認証・API クライアントには手を加えない。 */
 export function StockScreen() {
+  const lots = usePreviewLots();
   return (
-    <PlaceholderScreen
-      title="ストック"
-      links={[
-        { label: '新規で追加', href: '/stock/add' },
-        { label: '紅茶を入れる（仮）', href: '/stock/timer' },
-        { label: '在庫の編集（仮）', href: '/stock/sample' },
-        { label: '詳しく見る（仮）', href: '/teas/sample' },
-      ]}
+    <StockList
+      lots={lots}
+      emptyMessage="在庫APIは未接続です。"
+      onAdjust={adjustPreviewLot}
+      onSearch={() => router.push('/stock/add/search')}
+      onAdd={() => router.push('/stock/add')}
+      onSelect={(lotId) => router.push({ pathname: '/stock/[lotId]', params: { lotId } })}
+      onDetails={(teaId) => router.push({ pathname: '/teas/[teaId]', params: { teaId } })}
+      onBrew={(lotId, seconds, cups) =>
+        router.push({
+          pathname: '/stock/timer',
+          params: { lotId, seconds: String(seconds), cups: String(cups) },
+        })
+      }
     />
   );
 }
