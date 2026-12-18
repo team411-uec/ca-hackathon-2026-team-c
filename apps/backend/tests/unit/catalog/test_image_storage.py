@@ -6,9 +6,8 @@ from unittest.mock import AsyncMock
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from server.modules.catalog.adapters.outbound.supabase_image_storage import (
-    SupabaseImageStorage,
-)
+
+from server.modules.catalog.adapters.outbound.image_storage import ImageStorage
 
 SIGNED_URL = "https://storage.example.test/object/sign/tea-images/photo?token=signed"
 
@@ -20,7 +19,7 @@ async def test_returns_signed_url_for_uploaded_photo(photo):
     client = SimpleNamespace(
         upload=AsyncMock(), create_signed_url=AsyncMock(return_value=SIGNED_URL)
     )
-    storage = SupabaseImageStorage(client=client)
+    storage = ImageStorage(client=client)
 
     result = await storage.save_photo(photo, user_id="user-1")
 
@@ -36,7 +35,7 @@ async def test_does_not_sign_when_upload_fails():
     # 保存に失敗した写真の URL は発行せず、保存エラーを呼び出し元に返す。
     error = OSError("upload failed")
     client = SimpleNamespace(upload=AsyncMock(side_effect=error), create_signed_url=AsyncMock())
-    storage = SupabaseImageStorage(client=client)
+    storage = ImageStorage(client=client)
 
     with pytest.raises(OSError, match="upload failed") as raised:
         await storage.save_photo(b"package-photo", user_id="user-1")

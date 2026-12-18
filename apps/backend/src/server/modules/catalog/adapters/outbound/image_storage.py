@@ -1,4 +1,4 @@
-"""Supabase Storage に茶葉の写真を保存するアダプタ。"""
+"""オブジェクトストレージに茶葉の写真を保存するアダプタ。"""
 
 from typing import Protocol, runtime_checkable
 from uuid import uuid4
@@ -13,7 +13,7 @@ class StorageClient(Protocol):
     async def create_signed_url(self, *, bucket: str, object_key: str) -> str: ...
 
 
-class SupabaseImageStorage:
+class ImageStorage:
     """非公開の茶葉画像バケットに保存し、写真の参照先を返す。"""
 
     def __init__(self, *, client: object) -> None:
