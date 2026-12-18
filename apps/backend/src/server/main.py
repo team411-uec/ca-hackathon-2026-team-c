@@ -3,10 +3,14 @@
 出口のアダプタを作ってモジュールに渡すのは、このファイルだけ（docs/backend.md の「組み立て方」）。
 """
 
+import math
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.adapters.outbound.pg_user_repository import PgUserRepository
@@ -45,8 +49,25 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     await close_pool()
 
 
+def _finite_or_text(value: float) -> float | str:
+    """JSON にできない Infinity・NaN を文字列にする。有限の値はそのまま返す。"""
+    return value if math.isfinite(value) else str(value)
+
+
+async def validation_error_handler(_: Request, error: Exception) -> JSONResponse:
+    """入力の検査のエラーを 422 で返す（FastAPI の既定と同じ形）。
+
+    既定の処理は、エラーに入った送られた値（Infinity・NaN）を JSON にできず 500 になるので、
+    その値だけ文字列にして返す。
+    """
+    errors = error.errors() if isinstance(error, RequestValidationError) else []
+    content = {"detail": jsonable_encoder(errors, custom_encoder={float: _finite_or_text})}
+    return JSONResponse(status_code=422, content=content)
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Team C API", lifespan=lifespan)
+    app.add_exception_handler(RequestValidationError, validation_error_handler)
 
     # 出口のアダプタを組み立てて、モジュールごとに渡す
     app.state.catalog = CatalogAdapters(teas=PgTeaRepository)

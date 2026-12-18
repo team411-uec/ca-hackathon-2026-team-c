@@ -128,6 +128,51 @@ def test_brew_leaf_opens_unopened_lots_in_purchase_order_with_today(db: BrewDb, 
     assert db.lot(untouched)["opened_on"] is None
 
 
+def test_brew_leaf_uses_tea_recommended_grams_when_lot_has_none(db: BrewDb, api: Any):
+    # 在庫に1杯分の量がないときは、茶葉の推奨の1杯分の量（3g）で減らす（#124）。
+    user = db.user()
+    tea = db.tea(leaf_g_per_cup="3")
+    lot = db.leaf_lot(user, tea, remaining_g="20", grams_per_cup=None, opened_on=date(2026, 12, 1))
+
+    response = _brew(api, user, tea, 2)
+
+    assert response.status_code == 201
+    assert db.lot(lot)["remaining_g"] == Decimal("14")
+    [brew] = db.brews(user)
+    assert brew["consumed_g"] == Decimal("6")
+
+
+def test_brew_leaf_returns_409_when_grams_per_cup_is_unknown(db: BrewDb, api: Any):
+    # 在庫にも茶葉の推奨にも1杯分の量がなければ、減らす量が決まらないので
+    # 409 にし、何も変えない（#124）。
+    user = db.user()
+    tea = db.tea(leaf_g_per_cup=None)
+    lot = db.leaf_lot(user, tea, remaining_g="20", grams_per_cup=None, opened_on=date(2026, 12, 1))
+
+    response = _brew(api, user, tea, 1)
+
+    assert response.status_code == 409
+    assert db.lot(lot)["remaining_g"] == Decimal("20")
+    assert db.brews(user) == []
+
+
+def test_brew_leaf_takes_grams_per_cup_from_first_lot_with_stock(db: BrewDb, api: Any):
+    # 減らす順で先頭の在庫が空（0g）なら、その在庫の1杯分の量は使わず、
+    # 残量のある次の在庫の値（5g）を使う（#124）。
+    user = db.user()
+    tea = db.tea()
+    empty = db.leaf_lot(user, tea, remaining_g="0", grams_per_cup="1", opened_on=date(2026, 12, 1))
+    stocked = db.leaf_lot(
+        user, tea, remaining_g="20", grams_per_cup="5", opened_on=date(2026, 12, 10)
+    )
+
+    response = _brew(api, user, tea, 1)
+
+    assert response.status_code == 201
+    assert db.lot(empty)["remaining_g"] == Decimal("0")
+    assert db.lot(stocked)["remaining_g"] == Decimal("15")
+
+
 def test_brew_teabag_consumes_one_piece_per_cup_across_lots(db: BrewDb, api: Any):
     # ティーバッグは1杯につき1個を減らし、開封済み→未開封の順に在庫をまたいで減らす。
     # 記録には個数（consumed_count）だけが入り、g（consumed_g）は空になる。
