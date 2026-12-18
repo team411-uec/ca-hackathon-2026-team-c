@@ -7,16 +7,9 @@ import { TextCard } from '@/components/ui/text-card';
 
 import { useCountdown } from '../hooks/use-countdown';
 import { useCancelBrew } from '../hooks/use-stock';
+import type { TimerParams } from '../logic/brew-timer-params';
 import { SteepComplete } from './steep-complete';
 import { TimerCard } from './timer-card';
-
-type TimerParams = {
-  brewId: string;
-  teaName: string;
-  steepSeconds: string;
-  teaSummary: string;
-  tip: string;
-};
 
 /** 抽出タイマーと蒸らし完了（Figma の蒸らしタイマー画面・蒸らし完了画面） */
 export function TimerScreen() {
@@ -37,11 +30,14 @@ export function TimerScreen() {
         text: '取り消す',
         style: 'destructive',
         onPress: () =>
-          cancelBrew.mutate(params.brewId, {
-            onSuccess: backToStock,
-            onError: () =>
-              Alert.alert('取り消せませんでした', '通信できるところで、もう一度試してください'),
-          }),
+          cancelBrew.mutate(
+            { params: { path: { brew_id: params.brewId } } },
+            {
+              onSuccess: backToStock,
+              onError: () =>
+                Alert.alert('取り消せませんでした', '通信できるところで、もう一度試してください'),
+            },
+          ),
       },
     ]);
   };

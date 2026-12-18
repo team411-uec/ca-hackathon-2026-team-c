@@ -1,33 +1,51 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 
+import { $api } from '@/api/client';
 import { invalidateAfter } from '@/api/invalidation';
-import { brew, cancelBrew, listLots } from '@/mocks/fake-db';
 
-export type { BrewResult, LotSummary } from '@/mocks/fake-db';
+import { toTimerParams } from '../logic/brew-timer-params';
 
-// TODO: 在庫・淹れるの API が openapi.json に入ったら、$api.useQuery / $api.useMutation に置き換える。
-// それまでは偽のデータ（src/mocks/fake-db.ts）を使う。
-// クエリのキーは openapi-react-query と同じ形にして、invalidateAfter がそのまま効くようにしておく
-
-/** 自分の在庫一覧（GET /lots） */
-export function useLots() {
-  return useQuery({ queryKey: ['get', '/v1/lots'], queryFn: listLots });
-}
-
-/** 淹れる（POST /teas/{tea_id}/brews） */
+/** 淹れる（POST /teas/{tea_id}/brews）。減らす在庫はサーバーが決める */
 export function useBrew() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ teaId, cups }: { teaId: string; cups: number }) => brew(teaId, cups),
+  return $api.useMutation('post', '/v1/teas/{tea_id}/brews', {
     onSuccess: () => invalidateAfter(queryClient, 'brewed'),
   });
 }
 
-/** 淹れた記録の取り消し（DELETE /brews/{brew_id}） */
+/** 淹れた記録の取り消し（DELETE /brews/{brew_id}）。減らした残りを戻す */
 export function useCancelBrew() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (brewId: string) => cancelBrew(brewId),
+  return $api.useMutation('delete', '/v1/brews/{brew_id}', {
     onSuccess: () => invalidateAfter(queryClient, 'brewed'),
   });
+}
+
+type StartBrew = {
+  teaId: string;
+  cups: number;
+  /** 一覧で蒸らし時間を変えたときの秒数。なければ応答の秒数を使う */
+  steepSeconds?: number;
+};
+
+/**
+ * 「紅茶を入れる」を押したときの処理。淹れた記録をつけてから、抽出タイマーを全画面で開く。
+ * 先に記録をつけるのは、タイマーの「取り消し」で消す brew_id が要るから
+ */
+export function useStartBrew() {
+  const router = useRouter();
+  const brew = useBrew();
+
+  const start = ({ teaId, cups, steepSeconds }: StartBrew, onError?: (error: unknown) => void) =>
+    brew.mutate(
+      { params: { path: { tea_id: teaId } }, body: { cups } },
+      {
+        onSuccess: (response) =>
+          router.push({ pathname: '/timer', params: toTimerParams(response, steepSeconds) }),
+        onError,
+      },
+    );
+
+  return { start, isPending: brew.isPending };
 }
