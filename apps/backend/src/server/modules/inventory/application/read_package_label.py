@@ -48,7 +48,7 @@ async def read_package_label(
         モデルの応答が JSON オブジェクトでないか、項目の形式が不正な場合。
     """
     if not photos:
-        raise ValueError("パッケージの写真を1枚以上指定してください")
+        raise ValueError("At least one package photo is required")
 
     response = await vision_reader.read(photos, prompt=_PACKAGE_LABEL_PROMPT)
     return _parse_package_label(response)
@@ -58,11 +58,11 @@ def _parse_package_label(response: str) -> PackageLabelDraft:
     try:
         fields = json.loads(response, parse_float=Decimal)
     except (ValueError, InvalidOperation) as error:
-        raise InvalidPackageLabelResponse("写真読み取りの応答が不正な JSON です") from error
+        raise InvalidPackageLabelResponse("Package label response is not valid JSON") from error
 
     defaults = asdict(PackageLabelDraft())
     if not isinstance(fields, dict) or fields.keys() - defaults.keys():
-        raise InvalidPackageLabelResponse("写真読み取りの応答に不正な項目があります")
+        raise InvalidPackageLabelResponse("Expected a package label object with known fields")
 
     match defaults | fields:
         case {
@@ -79,4 +79,4 @@ def _parse_package_label(response: str) -> PackageLabelDraft:
         ):
             return PackageLabelDraft(name, maker, form, Decimal(weight) if weight else None, count)
         case _:
-            raise InvalidPackageLabelResponse("写真読み取りの応答に不正な値があります")
+            raise InvalidPackageLabelResponse("Invalid field values in package label response")
