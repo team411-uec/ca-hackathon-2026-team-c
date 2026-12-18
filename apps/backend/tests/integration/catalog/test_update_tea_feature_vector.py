@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from pgvector.psycopg import register_vector_async
 from psycopg import AsyncConnection
+
 from server.modules.catalog.application.update_tea_feature_vector import (
     update_tea_feature_vector,
 )
@@ -72,7 +73,7 @@ async def test_creates_a_feature_vector_for_a_new_tea(connection: AsyncConnectio
     assert row is not None
     source_text, embedding = row
     assert "おーいお茶" in source_text
-    assert list(embedding) == _vector(0)
+    assert embedding.to_list() == _vector(0)
 
 
 # 茶葉の説明文から組み立てたテキストが、埋め込みに渡される
@@ -99,7 +100,7 @@ async def test_updates_the_existing_feature_vector(connection: AsyncConnection) 
         )
     ).fetchall()
     assert len(rows) == 1
-    assert list(rows[0][0]) == _vector(1)
+    assert rows[0][0].to_list() == _vector(1)
 
 
 # 呼び出し元がロールバックすると、tea_feature_vectors への書き込みも残らない

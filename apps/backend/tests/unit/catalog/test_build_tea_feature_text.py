@@ -3,19 +3,28 @@
 from uuid import uuid4
 
 from server.modules.catalog.domain.build_tea_feature_text import build_tea_feature_text
-
 from server.modules.catalog.domain.tea import Tea
 
 
-def _tea(**overrides: object) -> Tea:
-    defaults: dict[str, object] = {
-        "id": uuid4(),
-        "owner_user_id": None,
-        "name": "おーいお茶",
-        "form": "leaf",
-    }
-    defaults.update(overrides)
-    return Tea(**defaults)  # type: ignore[arg-type]
+def _tea(
+    *,
+    maker: str | None = None,
+    flavor_name: str | None = None,
+    origin_country: str | None = None,
+    tags: tuple[str, ...] = (),
+    description: str | None = None,
+) -> Tea:
+    return Tea(
+        id=uuid4(),
+        owner_user_id=None,
+        name="おーいお茶",
+        form="leaf",
+        maker=maker,
+        flavor_name=flavor_name,
+        origin_country=origin_country,
+        tags=tags,
+        description=description,
+    )
 
 
 # 必須項目（name, form）だけが設定されていれば、その2つだけの文字列になる

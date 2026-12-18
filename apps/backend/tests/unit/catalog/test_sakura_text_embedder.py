@@ -4,7 +4,6 @@
 """
 
 from server.modules.catalog.adapters.outbound.sakura_text_embedder import SakuraTextEmbedder
-
 from tests.fakes.sakura_ai import FakeSakuraAIClient
 
 

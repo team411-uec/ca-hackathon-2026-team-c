@@ -41,6 +41,12 @@ class TeaInfoCompleter(Protocol):
         ...
 
 
+class TextEmbedder(Protocol):
+    """茶葉の説明文テキストを類似検索用のベクトルに変換してほしい。"""
+
+    async def embed(self, text: str) -> list[float]: ...
+
+
 class TeaRepository(Protocol):
     """茶葉（teas）を探す・読む・手入力で作ってほしい。"""
 
