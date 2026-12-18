@@ -209,6 +209,109 @@
         }
       }
     },
+    "/v1/teas/{tea_id}/notes": {
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Save Tea Note Endpoint",
+        "description": "見える茶葉に自分用メモを保存する。見えない茶葉は404、使えない項目名・値は422。",
+        "operationId": "save_tea_note_endpoint_v1_teas__tea_id__notes_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tea_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tea Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/teas/{tea_id}/notes/{field_name}": {
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Delete Tea Note Endpoint",
+        "description": "見える茶葉から自分用メモを消す。見えない茶葉は404、使えない項目名は422。",
+        "operationId": "delete_tea_note_endpoint_v1_teas__tea_id__notes__field_name__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tea_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tea Id"
+            }
+          },
+          {
+            "name": "field_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Field Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/lots": {
       "get": {
         "tags": [
@@ -1292,6 +1395,33 @@
         ],
         "title": "NewTeaRequest",
         "description": "POST /teas の本文。範囲は docs/er.md・マイグレーションの CHECK 制約に合わせる。\n\n所有者はサーバーが決めるので受け取らない。知らない項目は 422 にする。"
+      },
+      "NoteRequest": {
+        "properties": {
+          "field_name": {
+            "type": "string",
+            "title": "Field Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field_name",
+          "value"
+        ],
+        "title": "NoteRequest",
+        "description": "PUT /teas/{tea_id}/notes の本文。使える項目名は NOTEABLE_FIELDS を参照。"
       },
       "TeaResponse": {
         "properties": {
