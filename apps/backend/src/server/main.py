@@ -14,7 +14,11 @@ from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
 from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
 from server.modules.catalog.ports import CatalogAdapters
+from server.modules.inventory.adapters.inbound import brew_http as inventory_brew_http
 from server.modules.inventory.adapters.inbound import http as inventory_http
+from server.modules.inventory.adapters.outbound.pg_brew_repository import PgBrewRepository
+from server.modules.inventory.adapters.outbound.pg_tip_repository import PgTipRepository
+from server.modules.inventory.adapters.outbound.system_clock import SystemClock
 from server.modules.inventory.ports import InventoryAdapters
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
@@ -45,7 +49,11 @@ def create_app() -> FastAPI:
 
     # 出口のアダプタを組み立てて、モジュールごとに渡す
     app.state.catalog = CatalogAdapters(teas=PgTeaRepository)
-    app.state.inventory = InventoryAdapters()
+    app.state.inventory = InventoryAdapters(
+        brews=PgBrewRepository,
+        tips=PgTipRepository,
+        clock=SystemClock(),
+    )
     app.state.recommendation = RecommendationAdapters()
     app.state.account = AccountAdapters(users=PgUserRepository)
 
@@ -55,6 +63,7 @@ def create_app() -> FastAPI:
         inventory_http.router,
         recommendation_http.router,
         account_http.router,
+        inventory_brew_http.router,
     ):
         app.include_router(router)
     return app
