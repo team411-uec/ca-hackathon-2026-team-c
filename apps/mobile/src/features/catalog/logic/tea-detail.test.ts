@@ -77,4 +77,47 @@ describe('toTeaDetail', () => {
     const finished = { ...leafLot, finished: true };
     expect(toTeaDetail(tea, [other, finished]).stock).toBeNull();
   });
+
+  it('同じ茶葉の在庫が複数あれば、残りを合計する（docs/spec.md）', () => {
+    const second: LotForDetail = {
+      ...leafLot,
+      remaining_g: 50,
+      remaining_cups: 16,
+      opened_on: null,
+      container: 'zip_bag',
+    };
+    expect(toTeaDetail(tea, [second, leafLot]).stock).toEqual({
+      form: 'leaf',
+      remainingCount: 28,
+      remainingGrams: 86,
+      gramsPerCup: 3,
+      // 開封日と容器は、先に減らす開封済みの在庫のものを出す
+      openedOn: '2026-12-01',
+      container: 'can',
+    });
+  });
+
+  it('ティーバッグが複数あれば、残り個数を合計する', () => {
+    const teabag: LotForDetail = {
+      ...leafLot,
+      form: 'teabag',
+      remaining_g: null,
+      grams_per_cup: null,
+      remaining_cups: null,
+      remaining_count: 8,
+    };
+    expect(toTeaDetail(tea, [teabag, { ...teabag, remaining_count: 5 }]).stock).toMatchObject({
+      remainingCount: 13,
+    });
+  });
+
+  it('1杯分の量が分からないリーフは、残り杯数を null にしてグラムだけ出す', () => {
+    const unknown: LotForDetail = { ...leafLot, grams_per_cup: null, remaining_cups: null };
+    expect(toTeaDetail(tea, [unknown]).stock).toMatchObject({
+      form: 'leaf',
+      remainingCount: null,
+      remainingGrams: 36,
+      gramsPerCup: null,
+    });
+  });
 });

@@ -28,8 +28,8 @@ export type TasteLevel = 1 | 2 | 3;
 
 export type TeaStock = {
   form: 'leaf' | 'teabag';
-  /** リーフは残り杯数、ティーバッグは残り個数 */
-  remainingCount: number;
+  /** リーフは残り杯数、ティーバッグは残り個数。リーフで1杯分の量が分からないときは null */
+  remainingCount: number | null;
   /** リーフだけ */
   remainingGrams: number | null;
   gramsPerCup: number | null;
@@ -54,8 +54,7 @@ export type TeaDetail = {
 };
 
 export function toTeaDetail(tea: TeaForDetail, lots: LotForDetail[]): TeaDetail {
-  // 同じ茶葉の在庫が複数あるときは、一覧の並びで最初の、使い切っていないものを出す
-  const lot = lots.find((l) => l.tea_id === tea.id && !l.finished);
+  const own = lots.filter((l) => l.tea_id === tea.id && !l.finished);
   return {
     id: tea.id,
     name: tea.name,
@@ -68,18 +67,30 @@ export function toTeaDetail(tea: TeaForDetail, lots: LotForDetail[]): TeaDetail 
     astringency: null,
     sweetness: null,
     rating: 0,
-    stock: lot ? toStock(lot) : null,
+    stock: own.length > 0 ? toStock(own) : null,
   };
 }
 
-function toStock(lot: LotForDetail): TeaStock {
-  const leaf = lot.form === 'leaf';
+/** 同じ茶葉の在庫を1つにまとめる。残りは合計する（docs/spec.md の「同じ茶葉の在庫が複数あるときは、残量を合計して扱う」） */
+function toStock(lots: LotForDetail[]): TeaStock {
+  // 開封日と容器は、次に減らす在庫のものを出す。淹れるときは開封済みを開封日の古い順に減らす（docs/api.md）
+  const opened = lots
+    .filter((l) => l.opened_on !== null)
+    .sort((a, b) => (a.opened_on! < b.opened_on! ? -1 : 1));
+  const next = opened[0] ?? lots[0];
+  const leaf = next.form === 'leaf';
   return {
     form: leaf ? 'leaf' : 'teabag',
-    remainingCount: (leaf ? lot.remaining_cups : lot.remaining_count) ?? 0,
-    remainingGrams: leaf ? lot.remaining_g : null,
-    gramsPerCup: leaf ? lot.grams_per_cup : null,
-    openedOn: lot.opened_on,
-    container: lot.container,
+    remainingCount: sum(lots.map((l) => (leaf ? l.remaining_cups : l.remaining_count))),
+    remainingGrams: leaf ? sum(lots.map((l) => l.remaining_g)) : null,
+    gramsPerCup: leaf ? next.grams_per_cup : null,
+    openedOn: next.opened_on,
+    container: next.container,
   };
+}
+
+/** 合計する。1つでも分からない値があれば、合計も分からないとして null */
+function sum(values: (number | null)[]): number | null {
+  if (values.some((v) => v === null)) return null;
+  return (values as number[]).reduce((a, b) => a + b, 0);
 }

@@ -57,4 +57,9 @@ export const Teabag: Story = {
   },
 };
 
+/** 1杯分の量が決まっていないリーフ。杯数を出さずにグラムだけ出す */
+export const LeafUnknownCup: Story = {
+  args: { tea: { ...tea, stock: { ...leafStock, remainingCount: null, gramsPerCup: null } } },
+};
+
 export const NoStock: Story = { args: { tea: { ...tea, stock: null, rating: 0 } } };

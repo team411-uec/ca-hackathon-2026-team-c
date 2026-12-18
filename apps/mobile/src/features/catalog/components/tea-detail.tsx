@@ -38,7 +38,10 @@ export function TeaDetail({ tea, onPressEdit, onPressBack, onPressAddStock }: Te
       />
 
       <View className="mt-4 h-px bg-divider" />
-      {stock?.form === 'leaf' && stock.remainingGrams !== null && stock.gramsPerCup !== null ? (
+      {stock?.form === 'leaf' &&
+      stock.remainingCount !== null &&
+      stock.remainingGrams !== null &&
+      stock.gramsPerCup !== null ? (
         <StockInfo
           className="mt-2"
           remainingCups={stock.remainingCount}
@@ -52,15 +55,29 @@ export function TeaDetail({ tea, onPressEdit, onPressBack, onPressAddStock }: Te
           <Text className="font-mincho-bold text-lead text-ink" accessibilityRole="header">
             在庫情報
           </Text>
-          {stock ? (
-            <InfoField label="残り個数" value={`${stock.remainingCount} 個`} />
-          ) : (
+          {!stock ? (
             <>
               <Text className="font-mincho text-body text-muted">在庫はありません</Text>
               <View className="flex-row justify-end">
                 <UnderlineButton title="ストックに追加 ›" onPress={onPressAddStock} />
               </View>
             </>
+          ) : stock.form === 'leaf' ? (
+            // 1杯分の量が決まっていないリーフは、杯数を出せないのでグラムだけ出す
+            <>
+              <InfoField
+                label="残り量"
+                value={stock.remainingGrams === null ? '—' : `${stock.remainingGrams} g`}
+              />
+              <Text className="font-mincho text-body text-muted">
+                1杯分の量が決まっていないので、残り杯数は出せません
+              </Text>
+            </>
+          ) : (
+            <InfoField
+              label="残り個数"
+              value={stock.remainingCount === null ? '—' : `${stock.remainingCount} 個`}
+            />
           )}
         </View>
       )}

@@ -1,5 +1,6 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback } from 'react';
+import { Alert, BackHandler, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { toApiErrorKind } from '@/api/errors';
@@ -51,6 +52,19 @@ export function TimerScreen() {
       },
     ]);
   };
+
+  // Android の戻るボタンでは閉じない。gestureEnabled: false は iOS のスワイプにしか効かないため、ここで止める。
+  // 閉じるのは取り消しと「ストックに戻る」だけ（docs/frontend.md）。蒸らし中は取り消すかを聞き、終わっていればストックに戻る
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (done) backToStock();
+        else confirmCancel();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [done, backToStock, confirmCancel]),
+  );
 
   return (
     <ScrollView

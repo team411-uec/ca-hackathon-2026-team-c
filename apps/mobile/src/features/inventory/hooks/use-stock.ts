@@ -30,10 +30,10 @@ export function useCancelBrew() {
   return $api.useMutation('delete', '/v1/brews/{brew_id}', {
     // 淹れるときと違い、取り直し終わってからストックに戻す。戻った画面に、減ったままの残りを見せないため
     onSuccess: () => invalidateAfter(queryClient, 'brewed'),
-    // 409 はもう取り消してある（応答を受け取れずにやり直したときなど）。残りが戻っているので取り直す
-    onError: (error) => {
-      if (toApiErrorKind(error) === 'conflict') void invalidateAfter(queryClient, 'brewed');
-    },
+    // 409 はもう取り消してある（応答を受け取れずにやり直したときなど）。残りが戻っているので、
+    // 成功したときと同じく取り直し終わってから、画面の onError（ストックに戻る）を動かす
+    onError: (error) =>
+      toApiErrorKind(error) === 'conflict' ? invalidateAfter(queryClient, 'brewed') : undefined,
   });
 }
 
