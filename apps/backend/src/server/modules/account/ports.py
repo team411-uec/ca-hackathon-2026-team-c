@@ -8,20 +8,14 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
+from server.modules.account.domain.user import User
 from server.shared.db import Connection
-
-
-class UserRecord(Protocol):
-    """ユーザー取得・作成処理が呼び出し元へ返す情報。"""
-
-    @property
-    def id(self) -> UUID: ...
 
 
 class UserRepository(Protocol):
     """ユーザー行の取得または初回作成を行うポート。"""
 
-    async def get_or_create_user(self, user_id: UUID) -> UserRecord: ...
+    async def get_or_create_user(self, user_id: UUID) -> User: ...
 
 
 @dataclass(frozen=True)
