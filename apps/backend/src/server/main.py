@@ -3,7 +3,7 @@
 出口のアダプタを作ってモジュールに渡すのは、このファイルだけ（docs/backend.md の「組み立て方」）。
 """
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from functools import partial
 
@@ -12,6 +12,7 @@ from fastapi import APIRouter, FastAPI
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
+from server.modules.catalog.adapters.outbound.find_tea_by_jan import find_tea_by_jan
 from server.modules.catalog.adapters.outbound.pg_similar_tea_finder import PgSimilarTeaFinder
 from server.modules.catalog.api import find_similar_teas_by_photo
 from server.modules.catalog.ports import CatalogAdapters, ImageEmbedder
@@ -22,6 +23,30 @@ from server.modules.recommendation.ports import RecommendationAdapters
 from server.shared.db import Connection, Db, close_pool
 
 health = APIRouter(tags=["health"])
+
+
+def build_registration_jan_search(
+    db: Connection, *, user_id: str
+) -> Callable[[str], Awaitable[str | None]]:
+    """写真登録に渡す、利用者が閲覧できる茶葉の JAN 検索を組み立てる。
+
+    Parameters
+    ----------
+    db : Connection
+        登録リクエストに割り当てた DB 接続。
+    user_id : str
+        認証済みの利用者 ID。
+
+    Returns
+    -------
+    Callable[[str], Awaitable[str | None]]
+        JAN を受け取り、一致した茶葉の ID または None を返す非同期関数。
+    """
+
+    async def search(jan_code: str) -> str | None:
+        return await find_tea_by_jan(db, jan_code=jan_code, user_id=user_id)
+
+    return search
 
 
 def build_registration_photo_search(
