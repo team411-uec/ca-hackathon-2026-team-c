@@ -12,6 +12,8 @@ module.exports = {
   muted: '#6B5E54',
   // 一覧の区切り線（Figma の 区切り。ink の 48%）
   divider: '#1919197A',
+  // 劣化注意のスタンプ（Figma の 落ち着いた赤茶の印章）
+  rust: '#6E4029',
   // 好きな香りの色の帯（Figma の設定画面「香り」）
   aroma: {
     floral: '#E7B9C9',

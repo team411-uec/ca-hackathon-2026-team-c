@@ -44,4 +44,9 @@ export const Loading: Story = {
   args: { title: '今日のおすすめ再編中', subTitle: 'おすすめを変える', isLoading: true },
 };
 
+/** 劣化注意のスタンプ付き */
+export const Stale: Story = {
+  args: { title: '残り３杯', subTitle: 'ダージリン', leftImage: teaPhoto, isStale: true },
+};
+
 export const Disabled: Story = { args: { disabled: true } };
