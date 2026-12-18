@@ -50,13 +50,13 @@ class YahooProductLookup:
             HTTP ステータスや通信のエラーが起きた場合。
         """
         if _JAN_CODE.fullmatch(jan_code) is None:
-            raise ValueError("JAN コードは8桁または13桁の半角数字で指定してください")
+            raise ValueError("JAN code must contain exactly 8 or 13 ASCII digits")
         checksum = sum(
             int(digit) * (1 if index % 2 == 0 else 3)
             for index, digit in enumerate(reversed(jan_code))
         )
         if checksum % 10:
-            raise ValueError("JAN コードのチェックデジットが一致しません")
+            raise ValueError("JAN code has an invalid check digit")
 
         response = await self._client.get(
             _SEARCH_URL, params={"appid": self._client_id, "jan_code": jan_code}
