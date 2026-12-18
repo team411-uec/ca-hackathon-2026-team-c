@@ -11,7 +11,8 @@ pre-commit:
     - name: mobile oxlint
       root: apps/mobile/
       glob: "*.{js,jsx,ts,tsx}"
-      run: pnpm exec oxlint --fix {staged_files}
+      # 対象外のファイル（生成した schema.gen.ts など）だけを commit するときに失敗しないようにする
+      run: pnpm exec oxlint --fix --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
     - name: mobile oxfmt
