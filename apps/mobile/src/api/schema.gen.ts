@@ -65,6 +65,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teas/search-by-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Teas By Image Endpoint
+         * @description 個包装の写真から似た茶葉を上位数件返す。
+         *
+         *     検索用ベクトルは全ユーザーで共有するが、見えない茶葉（他人の専用茶葉・消えた茶葉）は除く。
+         *     返すのは茶葉の情報だけで、画像のURLや保存先は含まない。
+         */
+        post: operations["search_teas_by_image_endpoint_v1_teas_search_by_image_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teas/{tea_id}": {
         parameters: {
             query?: never;
@@ -217,6 +240,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_search_teas_by_image_endpoint_v1_teas_search_by_image_post */
+        Body_search_teas_by_image_endpoint_v1_teas_search_by_image_post: {
+            /**
+             * Photo
+             * Format: binary
+             */
+            photo: string;
+        };
         /**
          * BrewRecordResponse
          * @description 追加した淹れた記録。量はリーフなら g（consumed_g）、ティーバッグなら個数。
@@ -712,6 +743,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_teas_by_image_endpoint_v1_teas_search_by_image_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_search_teas_by_image_endpoint_v1_teas_search_by_image_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeaResponse"][];
                 };
             };
             /** @description Validation Error */

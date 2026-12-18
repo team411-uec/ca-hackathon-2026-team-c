@@ -60,3 +60,5 @@ class CatalogAdapters:
     """
 
     teas: Callable[[Connection], TeaRepository]
+    image_embedder: Callable[[], ImageEmbedder]
+    similar_teas: Callable[[Connection], SimilarTeaFinder]

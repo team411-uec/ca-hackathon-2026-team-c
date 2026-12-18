@@ -16,8 +16,11 @@ from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.adapters.outbound.pg_user_repository import PgUserRepository
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
+from server.modules.catalog.adapters.outbound.pg_similar_tea_finder import PgSimilarTeaFinder
 from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
-from server.modules.catalog.ports import CatalogAdapters
+from server.modules.catalog.adapters.outbound.siglip_image_embedder import SiglipImageEmbedder
+from server.modules.catalog.adapters.outbound.siglip_onnx_infer import load_siglip_vision_infer
+from server.modules.catalog.ports import CatalogAdapters, ImageEmbedder
 from server.modules.inventory.adapters.inbound import brew_http as inventory_brew_http
 from server.modules.inventory.adapters.inbound import http as inventory_http
 from server.modules.inventory.adapters.outbound.pg_brew_repository import PgBrewRepository
@@ -65,12 +68,33 @@ async def validation_error_handler(_: Request, error: Exception) -> JSONResponse
     return JSONResponse(status_code=422, content=content)
 
 
+_image_embedder: SiglipImageEmbedder | None = None
+
+
+def _get_image_embedder() -> ImageEmbedder:
+    """SigLIP 2 の画像埋め込みを遅延生成する。
+
+    モデルの重みの読み込み（HuggingFace Hub からのダウンロードを含む）は重く、
+    create_app() で毎回行うとアプリの起動自体が遅くなり、モデルを使わないテストも
+    巻き添えで壊れる。shared/db.py の get_pool() と同じ考え方で、実際に画像検索を
+    使うときまで読み込みを遅らせる。
+    """
+    global _image_embedder
+    if _image_embedder is None:
+        _image_embedder = SiglipImageEmbedder(load_siglip_vision_infer())
+    return _image_embedder
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Team C API", lifespan=lifespan)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
 
     # 出口のアダプタを組み立てて、モジュールごとに渡す
-    app.state.catalog = CatalogAdapters(teas=PgTeaRepository)
+    app.state.catalog = CatalogAdapters(
+        teas=PgTeaRepository,
+        image_embedder=_get_image_embedder,
+        similar_teas=PgSimilarTeaFinder,
+    )
     app.state.inventory = InventoryAdapters(
         lots=PgLotRepository,
         brews=PgBrewRepository,
