@@ -84,6 +84,15 @@ JWT の検証条件は次のとおりです。
 
 Supabase の JWKS は、非対称鍵で署名していないと鍵を1つも返しません。Supabase のプロジェクトを作ったら、ダッシュボードで JWT Signing Keys に移行してください。
 
+### `/me` の初回ユーザー作成（暫定）
+
+- `GET /v1/me` はJWT検証で得た `sub` をユーザーIDとして account のユースケースへ渡す
+- ユースケースはDBやSQLを直接扱わず、`UserRepository` の `get_or_create_user` を呼ぶ
+- 現在の `PostgresUserRepository` は `users.id` を `INSERT ... ON CONFLICT (id) DO NOTHING` で作成し、そのIDの行を読み返す。同じユーザーから繰り返し呼ばれても行は増えない
+- repository は `main.py` で `AccountAdapters(users=PostgresUserRepository)` として組み立てる。別のrepositoryへ切り替える場合は、同じ `get_or_create_user(UUID)` の契約を実装し、ここで渡すクラスを差し替える。ユースケースとHTTP入口は変更しない
+- SQLは `docs/er.md` の users テーブル定義に基づく暫定実装で、#10 のmigrationができたら列・制約と照合して統合テストする
+- 現在の `/me` 応答はユーザーIDだけ。ユーザー情報と好みを含む最終形は別途確定する（[API仕様](api.md)）
+
 ## メールアドレスの登録とログイン
 
 機種変更や再インストールのあとも同じ在庫を使えるように、メールアドレスと6桁の確認コードでログインできるようにします。登録は任意で、パスワードは使いません。

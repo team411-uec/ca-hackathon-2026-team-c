@@ -190,6 +190,22 @@ async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
   - 他のモジュールの `api.py` で書き込むときは、同じ接続を渡す
 - テストでは、`app.state.<モジュール名>` を偽物の一式に差し替える
 
+### account の users repository を差し替える
+
+`GET /me` のユースケースは `UserRepository` の `get_or_create_user(user_id)` だけを使います。今のPostgreSQL実装は `PostgresUserRepository` で、HTTP入口はリクエストの `Db` 接続から `adapters.users(connection)` を作ってユースケースへ渡します。
+
+repositoryを別実装に替えるときは、同じ `get_or_create_user(UUID) -> UserRecord` を実装し、`main.py` の組み立てを変更します。
+
+```python
+# 現在
+app.state.account = AccountAdapters(users=PostgresUserRepository)
+
+# 同じ Connection 契約を使う別実装に替える場合
+app.state.account = AccountAdapters(users=AlternativeUserRepository)
+```
+
+ユニットテストではDB接続の代わりに偽repositoryをユースケースへ渡せます。別のDB接続型へ変更する場合は、repositoryの差し替えだけでは足りません。`Db` の接続依存関数と `AccountAdapters.users` のfactory型も合わせて変更し、実DBの統合テストを追加します。現状のSQLはER図を前提にした暫定実装なので、#10のmigration後にテーブル定義と照合します。
+
 ユースケースに一式ではなく必要なポートだけを渡すのは、テストで用意する偽物を最小にし、関数の引数を見ればどの外部に触るかが分かるようにするためだ。DB のアダプタを接続ごとに作るのは、1つのリクエストの中の書き込みを、モジュールをまたいでも1つのトランザクションにまとめるためだ。
 
 ## 技術スタック
