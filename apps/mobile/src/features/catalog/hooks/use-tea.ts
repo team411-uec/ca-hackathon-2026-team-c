@@ -1,4 +1,5 @@
 import { $api } from '@/api/client';
+import { toApiErrorKind } from '@/api/errors';
 import { useLots } from '@/features/inventory';
 
 import { toTeaDetail } from '../logic/tea-detail';
@@ -11,7 +12,11 @@ export function useTea(teaId: string) {
     'get',
     '/v1/teas/{tea_id}',
     { params: { path: { tea_id: teaId } } },
-    { enabled: teaId !== '' },
+    {
+      enabled: teaId !== '',
+      // 404・422 はやり直しても変わらないので、すぐ「見つかりません」を出す。通信できないときだけ3回までやり直す
+      retry: (count, error) => toApiErrorKind(error) === 'network' && count < 3,
+    },
   );
   const lots = useLots();
 

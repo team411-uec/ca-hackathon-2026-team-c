@@ -1,9 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { fn } from 'storybook/test';
 
+import type { TeaDetail as TeaDetailData } from '../hooks/use-tea';
+import type { TeaStock } from '../logic/tea-detail';
 import { TeaDetail } from './tea-detail';
 
-const tea = {
+const leafStock: TeaStock = {
+  form: 'leaf',
+  remainingCount: 12,
+  remainingGrams: 36,
+  gramsPerCup: 3,
+  openedOn: '2026-12-01',
+  container: 'can',
+};
+
+// 型を付けて、詳細の型が変わったら例も直すよう型チェックで気づけるようにする
+const tea: TeaDetailData = {
   id: 'tea-1',
   name: 'アールグレイ',
   maker: 'トワイニング',
@@ -14,20 +26,8 @@ const tea = {
   astringency: 1,
   sweetness: 2,
   rating: 2,
-  stock: {
-    id: 'lot-1',
-    teaId: 'tea-1',
-    teaName: 'アールグレイ',
-    form: 'leaf',
-    remainingCount: 12,
-    remainingGrams: 36,
-    gramsPerCup: 3,
-    openedOn: '2026-12-01',
-    container: 'can',
-    isStale: false,
-    steepSeconds: 180,
-  },
-} as const;
+  stock: leafStock,
+};
 
 const meta = {
   component: TeaDetail,
@@ -47,7 +47,7 @@ export const Teabag: Story = {
       ...tea,
       name: 'アッサム',
       stock: {
-        ...tea.stock,
+        ...leafStock,
         form: 'teabag',
         remainingCount: 12,
         remainingGrams: null,
