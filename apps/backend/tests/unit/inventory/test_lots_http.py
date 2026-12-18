@@ -363,7 +363,11 @@ def test_add_leaf_lot_boundaries(
 
 
 # 境界値: ティーバッグの個数は 1 以上だけを受ける（0 個の在庫は追加しない）。
-@pytest.mark.parametrize(("count", "expected_status"), [(-1, 422), (0, 422), (1, 201)])
+# 個数の上限は DB の int 列に入る最大値（2**31 - 1）。超えたら 500 ではなく 422（#124）
+@pytest.mark.parametrize(
+    ("count", "expected_status"),
+    [(-1, 422), (0, 422), (1, 201), (2**31 - 1, 201), (2**31, 422)],
+)
 def test_add_teabag_lot_count_boundaries(api: LotsApi, count: int, expected_status: int) -> None:
     response = api.client.post("/v1/lots", json={**TEABAG_BODY, "count": count})
 
@@ -478,7 +482,10 @@ def test_patch_leaf_boundaries(
 
 
 # 境界値: ティーバッグの個数は 0 以上を受ける（使い切った状態を手で直せるように 0 は許す）。
-@pytest.mark.parametrize(("count", "expected_status"), [(-1, 422), (0, 200), (1, 200)])
+@pytest.mark.parametrize(
+    ("count", "expected_status"),
+    [(-1, 422), (0, 200), (1, 200), (2**31 - 1, 200), (2**31, 422)],
+)
 def test_patch_teabag_count_boundaries(api: LotsApi, count: int, expected_status: int) -> None:
     lot_id = UUID(int=16)
     api.repository.put_lot(USER_A, _teabag_lot(lot_id))

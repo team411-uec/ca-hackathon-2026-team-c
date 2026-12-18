@@ -8,6 +8,7 @@ JWT の検証そのものは auth のテストに任せる。
 
 import asyncio
 import dataclasses
+import json
 from collections.abc import AsyncIterator, Iterator
 from typing import Any, cast
 from uuid import UUID, uuid4
@@ -362,6 +363,10 @@ def test_create_accepts_each_flavor_type(teas_api: TeasApi, flavor_type: str) ->
 
 
 # 境界値：(項目, 受け付ける値, 拒否する値)。docs/er.md・マイグレーションの CHECK 制約に合わせる。
+# DB の int 列（PostgreSQL の integer）に入る最大値。
+# これを超える整数は、DB で 500 になる前に 422 にする（#124）
+INT_MAX = 2**31 - 1
+
 BOUNDARIES: list[tuple[str, list[object], list[object]]] = [
     # JAN コードは 8 桁か 13 桁の数字
     (
@@ -372,9 +377,9 @@ BOUNDARIES: list[tuple[str, list[object], list[object]]] = [
     # 内容量は 0 より大きい
     ("net_weight_g", [0.1, 1, 100], [0, -0.1, -1]),
     # 入数は 1 以上
-    ("pieces_per_package", [1, 2], [0, -1]),
+    ("pieces_per_package", [1, 2, INT_MAX], [0, -1, INT_MAX + 1]),
     # 標高は 0 以上
-    ("elevation_m", [0, 1], [-1]),
+    ("elevation_m", [0, 1, INT_MAX], [-1, INT_MAX + 1]),
     # レア度は 1〜3
     ("rarity", [1, 2, 3], [0, 4]),
     # カフェイン量は 0 以上
@@ -382,7 +387,7 @@ BOUNDARIES: list[tuple[str, list[object], list[object]]] = [
     # 湯温は 0〜100 ℃
     ("brew_temp_c", [0, 1, 99, 100], [-1, 101]),
     # 蒸らし時間は 1 秒以上
-    ("brew_time_sec", [1, 2], [0, -1]),
+    ("brew_time_sec", [1, 2, INT_MAX], [0, -1, INT_MAX + 1]),
     # 1杯分の量は 0 より大きい
     ("leaf_g_per_cup", [0.1, 2.5], [0, -0.1]),
 ]
@@ -478,3 +483,47 @@ def test_detail_with_malformed_id_is_422(teas_api: TeasApi) -> None:
     response = teas_api.client.get("/v1/teas/not-a-uuid")
 
     assert response.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# 入力の検査（#124）：DB で 500 になる値を 422 にする
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("field", ["net_weight_g", "caffeine_mg", "leaf_g_per_cup"])
+@pytest.mark.parametrize("value", ["Infinity", "-Infinity", "NaN"])
+def test_create_rejects_non_finite_numbers(teas_api: TeasApi, field: str, value: str) -> None:
+    # 小数の項目に Infinity・-Infinity・NaN を送ったら 422 にして、茶葉を作らない。
+    # httpx の json= は NaN を送れないので、本文を手で組み立てる。
+    body = json.dumps({"name": "x", "form": "leaf", field: 1.0}).replace("1.0", value)
+
+    response = teas_api.client.post(
+        "/v1/teas", content=body, headers={"Content-Type": "application/json"}
+    )
+
+    assert response.status_code == 422
+    assert teas_api.repository.created == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param({"name": "a\u0000b", "form": "leaf"}, id="名前"),
+        pytest.param({"name": "x", "form": "leaf", "maker": "a\u0000"}, id="メーカー"),
+        pytest.param({"name": "x", "form": "leaf", "tags": ["ok", "a\u0000"]}, id="タグの要素"),
+    ],
+)
+def test_create_rejects_nul_character(teas_api: TeasApi, body: dict[str, object]) -> None:
+    # 文字列に NUL（\u0000）が入っていたら、PostgreSQL の text に保存できないので 422 にする。
+    response = _create(teas_api, body)
+
+    assert response.status_code == 422
+    assert teas_api.repository.created == []
+
+
+def test_search_rejects_nul_character_in_query(teas_api: TeasApi) -> None:
+    # 検索語に NUL が入っていたら 422 にして、repository を呼ばない。
+    response = teas_api.client.get("/v1/teas", params={"q": "a\u0000b"})
+
+    assert response.status_code == 422
+    assert teas_api.repository.search_calls == []
