@@ -3,7 +3,23 @@
 ポートは typing.Protocol で書く。外部サービスの名前ではなく、「何をしてほしいか」で名前を付ける。
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
+
+from server.modules.inventory.domain.registration_analysis import SimilarTeaCandidate
+
+
+class SavePhoto(Protocol):
+    """写真を保存し、署名付き URL を返す。"""
+
+    async def __call__(self, photo: bytes, *, user_id: str) -> str: ...
+
+
+class FindSimilarTeas(Protocol):
+    """写真に似た茶葉を指定件数まで返す。"""
+
+    async def __call__(self, photo: bytes, *, limit: int) -> Sequence[SimilarTeaCandidate]: ...
 
 
 @dataclass(frozen=True)

@@ -1,34 +1,12 @@
 """写真と任意の JAN コードから登録候補を調べる。"""
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass
-from typing import Protocol
 
-
-class SimilarTeaCandidate(Protocol):
-    @property
-    def tea_id(self) -> str: ...
-
-    @property
-    def score(self) -> float: ...
-
-
-class SavePhoto(Protocol):
-    async def __call__(self, photo: bytes, *, user_id: str) -> str: ...
-
-
-class FindSimilarTeas(Protocol):
-    async def __call__(self, photo: bytes, *, limit: int) -> Sequence[SimilarTeaCandidate]: ...
-
-
-@dataclass(frozen=True)
-class RegistrationAnalysis:
-    """撮影画像の参照先と、茶葉の一致または新規登録の候補。"""
-
-    photo_url: str
-    matched_tea_id: str | None = None
-    similar_teas: Sequence[SimilarTeaCandidate] = ()
-    draft: Mapping[str, object] | None = None
+from server.modules.inventory.domain.registration_analysis import (
+    RegistrationAnalysis,
+    SimilarTeaCandidate,
+)
+from server.modules.inventory.ports import FindSimilarTeas, SavePhoto
 
 
 async def analyze_registration(
