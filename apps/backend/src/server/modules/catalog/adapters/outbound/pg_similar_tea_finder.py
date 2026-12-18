@@ -10,22 +10,25 @@ from server.modules.catalog.domain.similar_tea import SimilarTea
 from server.shared.db import Connection
 
 _QUERY = """
-    select tea_id, max(1 - (embedding <=> %(embedding)s)) as score
-    from tea_images
-    where embedding is not null
-    group by tea_id
-    order by score desc
+    select images.tea_id, max(1 - (images.embedding <=> %(embedding)s)) as score
+    from tea_images as images
+    join teas as tea on tea.id = images.tea_id
+    where images.embedding is not null
+      and (tea.owner_user_id is null or tea.owner_user_id = %(user_id)s)
+    group by images.tea_id
+    order by score desc, images.tea_id
     limit %(limit)s
 """
 
 
 class PgSimilarTeaFinder:
-    def __init__(self, connection: Connection) -> None:
+    def __init__(self, connection: Connection, *, user_id: str | None = None) -> None:
         self._connection = connection
+        self._user_id = user_id
 
     async def find_similar(self, embedding: list[float], *, limit: int) -> list[SimilarTea]:
         cursor = await self._connection.execute(
-            _QUERY, {"embedding": Vector(embedding), "limit": limit}
+            _QUERY, {"embedding": Vector(embedding), "limit": limit, "user_id": self._user_id}
         )
         rows = await cursor.fetchall()
         return [SimilarTea(tea_id=str(tea_id), score=float(score)) for tea_id, score in rows]

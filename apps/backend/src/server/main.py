@@ -5,20 +5,46 @@
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from functools import partial
 
 from fastapi import APIRouter, FastAPI
 
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
-from server.modules.catalog.ports import CatalogAdapters
+from server.modules.catalog.adapters.outbound.pg_similar_tea_finder import PgSimilarTeaFinder
+from server.modules.catalog.api import find_similar_teas_by_photo
+from server.modules.catalog.ports import CatalogAdapters, ImageEmbedder
 from server.modules.inventory.adapters.inbound import http as inventory_http
-from server.modules.inventory.ports import InventoryAdapters
+from server.modules.inventory.ports import FindSimilarTeas, InventoryAdapters
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
-from server.shared.db import Db, close_pool
+from server.shared.db import Connection, Db, close_pool
 
 health = APIRouter(tags=["health"])
+
+
+def build_registration_photo_search(
+    db: Connection, *, user_id: str, embedder: ImageEmbedder
+) -> FindSimilarTeas:
+    """写真登録に渡す、利用者が閲覧できる茶葉の画像検索を組み立てる。
+
+    Parameters
+    ----------
+    db : Connection
+        登録リクエストに割り当てた DB 接続。
+    user_id : str
+        認証済みの利用者 ID。
+    embedder : ImageEmbedder
+        写真から類似検索用のベクトルを作る処理。
+
+    Returns
+    -------
+    FindSimilarTeas
+        写真と取得件数を受け取る非同期の検索関数。
+    """
+    finder = PgSimilarTeaFinder(db, user_id=user_id)
+    return partial(find_similar_teas_by_photo, embedder=embedder, finder=finder)
 
 
 @health.get("/health")
