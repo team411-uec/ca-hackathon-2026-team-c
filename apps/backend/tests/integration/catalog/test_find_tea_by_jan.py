@@ -66,3 +66,26 @@ async def test_returns_none_for_a_prefix_of_a_registered_jan(connection: Connect
     result = await lookup_by_jan(connection, jan_code=jan_code[:8], user_id=str(uuid4()))
 
     assert result is None
+
+
+async def test_registration_jan_search_uses_the_request_user(connection: Connection):
+    # 登録用の検索関数は、同じ JAN でも利用者によって非公開の茶葉を出し分ける。
+    from server.main import build_registration_jan_search
+
+    owner_id, other_user_id, tea_id = uuid4(), uuid4(), uuid4()
+    jan_code = str(tea_id.int % 10**13).zfill(13)
+    await connection.execute(
+        "insert into auth.users (id) values (%s), (%s)", (owner_id, other_user_id)
+    )
+    await connection.execute("insert into users (id) values (%s), (%s)", (owner_id, other_user_id))
+    await connection.execute(
+        "insert into teas (id, name, form, jan_code, owner_user_id)"
+        " values (%s, '茶葉', 'leaf', %s, %s)",
+        (tea_id, jan_code, owner_id),
+    )
+
+    owner_search = build_registration_jan_search(connection, user_id=str(owner_id))
+    other_search = build_registration_jan_search(connection, user_id=str(other_user_id))
+
+    assert await owner_search(jan_code) == str(tea_id)
+    assert await other_search(jan_code) is None
