@@ -1,8 +1,9 @@
 """写真登録の解析で、既存の茶葉と新規登録の下書きを返す条件を確認する。"""
 
+from functools import partial
 from importlib import import_module
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -77,3 +78,34 @@ async def test_returns_new_draft_when_no_similar_tea_is_found(analyze_registrati
     assert result.photo_url == PHOTO_URL
     dependencies["allow_photo_read"].assert_awaited_once_with(USER_ID)
     dependencies["read_photo"].assert_awaited_once_with(PHOTO)
+
+
+async def test_returns_catalog_photo_search_results_with_draft(analyze_registration, dependencies):
+    # catalog の公開窓口を通じて画像を検索し、上位5件と下書きを返す。
+    from server.modules.catalog.api import find_similar_teas_by_photo
+
+    embedding = [0.1, 0.2]
+    embedder = Mock(embed=AsyncMock(return_value=embedding))
+    finder = Mock(
+        find_similar=AsyncMock(
+            return_value=[
+                SimpleNamespace(tea_id=f"tea-{rank}", score=rank / 10) for rank in range(1, 7)
+            ]
+        )
+    )
+    dependencies["find_similar_teas"] = partial(
+        find_similar_teas_by_photo, embedder=embedder, finder=finder
+    )
+
+    result = await analyze_registration(user_id=USER_ID, photo=PHOTO, **dependencies)
+
+    assert [tea.tea_id for tea in result.similar_teas] == [
+        "tea-6",
+        "tea-5",
+        "tea-4",
+        "tea-3",
+        "tea-2",
+    ]
+    assert result.draft["name"] == "アールグレイ"
+    embedder.embed.assert_awaited_once_with(PHOTO)
+    finder.find_similar.assert_awaited_once_with(embedding, limit=5)
