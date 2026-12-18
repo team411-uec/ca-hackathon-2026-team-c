@@ -3,10 +3,14 @@
 ポートは typing.Protocol で書く。外部サービスの名前ではなく、「何をしてほしいか」で名前を付ける。
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
+from uuid import UUID
 
 from server.modules.catalog.domain.similar_tea import SimilarTea
+from server.modules.catalog.domain.tea import NewTea, Tea
+from server.shared.db import Connection
 
 
 class ImageEmbeddingError(Exception):
@@ -37,6 +41,25 @@ class TeaInfoCompleter(Protocol):
         ...
 
 
+class TeaRepository(Protocol):
+    """茶葉（teas）を探す・読む・手入力で作ってほしい。"""
+
+    async def search_visible(self, viewer_id: UUID, query: str | None) -> list[Tea]:
+        """閲覧者に見える茶葉のうち、名前・メーカー・タグに query が部分一致するものを名前順で返す。
+
+        query が None なら絞り込まない。
+        """
+        ...
+
+    async def get(self, tea_id: UUID) -> Tea | None:
+        """ID で茶葉を返す。なければ None。見える範囲は判定しない。"""
+        ...
+
+    async def create_private(self, owner_user_id: UUID, draft: NewTea) -> Tea:
+        """owner_user_id 専用の茶葉を作って返す。"""
+        ...
+
+
 @dataclass(frozen=True)
 class CatalogAdapters:
     """出口のアダプタの一式。ポートを足したら、ここにフィールドを足して main.py で組み立てる。
@@ -45,3 +68,5 @@ class CatalogAdapters:
     「接続を受け取ってアダプタを返す関数」を持たせる。
     例: ``teas: Callable[[Connection], TeaRepository]``
     """
+
+    teas: Callable[[Connection], TeaRepository]

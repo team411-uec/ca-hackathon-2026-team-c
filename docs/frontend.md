@@ -191,7 +191,7 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
 ### 型の作り方
 
 - バックエンドの OpenAPI を `apps/mobile/src/api/openapi.json` に書き出してコミットする
-  - 書き出すコマンドはバックエンドに足す（未作成）
+  - `apps/backend` で `uv run python scripts/export_openapi.py` を実行する（DB には接続しない）
   - API を変えた人が、同じ PR で書き出し直す
 - `apps/mobile` で `pnpm gen:api` を実行し、openapi-typescript で `schema.gen.ts` を作る
 - 型が合わなくなったら、`pnpm exec tsc --noEmit` のエラーで見つける
