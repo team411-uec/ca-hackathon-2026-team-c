@@ -17,6 +17,7 @@ from server.modules.catalog.ports import CatalogAdapters
 from server.modules.inventory.adapters.inbound import brew_http as inventory_brew_http
 from server.modules.inventory.adapters.inbound import http as inventory_http
 from server.modules.inventory.adapters.outbound.pg_brew_repository import PgBrewRepository
+from server.modules.inventory.adapters.outbound.pg_lot_repository import PgLotRepository
 from server.modules.inventory.adapters.outbound.pg_tip_repository import PgTipRepository
 from server.modules.inventory.adapters.outbound.system_clock import SystemClock
 from server.modules.inventory.ports import InventoryAdapters
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     # 出口のアダプタを組み立てて、モジュールごとに渡す
     app.state.catalog = CatalogAdapters(teas=PgTeaRepository)
     app.state.inventory = InventoryAdapters(
+        lots=PgLotRepository,
         brews=PgBrewRepository,
         tips=PgTipRepository,
         clock=SystemClock(),
