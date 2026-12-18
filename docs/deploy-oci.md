@@ -36,13 +36,17 @@
   - 無料の VM はホームリージョンにしか作れず、ホームリージョンは後から変えられない
   - 本人確認のためにクレジットカードが要る
 - VM（Compute → Instances → Create instance）は次の設定で作る
-  - Image：Canonical Ubuntu 24.04（aarch64）
+  - Image：Canonical Ubuntu 24.04（Minimal でないもの）。Shape に A1.Flex を選ぶと aarch64 の版になる
   - Shape：Ampere の `VM.Standard.A1.Flex`、1 OCPU・メモリ 4 GB
+  - Security：Shielded instance は有効にしない。有効にすると、起動後は名前しか変えられず、メモリを減らせなくなる
   - Networking：新しい VCN とパブリックサブネットを作り、パブリック IPv4 を割り当てる
-  - SSH キー：自分の公開鍵を登録する
+    - 新しい VCN を作る画面ではパブリック IPv4 を選べないことがある。そのときは作成後に、Primary VNIC → IP administration → Edit で Ephemeral public IP を付ける
+  - SSH キー：自分の公開鍵を登録する。ログインするユーザーは `ubuntu`
   - Boot volume：初期値（50 GB）のまま
 - 「Out of host capacity」で作れないときは、時間を置いてやり直す
   - それでも作れないときは、アカウントを Pay As You Go（PAYG）にアップグレードする。無料枠の中なら料金はかからない
+    - 2026年12月に作ったときは、無料のアカウントでは在庫切れで作れず、PAYG にしたら作れた
+    - 作成に失敗しても VCN だけ先にできていることがある。やり直すときは、その VCN とサブネットを選ぶ
   - PAYG にするときは、Budgets で予算のアラートを0円より少し上に設定し、無料枠を超えたらすぐ気づけるようにする
   - PAYG にしても作れないときは、チームで相談して Cloudflare Containers などのコンテナの実行環境に移す。Dockerfile はそのまま使える
 - パブリック IP は VM を止めても変わらないが、作り直すと変わる。そのときは DNS の A レコードを向け直す
@@ -56,7 +60,7 @@ A1 の無料枠は、アカウントの種類によらず月 1,500 OCPU時間・
   - 20%未満が続くときは、Edit → Shape でメモリを減らす（たとえば 4 GB → 2 GB。再起動が要る）か、PAYG にする
 - CPU とネットワークは、デモの日以外は20%に届かない前提で考える
 
-OCI は、7日間で CPU（95パーセンタイル）・ネットワーク・メモリの使用率がすべて20%未満の Always Free の VM を、アイドルとみなして回収することがある。どれか1つが20%以上なら回収されない。この API は普段ほとんどリクエストを受けないので、CPU とネットワークは基準を超えない。頼れるのはメモリだけだ。手元で確かめたところ、SigLIP 2 のモデルを読み込んでも、Python のプロセスは約 270 MB しか使わなかった。なので、メモリを大きく割り当てるほど使用率が下がって、回収されやすくなる。公式の説明は回収の対象を「Always Free の VM」としていて、PAYG にした後も当てはまるかは書かれていない。
+OCI は、7日間で CPU（95パーセンタイル）・ネットワーク・メモリの使用率がすべて20%未満の Always Free の VM を、アイドルとみなして回収することがある。どれか1つが20%以上なら回収されない。この API は普段ほとんどリクエストを受けないので、CPU とネットワークは基準を超えない。頼れるのはメモリだけだ。手元で確かめたところ、SigLIP 2 のモデルを読み込んでも、Python のプロセスは約 270 MB しか使わなかった。1 OCPU・4 GB の VM で api を起動したときは、VM 全体で約 690 MB（約18%）だった。なので、メモリを大きく割り当てるほど使用率が下がって、回収されやすくなる。公式の説明は回収の対象を「Always Free の VM」としていて、PAYG にした後も当てはまるかは書かれていない。
 
 ## ポートを開けるとき
 
@@ -98,7 +102,7 @@ sudo usermod -aG docker ubuntu   # 入り直すと sudo なしで docker を使�
 
 ## 初めて起動するとき
 
-1. Cloudflare DNS で、API のサブドメイン（例：`tea-api.hirasaka46.cc`）の A レコードを VM のパブリック IP に向ける
+1. Cloudflare DNS で、API のサブドメイン（本番は `co-chaba-api.hirasaka46.cc`）の A レコードを VM のパブリック IP に向ける
    - Proxy status は **DNS only**（灰色の雲）にする。Caddy が Let's Encrypt から直接証明書を取るため
 2. リポジトリを `/opt/team-c` に置く。systemd の設定がこの場所を前提にしている
 
@@ -130,8 +134,8 @@ sudo usermod -aG docker ubuntu   # 入り直すと sudo なしで docker を使�
 5. 外から確かめる
 
    ```sh
-   curl https://tea-api.hirasaka46.cc/health      # {"status":"ok"}
-   curl https://tea-api.hirasaka46.cc/health/db   # {"database":"ok"}
+   curl https://co-chaba-api.hirasaka46.cc/health      # {"status":"ok"}
+   curl https://co-chaba-api.hirasaka46.cc/health/db   # {"database":"ok"}
    ```
 
 - `/health/db` が 503 のとき：`DATABASE_URL` を見直す
