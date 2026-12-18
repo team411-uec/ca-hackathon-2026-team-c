@@ -20,8 +20,9 @@ type TimerCardProps = {
   status: string;
   /** 一時停止のボタンの文字。止めているときは「再開」にする */
   pauseLabel?: string;
-  onPause: () => void;
-  onCancel: () => void;
+  /** 一時停止・取り消しは、両方渡したときだけ出す（蒸らし完了では出さない） */
+  onPause?: () => void;
+  onCancel?: () => void;
 };
 
 /** 円の進捗と残り時間、一時停止・取り消し（Figma の蒸らしタイマー画面） */
@@ -36,7 +37,8 @@ export function TimerCard({
 }: TimerCardProps) {
   const radius = (SIZE - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
-  const ratio = remainingRatio(remaining, total);
+  // 終わったら円を全部塗る（Figma の蒸らし完了画面）
+  const ratio = remaining <= 0 ? 1 : remainingRatio(remaining, total);
 
   return (
     <View className="items-center gap-6">
@@ -77,11 +79,13 @@ export function TimerCard({
         <Text className="font-mincho text-caption tracking-[3px] text-ink">{status}</Text>
       </View>
 
-      <View className="flex-row items-center gap-8">
-        <UnderlineButton title={pauseLabel} onPress={onPause} />
-        <View className="h-9 w-px bg-line" />
-        <UnderlineButton title="取り消し" onPress={onCancel} />
-      </View>
+      {onPause && onCancel && (
+        <View className="flex-row items-center gap-8">
+          <UnderlineButton title={pauseLabel} onPress={onPause} />
+          <View className="h-9 w-px bg-line" />
+          <UnderlineButton title="取り消し" onPress={onCancel} />
+        </View>
+      )}
     </View>
   );
 }
