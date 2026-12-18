@@ -500,5 +500,54 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // 本番のプロジェクト（co-chaba、東京）だけに当てる値。ここにない値は上の設定をそのまま使う
+  // 反映は packages/supabase/README.md の手順で config push する
+  "remotes": {
+    "production": {
+      "project_id": "dwqdgpmrrwflvzzdebzb",
+      // アプリが Supabase を直接使うのはログイン（Auth）だけなので、Data API（PostgREST）は閉じる
+      "api": {
+        "enabled": false
+      },
+      "auth": {
+        // 確認コードだけを使い、リンクでのリダイレクトはしないので、本番の初期値（localhost:3000）のまま残し、ローカル用の 127.0.0.1 を送らない
+        "site_url": "http://localhost:3000",
+        "additional_redirect_urls": [],
+        // 確認コードのメールは Resend の SMTP で送る（docs/architecture.md）
+        // API キーは packages/supabase/.env の RESEND_API_KEY に置き、コミットしない
+        "email": {
+          "smtp": {
+            "enabled": true,
+            "host": "smtp.resend.com",
+            "port": 465,
+            "user": "resend",
+            "pass": "env(RESEND_API_KEY)",
+            "admin_email": "no-reply@mail.hirasaka46.cc",
+            "sender_name": "co-chaba"
+          }
+        },
+        // ダッシュボードから SMTP をつないだときの初期値（1時間に30通）にする。上のローカル用の 2 を本番に送らない
+        // CLI（Management API）で SMTP をつなぐと、この値を送らない限り1時間に2通のままなので、消さない
+        // 1日の上限は Resend の無料プランの100通が別にかかる
+        "rate_limit": {
+          "email_sent": 30
+        }
+      },
+      // 接続プーラーの上限は、本番のプランの値のままにする
+      "db": {
+        "pooler": {
+          "default_pool_size": 15,
+          "max_client_conn": 200
+        }
+      },
+      // ベクトルを入れる Storage のバケットは使わない
+      "storage": {
+        "vector": {
+          "enabled": false
+        }
+      }
+    }
   }
 }

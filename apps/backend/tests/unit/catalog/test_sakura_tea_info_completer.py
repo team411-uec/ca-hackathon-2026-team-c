@@ -6,7 +6,6 @@
 from server.modules.catalog.adapters.outbound.sakura_tea_info_completer import (
     SakuraTeaInfoCompleter,
 )
-
 from tests.fakes.sakura_ai import FakeSakuraAIClient
 
 

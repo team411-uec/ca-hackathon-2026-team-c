@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 from psycopg import AsyncConnection
+
 from server.modules.catalog.application.complete_new_tea_fields import (
     complete_new_tea_fields,
 )

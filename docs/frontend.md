@@ -74,7 +74,7 @@ apps/mobile/
 | --- | --- | --- | --- |
 | account | 好みの登録、設定、メールアドレスの登録、メールアドレスでログイン | `/me`、`/me/preferences`、`/me/push-token` | account |
 | registration | 新規追加、候補の選択、下書きの確認・修正、個数・残りの割合の入力、茶葉を探す、手入力で新しい茶葉 | `/registrations/*`、`GET /teas?q=`、`POST /teas`、`POST /teas/search-by-image`、`POST /lots` | inventory・catalog |
-| catalog | 茶葉の詳細、茶葉情報の編集、編集履歴、星評価 | `/teas/{tea_id}/*`（`brews` を除く） | catalog |
+| catalog | 茶葉の詳細、茶葉情報の編集、星評価（編集履歴は MVP 外） | `/teas/{tea_id}/*`（`brews` を除く） | catalog |
 | inventory | ストック、在庫の編集、抽出タイマー | `/lots/*`、`/teas/{tea_id}/brews`、`/brews/*`、`/tips/random` | inventory |
 | recommendation | ホーム、気分を選ぶ | `/recommendations` | recommendation |
 
@@ -114,11 +114,11 @@ src/app/
                  amount.tsx, search.tsx, manual.tsx
     settings/    _layout.tsx, index.tsx, preferences.tsx, email.tsx
   teas/[teaId]/
-    index.tsx, edit.tsx, history.tsx, rate.tsx
+    index.tsx, edit.tsx, rate.tsx   # history.tsx は MVP 外
 ```
 
 - タブごとに Stack を持ち、タブの中の画面遷移はその Stack で行う
-  - 抽出タイマーと新規追加は、Figma でストックのタブを出したままなので、ストックの Stack に置く
+  - 抽出タイマー・新規追加・茶葉を探すは、ストックの Stack に置く（ストック上部の検索ボタンからも `stock/add/search` へ移る）
 - 茶葉の詳細（`teas/[teaId]/`）は、タブの外のルートの Stack に置く
   - ホーム・ストック・茶葉を探すのどこからでも開くため
 - 気分を選ぶ3ステップは1つのルート（`home/mood.tsx`）にし、ステップは画面の state で持つ
