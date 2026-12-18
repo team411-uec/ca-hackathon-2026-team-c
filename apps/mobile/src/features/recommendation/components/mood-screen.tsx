@@ -1,6 +1,27 @@
-import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { MoodForm, type Conditions } from './mood-form';
+import { updatePreview, useToday } from '../preview';
 
+function back() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/home');
+}
 export function MoodScreen() {
-  // 気分 → ホット/アイス → ミルクの3ステップは、この画面の state で持つ
-  return <PlaceholderScreen title="気分を選ぶ" />;
+  const { limited, unavailable } = useToday();
+  const [pending, setPending] = useState<Conditions>();
+  useEffect(() => {
+    if (limited || unavailable) {
+      back();
+      return;
+    }
+    if (!pending) return;
+    // モックでも再編中の表示を確認できるようにする。
+    const timer = setTimeout(() => {
+      updatePreview(pending);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [pending, limited, unavailable]);
+  if (limited || unavailable) return null;
+  return <MoodForm busy={!!pending} onSubmit={setPending} onBack={back} />;
 }
