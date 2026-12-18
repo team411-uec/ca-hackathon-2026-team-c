@@ -1,10 +1,80 @@
-import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Alert, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SectionHeading } from '@/components/ui/section-heading';
+import { TextCard } from '@/components/ui/text-card';
+
+import { useCountdown } from '../hooks/use-countdown';
+import { useCancelBrew } from '../hooks/use-stock';
+import { SteepComplete } from './steep-complete';
+import { TimerCard } from './timer-card';
+
+type TimerParams = {
+  brewId: string;
+  teaName: string;
+  steepSeconds: string;
+  teaSummary: string;
+  tip: string;
+};
+
+/** 抽出タイマーと蒸らし完了（Figma の蒸らしタイマー画面・蒸らし完了画面） */
 export function TimerScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<TimerParams>();
+  const total = Number(params.steepSeconds) || 0;
+  const { remaining, paused, done, togglePause } = useCountdown(total);
+  const cancelBrew = useCancelBrew();
+
+  // 全画面を閉じて、開いたときのストックに戻る
+  const backToStock = () => router.dismissTo('/stock');
+
+  const confirmCancel = () => {
+    Alert.alert('取り消しますか？', '淹れた記録を消して、減らした残りを元に戻します', [
+      { text: 'やめる', style: 'cancel' },
+      {
+        text: '取り消す',
+        style: 'destructive',
+        onPress: () =>
+          cancelBrew.mutate(params.brewId, {
+            onSuccess: backToStock,
+            onError: () =>
+              Alert.alert('取り消せませんでした', '通信できるところで、もう一度試してください'),
+          }),
+      },
+    ]);
+  };
+
   return (
-    <PlaceholderScreen
-      title="抽出タイマー"
-      links={[{ label: '終わり（星評価へ）', href: '/teas/sample/rate' }]}
-    />
+    <ScrollView
+      className="flex-1 bg-cream"
+      contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: 48 }}
+    >
+      <SectionHeading title={done ? '蒸らし完了' : '蒸らし中'} size="medium" />
+
+      <View className="mt-5 px-6">
+        {done ? (
+          <SteepComplete teaName={params.teaName} total={total} onBackToStock={backToStock} />
+        ) : (
+          <TimerCard
+            teaName={params.teaName}
+            remaining={remaining}
+            total={total}
+            status={paused ? 'PAUSED' : 'STEEPING'}
+            pauseLabel={paused ? '再開' : '一時停止'}
+            onPause={togglePause}
+            onCancel={confirmCancel}
+          />
+        )}
+      </View>
+
+      <TextCard className="mt-10" title="Tips">
+        <Text className="font-mincho text-body text-ink">{params.tip}</Text>
+      </TextCard>
+      <TextCard className="mt-6" title="お茶の情報一覧" headingSize="medium">
+        <Text className="font-mincho text-body text-ink">{params.teaSummary}</Text>
+      </TextCard>
+    </ScrollView>
   );
 }

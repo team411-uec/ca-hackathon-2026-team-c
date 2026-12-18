@@ -51,10 +51,23 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="teas/[teaId]/index" options={{ title: '茶葉の詳細' }} />
+        <Stack.Screen
+          name="teas/[teaId]/index"
+          options={{ title: '茶葉の詳細', headerShown: false }}
+        />
         <Stack.Screen name="teas/[teaId]/edit" options={{ title: '茶葉情報の編集' }} />
         <Stack.Screen name="teas/[teaId]/history" options={{ title: '編集履歴' }} />
         <Stack.Screen name="teas/[teaId]/rate" options={{ title: '星評価' }} />
+        {/* 蒸らし中にタブで閉じないよう、タブの外に全画面で出す（docs/frontend.md） */}
+        <Stack.Screen
+          name="timer"
+          options={{
+            title: '抽出タイマー',
+            headerShown: false,
+            presentation: 'fullScreenModal',
+            gestureEnabled: false,
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={status === 'needsPreferences'}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />

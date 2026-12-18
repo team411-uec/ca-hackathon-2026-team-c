@@ -106,10 +106,11 @@ src/app/
   index.tsx                      # 「/」で開いたときにホームのタブへ送る
   onboarding.tsx                 # 好みが未登録
   login.tsx                      # メールアドレスでログイン
+  timer.tsx                      # 抽出タイマー（全画面）
   (tabs)/
     _layout.tsx                  # NativeTabs（ホーム・ストック・設定）
     home/        _layout.tsx（Stack）, index.tsx, mood.tsx
-    stock/       _layout.tsx, index.tsx, [lotId].tsx, timer.tsx
+    stock/       _layout.tsx, index.tsx, [lotId].tsx
       add/       _layout.tsx（登録の流れの状態を持つ）, index.tsx, candidates.tsx, draft.tsx,
                  amount.tsx, search.tsx, manual.tsx
     settings/    _layout.tsx, index.tsx, preferences.tsx, email.tsx
@@ -118,7 +119,9 @@ src/app/
 ```
 
 - タブごとに Stack を持ち、タブの中の画面遷移はその Stack で行う
-  - 抽出タイマー・新規追加・茶葉を探すは、ストックの Stack に置く（ストック上部の検索ボタンからも `stock/add/search` へ移る）
+  - 新規追加・茶葉を探すは、ストックの Stack に置く（ストック上部の検索ボタンからも `stock/add/search` へ移る）
+- 抽出タイマー（`timer.tsx`）は、タブの外のルートの Stack に全画面（`fullScreenModal`）で置く
+  - 蒸らし中にタブを押して画面が閉じないように、タブバーを出さない。閉じるのは「取り消し」と、蒸らし完了の「ストックへ戻る」だけにする
 - 茶葉の詳細（`teas/[teaId]/`）は、タブの外のルートの Stack に置く
   - ホーム・ストック・茶葉を探すのどこからでも開くため
 - 気分を選ぶ3ステップは1つのルート（`home/mood.tsx`）にし、ステップは画面の state で持つ

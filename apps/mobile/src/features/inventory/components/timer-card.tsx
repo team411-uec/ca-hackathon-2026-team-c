@@ -9,6 +9,12 @@ import { formatTimer, remainingRatio } from '../logic/timer';
 /** 円の直径と線の太さ（Figma の 時間・全周） */
 const SIZE = 284;
 const STROKE = 2;
+/**
+ * 残り時間の1文字ずつの枠の幅。明朝体の数字は文字ごとに幅が違い、
+ * そのまま並べると1秒ごとにぐらつくので、数字とコロンを同じ幅の枠に入れて並べる
+ */
+const DIGIT_WIDTH = 50;
+const COLON_WIDTH = 26;
 
 type TimerCardProps = {
   teaName: string;
@@ -73,15 +79,34 @@ export function TimerCard({
         <Text className="font-mincho text-overlay text-ink" numberOfLines={1}>
           {teaName}
         </Text>
-        <Text className="font-mincho-bold text-countdown text-ink">{formatTimer(remaining)}</Text>
+        <View className="flex-row">
+          {[...formatTimer(remaining)].map((char, i) => (
+            <Text
+              key={i}
+              className="text-center font-mincho-bold text-countdown text-ink"
+              style={{ width: char === ':' ? COLON_WIDTH : DIGIT_WIDTH }}
+            >
+              {char}
+            </Text>
+          ))}
+        </View>
         <Text className="font-mincho text-caption tracking-[3px] text-ink">{status}</Text>
       </View>
 
       {(onPause || onCancel) && (
-        <View className="flex-row items-center gap-8">
-          {onPause && <UnderlineButton title={pauseLabel} onPress={onPause} />}
+        // 2つのボタンを同じ幅の枠に入れ、「一時停止」が「再開」に変わっても位置がずれないようにする
+        <View className="w-full flex-row items-center">
+          {onPause && (
+            <View className="flex-1">
+              <UnderlineButton title={pauseLabel} onPress={onPause} className="self-center" />
+            </View>
+          )}
           {onPause && onCancel && <View className="h-9 w-px bg-line" />}
-          {onCancel && <UnderlineButton title="取り消し" onPress={onCancel} />}
+          {onCancel && (
+            <View className="flex-1">
+              <UnderlineButton title="取り消し" onPress={onCancel} className="self-center" />
+            </View>
+          )}
         </View>
       )}
     </View>
