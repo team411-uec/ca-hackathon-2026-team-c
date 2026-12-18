@@ -6,6 +6,8 @@ import httpx
 
 from server.modules.catalog.ports import ImageStorageError
 
+# 署名付きURLの有効期限。docs/ に定めが無いため、登録解析〜確認画面での
+# 利用（写真を撮ってから確定するまで）に十分な長さとして暫定的に決めた値（仮の値）
 SIGNED_URL_EXPIRES_IN_SECONDS = 3600
 
 

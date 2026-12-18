@@ -27,7 +27,15 @@ _image_storage: SupabaseImageStorage | None = None
 
 
 def _get_image_storage() -> SupabaseImageStorage:
-    """設定を読むのは最初に使うときにする（DB がなくても /health が動くのと同じ理由）。"""
+    """SupabaseImageStorage を遅延生成する。
+
+    create_app() で毎回 get_settings() を呼ぶと、SUPABASE_URL・
+    SUPABASE_SERVICE_ROLE_KEY が無い環境（.env を置かない CI など）で
+    Settings() の構築自体が失敗し、/health など他のエンドポイントの
+    テストまで巻き添えで壊れてしまう。shared/db.py の get_pool()（DB
+    を初めて使うときにプールを作る）と同じ考え方で、実際に Storage を
+    使うときまで設定の読み込みを遅らせる。
+    """
     global _image_storage
     if _image_storage is None:
         settings = get_settings()
