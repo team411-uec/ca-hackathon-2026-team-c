@@ -24,6 +24,7 @@
 - バックエンドはテストを先に書き、人がレビューしてから実装する。実装中にテストを書き換えて通さない。テストが間違っていると思ったら、編集せずに理由を報告する（詳しくは `docs/quality.md`）
 - `.claude/phase` が `implement` のときはテストと `docs/` を、`test` のときは `apps/backend/src/` を編集できない。`test` のときは、新しいテストが失敗する（Red）状態で作業を終える。`.claude/hooks/`・`.claude/settings.json`・`.claude/settings.local.json`・`.claude/phase`・`.codex/` と、ホームの Claude Code・Codex の設定はいつでも編集できない（Claude Code と Codex のフックで止める）
 - ドキュメントとコメントは日本語で書く
+- PR を出したら、`.claude/agents/pr-reviewer.md` の手順で検証し、結果を人に報告する。Claude Code ではサブエージェント `pr-reviewer` に PR 番号を渡して使う
 
 ## コマンド
 
@@ -70,6 +71,7 @@
 | Supabase のローカル設定 | `packages/supabase/config.jsonc` |
 | テストを書く、品質チェック（フック・CI・型・lint）の仕組みを知る | `docs/quality.md` → `apps/backend/tests/` |
 | 設計書を書く・直す | `.claude/skills/design-doc-writing/SKILL.md` |
+| PR を検証・評価する | `.claude/agents/pr-reviewer.md` |
 | 資料の一覧と、設計案で足したもの | `docs/README.md` |
 
 ## ディレクトリ
