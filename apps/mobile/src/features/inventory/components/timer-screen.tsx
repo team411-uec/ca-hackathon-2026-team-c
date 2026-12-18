@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { toApiErrorKind } from '@/api/errors';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TextCard } from '@/components/ui/text-card';
 
@@ -29,15 +30,24 @@ export function TimerScreen() {
       {
         text: '取り消す',
         style: 'destructive',
-        onPress: () =>
+        onPress: () => {
+          // 送っている間に、もう一度取り消さない
+          if (cancelBrew.isPending) return;
           cancelBrew.mutate(
             { params: { path: { brew_id: params.brewId } } },
             {
               onSuccess: backToStock,
-              onError: () =>
-                Alert.alert('取り消せませんでした', '通信できるところで、もう一度試してください'),
+              onError: (error) =>
+                // 409 は取り消し済みなので、取り消せたものとして戻る
+                toApiErrorKind(error) === 'conflict'
+                  ? backToStock()
+                  : Alert.alert(
+                      '取り消せませんでした',
+                      '通信できるところで、もう一度試してください',
+                    ),
             },
-          ),
+          );
+        },
       },
     ]);
   };

@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { InfoField } from '@/components/ui/info-field';
 import { StarRating } from '@/components/ui/star-rating';
 import { UnderlineButton } from '@/components/ui/underline-button';
-import { StockInfo } from '@/features/inventory';
+import { isContainer, StockInfo } from '@/features/inventory';
 
 import type { TeaDetail as Tea } from '../hooks/use-tea';
 import { TasteProfile } from './taste-profile';
@@ -45,7 +45,7 @@ export function TeaDetail({ tea, onPressEdit, onPressBack, onPressAddStock }: Te
           remainingGrams={stock.remainingGrams}
           gramsPerCup={stock.gramsPerCup}
           openedOn={stock.openedOn}
-          container={stock.container}
+          container={isContainer(stock.container) ? stock.container : null}
         />
       ) : (
         <View className="mt-2 gap-2">

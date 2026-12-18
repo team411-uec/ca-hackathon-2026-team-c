@@ -14,7 +14,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { UnderlineButton } from '@/components/ui/underline-button';
 import colors from '@/theme/colors';
 
-import { formatTimer, remainingRatio } from '../logic/timer';
+import { formatTimer, remainingRatio, spokenTimer } from '../logic/timer';
 
 /** 円の直径と線の太さ（Figma の 時間・全周） */
 const SIZE = 284;
@@ -111,8 +111,10 @@ export function TimerCard({
       <View
         style={{ width: SIZE, height: SIZE }}
         className="items-center justify-center"
+        // 数字を1文字ずつの Text に分けているので、まとめて1つの要素として読ませる
+        accessible
         accessibilityRole="timer"
-        accessibilityLabel={`${teaName} 残り${formatTimer(remaining)}`}
+        accessibilityLabel={`${teaName} 残り${spokenTimer(remaining)}`}
       >
         <Svg width={SIZE} height={SIZE} style={{ position: 'absolute' }}>
           <Circle
@@ -145,6 +147,8 @@ export function TimerCard({
               key={i}
               className="text-center font-mincho-bold text-countdown text-ink"
               style={{ width: char === ':' ? COLON_WIDTH : DIGIT_WIDTH }}
+              // 幅を決めた枠に入れているので、文字を大きくする設定で枠からはみ出さないようにする
+              maxFontSizeMultiplier={1}
             >
               {char}
             </Text>

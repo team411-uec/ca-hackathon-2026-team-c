@@ -1,5 +1,6 @@
 import { Alert, Pressable, Text } from 'react-native';
 
+import { toApiErrorKind } from '@/api/errors';
 import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
 
 import { useStartBrew } from '../hooks/use-stock';
@@ -23,8 +24,10 @@ export function StockScreen() {
         accessibilityRole="button"
         disabled={brew.isPending}
         onPress={() =>
-          brew.start({ teaId: 'tea-earl-grey', cups: 1 }, () =>
-            Alert.alert('淹れられませんでした', '通信できるところで、もう一度試してください'),
+          brew.start({ teaId: 'tea-earl-grey', cups: 1 }, (error) =>
+            toApiErrorKind(error) === 'conflict'
+              ? Alert.alert('在庫が足りません', '在庫を追加するか、杯数を減らしてください')
+              : Alert.alert('淹れられませんでした', '通信できるところで、もう一度試してください'),
           )
         }
       >
