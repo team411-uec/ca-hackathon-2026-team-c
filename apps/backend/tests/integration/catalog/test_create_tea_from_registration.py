@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 from psycopg import AsyncConnection
+
 from server.modules.catalog.application.create_tea_from_registration import (
     create_tea_from_registration,
 )
@@ -161,12 +162,11 @@ async def test_rolls_back_together_with_the_callers_transaction(
     )
     await connection.rollback()
 
-    async with await AsyncConnection.connect(connection.info.dsn) as other_connection:
-        tea_row = await (
-            await other_connection.execute("select id from teas where id = %s", (tea_id,))
-        ).fetchone()
-        edit_rows = await (
-            await other_connection.execute("select id from tea_edits where tea_id = %s", (tea_id,))
-        ).fetchall()
+    tea_row = await (
+        await connection.execute("select id from teas where id = %s", (tea_id,))
+    ).fetchone()
+    edit_rows = await (
+        await connection.execute("select id from tea_edits where tea_id = %s", (tea_id,))
+    ).fetchall()
     assert tea_row is None
     assert edit_rows == []
