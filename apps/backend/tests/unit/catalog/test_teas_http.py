@@ -47,7 +47,11 @@ def teas_api() -> Iterator[TeasApi]:
     repository = FakeTeaRepository()
     # CatalogAdapters に teas（接続を受け取って TeaRepository を返す関数）を足す予定。
     # 未実装のうちは型検査で落ちないよう、キーワード引数を辞書で渡す。
-    adapter_fields: dict[str, Any] = {"teas": lambda _connection: repository}
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: repository,
+        "image_embedder": lambda: None,
+        "similar_teas": lambda _connection: None,
+    }
     test_app.state.catalog = CatalogAdapters(**adapter_fields)
     current_user = {"id": ME}
 
@@ -69,7 +73,11 @@ def anonymous_client() -> Iterator[TestClient]:
     """認証を差し替えない（Authorization ヘッダーがなければ 401 になる）アプリ。"""
     test_app = create_app()
     repository = FakeTeaRepository()
-    adapter_fields: dict[str, Any] = {"teas": lambda _connection: repository}
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: repository,
+        "image_embedder": lambda: None,
+        "similar_teas": lambda _connection: None,
+    }
     test_app.state.catalog = CatalogAdapters(**adapter_fields)
 
     async def fake_get_db() -> AsyncIterator[Connection]:
@@ -306,7 +314,11 @@ def test_create_before_me_creates_users_row_is_401(teas_api: TeasApi) -> None:
     # 外部キー違反の 500 ではなく、GET /v1/me と同じ 401（Bearer）を返し、茶葉は残らない。
     repository = OwnerMissingTeaRepository()
     app = cast(FastAPI, teas_api.client.app)
-    adapter_fields: dict[str, Any] = {"teas": lambda _connection: repository}
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: repository,
+        "image_embedder": lambda: None,
+        "similar_teas": lambda _connection: None,
+    }
     app.state.catalog = CatalogAdapters(**adapter_fields)
 
     response = _create(teas_api, {"name": "祖母のブレンド", "form": "leaf"})

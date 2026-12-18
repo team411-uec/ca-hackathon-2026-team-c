@@ -4,14 +4,23 @@ import dataclasses
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from server.modules.catalog.application.create_private_tea import create_private_tea
+from server.modules.catalog.application.find_similar_teas_by_photo import (
+    find_similar_teas_by_photo,
+)
 from server.modules.catalog.application.search_teas import search_teas
 from server.modules.catalog.application.show_tea import show_tea
-from server.modules.catalog.domain.tea import NewTea, Tea, TeaNotFound, TeaOwnerNotFound
-from server.modules.catalog.ports import CatalogAdapters
+from server.modules.catalog.domain.tea import (
+    NewTea,
+    Tea,
+    TeaNotFound,
+    TeaOwnerNotFound,
+    is_visible_to,
+)
+from server.modules.catalog.ports import CatalogAdapters, ImageEmbeddingError
 from server.shared.auth import get_current_user_id
 from server.shared.db import Db
 from server.shared.limits import PG_INT_MAX
@@ -158,6 +167,39 @@ async def create_tea_endpoint(
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
     return TeaResponse.of(tea)
+
+
+@router.post("/teas/search-by-image", response_model=list[TeaResponse])
+async def search_teas_by_image_endpoint(
+    user_id: CurrentUserId,
+    connection: Db,
+    adapters: Adapters,
+    photo: Annotated[UploadFile, File()],
+) -> list[TeaResponse]:
+    """個包装の写真から似た茶葉を上位数件返す。
+
+    検索用ベクトルは全ユーザーで共有するが、見えない茶葉（他人の専用茶葉・消えた茶葉）は除く。
+    返すのは茶葉の情報だけで、画像のURLや保存先は含まない。
+    """
+    content = await photo.read()
+    try:
+        similar = await find_similar_teas_by_photo(
+            content,
+            embedder=adapters.image_embedder(),
+            finder=adapters.similar_teas(connection),
+        )
+    except ImageEmbeddingError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Image embedding unavailable"
+        ) from None
+
+    teas_repository = adapters.teas(connection)
+    found: list[Tea] = []
+    for item in similar:
+        tea = await teas_repository.get(UUID(item.tea_id))
+        if tea is not None and is_visible_to(tea.owner_user_id, user_id):
+            found.append(tea)
+    return [TeaResponse.of(tea) for tea in found]
 
 
 @router.get("/teas/{tea_id}", response_model=TeaResponse)

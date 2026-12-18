@@ -160,6 +160,57 @@
         }
       }
     },
+    "/v1/teas/search-by-image": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Search Teas By Image Endpoint",
+        "description": "個包装の写真から似た茶葉を上位数件返す。\n\n検索用ベクトルは全ユーザーで共有するが、見えない茶葉（他人の専用茶葉・消えた茶葉）は除く。\n返すのは茶葉の情報だけで、画像のURLや保存先は含まない。",
+        "operationId": "search_teas_by_image_endpoint_v1_teas_search_by_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_search_teas_by_image_endpoint_v1_teas_search_by_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeaResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Search Teas By Image Endpoint V1 Teas Search By Image Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/teas/{tea_id}": {
       "get": {
         "tags": [
@@ -549,6 +600,21 @@
   },
   "components": {
     "schemas": {
+      "Body_search_teas_by_image_endpoint_v1_teas_search_by_image_post": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo"
+        ],
+        "title": "Body_search_teas_by_image_endpoint_v1_teas_search_by_image_post"
+      },
       "BrewRecordResponse": {
         "properties": {
           "id": {
