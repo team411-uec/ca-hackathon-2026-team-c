@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from server.modules.account.adapters.inbound import http as account_http
+from server.modules.account.adapters.outbound.postgres_user_repository import PostgresUserRepository
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
 from server.modules.catalog.ports import CatalogAdapters
@@ -45,7 +46,7 @@ def create_app() -> FastAPI:
     app.state.catalog = CatalogAdapters()
     app.state.inventory = InventoryAdapters()
     app.state.recommendation = RecommendationAdapters()
-    app.state.account = AccountAdapters()
+    app.state.account = AccountAdapters(users=PostgresUserRepository)
 
     app.include_router(health)
     for router in (
