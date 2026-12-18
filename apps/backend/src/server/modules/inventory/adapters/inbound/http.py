@@ -27,6 +27,7 @@ from server.modules.inventory.domain.lot import (
 from server.modules.inventory.ports import InventoryAdapters
 from server.shared.auth import get_current_user_id
 from server.shared.db import Db
+from server.shared.limits import PG_INT_MAX
 
 
 def get_adapters(request: Request) -> InventoryAdapters:
@@ -50,7 +51,7 @@ class LotCreateBody(BaseModel):
     """POST /lots の本文。リーフは g の3項目、ティーバッグは個数を送る。"""
 
     tea_id: UUID
-    count: int | None = Field(default=None, ge=1, description="ティーバッグの個数")
+    count: int | None = Field(default=None, ge=1, le=PG_INT_MAX, description="ティーバッグの個数")
     total_g: Decimal | None = Field(default=None, gt=0, description="リーフの全体量(g)")
     remaining_ratio: Decimal | None = Field(
         default=None, ge=0, le=1, description="リーフの残りの割合（0〜1）"
@@ -64,7 +65,9 @@ class LotCreateBody(BaseModel):
 class LotPatchBody(BaseModel):
     """PATCH /lots/{lot_id} の本文。送った項目だけを変える。"""
 
-    count: int | None = Field(default=None, ge=0, description="ティーバッグの残りの個数")
+    count: int | None = Field(
+        default=None, ge=0, le=PG_INT_MAX, description="ティーバッグの残りの個数"
+    )
     remaining_ratio: Decimal | None = Field(
         default=None, ge=0, le=1, description="リーフの残りの割合（0〜1）"
     )
