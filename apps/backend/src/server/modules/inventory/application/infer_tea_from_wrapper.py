@@ -1,5 +1,6 @@
 import json
 
+from server.modules.inventory.domain.photo_reading import InvalidPhotoReadingResponse
 from server.modules.inventory.domain.wrapper_tea import WrapperTeaDraft
 from server.modules.inventory.ports import VisionReader
 
@@ -15,7 +16,7 @@ _WRAPPER_PROMPT = """\
 """
 
 
-class InvalidWrapperTeaResponse(ValueError):
+class InvalidWrapperTeaResponse(InvalidPhotoReadingResponse):
     """個包装の推定結果が下書きの形式に合わない。"""
 
 

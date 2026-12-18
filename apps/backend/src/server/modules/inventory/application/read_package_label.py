@@ -4,6 +4,7 @@ from dataclasses import asdict
 from decimal import Decimal, InvalidOperation
 
 from server.modules.inventory.domain.package_label import PackageLabelDraft
+from server.modules.inventory.domain.photo_reading import InvalidPhotoReadingResponse
 from server.modules.inventory.ports import VisionReader
 
 _PACKAGE_LABEL_PROMPT = """+写真に写っている茶葉のパッケージに印刷された情報を読み取ってください。
@@ -19,7 +20,7 @@ _PACKAGE_LABEL_PROMPT = """+写真に写っている茶葉のパッケージに�
 """
 
 
-class InvalidPackageLabelResponse(ValueError):
+class InvalidPackageLabelResponse(InvalidPhotoReadingResponse):
     """写真読み取りの応答が下書きの形式に合わない。"""
 
 
