@@ -5,6 +5,7 @@ tea_images.embedding（vector(768)）に対する類似検索を、実際の DB 
 
 import uuid
 from collections.abc import AsyncIterator
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from pgvector import Vector
@@ -97,3 +98,35 @@ async def test_returns_empty_list_when_no_tea_images_exist(connection: AsyncConn
     result = await finder.find_similar(_vector(0), limit=5)
 
     assert result == []
+
+
+async def test_registration_photo_search_respects_visibility_and_limit(connection, fixtures):
+    # 登録時の画像検索では、最も近い非公開茶葉を除外してから上位候補を選ぶ。
+    from server.main import build_registration_photo_search
+
+    requester = fixtures["user_id"]
+    shared_tea = fixtures["tea_a"]
+    own_tea = fixtures["tea_b"]
+    other_user_id, private_tea = uuid.uuid4(), uuid.uuid4()
+    await connection.execute("insert into auth.users (id) values (%s)", (other_user_id,))
+    await connection.execute("insert into users (id) values (%s)", (other_user_id,))
+    await connection.execute(
+        "update teas set owner_user_id = %s where id = %s", (requester, own_tea)
+    )
+    await connection.execute(
+        "insert into teas (id, name, form, owner_user_id) values (%s, 'private', 'leaf', %s)",
+        (private_tea, other_user_id),
+    )
+    embedding = _vector(2)
+    embedding[0] = 0.5
+    embedding[1] = 0.25
+    await _make_tea_image(
+        connection, user_id=other_user_id, tea_id=private_tea, embedding=embedding
+    )
+    embedder = Mock(embed=AsyncMock(return_value=embedding))
+    search = build_registration_photo_search(connection, user_id=str(requester), embedder=embedder)
+
+    result = await search(b"package-photo", limit=2)
+
+    assert [tea.tea_id for tea in result] == [str(shared_tea), str(own_tea)]
+    embedder.embed.assert_awaited_once_with(b"package-photo")
