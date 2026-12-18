@@ -117,8 +117,6 @@ CI には抜け道を作らない。どうしても急ぐときは、リポジ�
 
 統合テストを動かすときは、先に `pnpm exec supabase --workdir packages start` で DB を起動し、`apps/backend/.env` に `DATABASE_URL` を書く。CI では backend のジョブが Supabase を DB だけ起動して、統合テストも流す。CI ではスキップが1件でもあれば失敗にする（DB に接続できないと、統合テストは黙ってスキップされるため）。
 
-CI の backend のジョブは、アプリの API の型も確かめる。`scripts/export_openapi.py` と `pnpm gen:api` を流し直して、`apps/mobile/src/api/` の `openapi.json`・`schema.gen.ts` に差分が出たら失敗にする（API を変えたのに書き出し直し忘れたとき）。
-
 ## 自動で流れるチェック
 
 | いつ | ruff | ty | lint-imports | pytest |
@@ -136,6 +134,9 @@ CI の backend のジョブは、アプリの API の型も確かめる。`scrip
   - 動くのは、PR を出したとき・開き直したとき・push したとき・タイトルや説明やマージ先のブランチを変えたとき
   - main にマージしたあとには動かない
   - コンフリクトがある PR では、push しても動かない
+- CI の backend のジョブは、アプリの API の型が最新かも確かめる
+  - `apps/backend/scripts/export_openapi.py` と `apps/mobile` の `pnpm gen:api` を流し直し、`apps/mobile/src/api/` の `openapi.json`・`schema.gen.ts` が変わったら失敗にする（API を変えたのに書き出し直し忘れたとき）
+  - backend のジョブが動く PR（`apps/backend/**` か、この2つのファイルを変えた PR）だけで確かめる
 
 ## 型と lint の設定
 
