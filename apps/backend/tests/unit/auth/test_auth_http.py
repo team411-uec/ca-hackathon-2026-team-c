@@ -1,8 +1,9 @@
 """HTTPリクエストからJWT認証とJWKS障害応答を確認するテスト。"""
 
+import asyncio
 import json
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from io import BytesIO
 from typing import cast
 from urllib.error import URLError
@@ -20,7 +21,7 @@ from jwt.algorithms import ECAlgorithm
 
 import server.shared.auth as auth
 from server.config import Settings
-from server.main import app
+from server.main import create_app
 from server.modules.account.ports import AccountAdapters
 from server.shared.db import Connection, get_db
 from tests.fakes.account import FakeUserRepository
@@ -49,19 +50,23 @@ class FakeOpener:
 @pytest.fixture
 def auth_http_client(
     monkeypatch: pytest.MonkeyPatch,
-    client: TestClient,
-) -> tuple[TestClient, FakeUserRepository]:
+) -> Iterator[tuple[TestClient, FakeUserRepository]]:
     """DBと認証設定を偽物に差し替えた、HTTPレベルのテストクライアントを作る。"""
+    test_app = create_app()
     repository = FakeUserRepository()
-    monkeypatch.setattr(app.state, "account", AccountAdapters(users=lambda _connection: repository))
+    test_app.state.account = AccountAdapters(users=lambda _connection: repository)
 
     async def fake_get_db() -> AsyncIterator[Connection]:
         yield cast(Connection, object())
 
-    monkeypatch.setitem(app.dependency_overrides, get_db, fake_get_db)
+    test_app.dependency_overrides[get_db] = fake_get_db
     monkeypatch.setattr(auth, "get_settings", _settings)
 
-    return client, repository
+    with TestClient(
+        test_app,
+        backend_options={"loop_factory": asyncio.SelectorEventLoop},
+    ) as client:
+        yield client, repository
 
 
 def _settings() -> Settings:
