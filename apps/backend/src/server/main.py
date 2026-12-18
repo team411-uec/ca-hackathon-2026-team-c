@@ -6,13 +6,16 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import APIRouter, FastAPI
 
+from server.config import YahooSettings
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
 from server.modules.catalog.ports import CatalogAdapters
 from server.modules.inventory.adapters.inbound import http as inventory_http
+from server.modules.inventory.adapters.outbound.yahoo_product_lookup import YahooProductLookup
 from server.modules.inventory.ports import InventoryAdapters
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
@@ -33,9 +36,17 @@ async def check_database(connection: Db) -> dict[str, str]:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-    yield
-    await close_pool()
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    client_id = YahooSettings().yahoo_client_id
+    try:
+        async with httpx.AsyncClient() as client:
+            if client_id and client_id.get_secret_value():
+                app.state.inventory = InventoryAdapters(
+                    product_lookup=YahooProductLookup(client, client_id.get_secret_value())
+                )
+            yield
+    finally:
+        await close_pool()
 
 
 def create_app() -> FastAPI:

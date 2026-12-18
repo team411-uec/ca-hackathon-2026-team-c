@@ -45,3 +45,5 @@ class InventoryAdapters:
     「接続を受け取ってアダプタを返す関数」を持たせる。
     例: ``teas: Callable[[Connection], TeaRepository]``
     """
+
+    product_lookup: ProductLookup | None = None
