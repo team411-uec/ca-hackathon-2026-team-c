@@ -14,6 +14,7 @@ from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
 from server.modules.catalog.ports import CatalogAdapters
 from server.modules.inventory.adapters.inbound import http as inventory_http
+from server.modules.inventory.adapters.outbound.pg_lot_repository import PgLotRepository
 from server.modules.inventory.ports import InventoryAdapters
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
@@ -44,7 +45,7 @@ def create_app() -> FastAPI:
 
     # 出口のアダプタを組み立てて、モジュールごとに渡す
     app.state.catalog = CatalogAdapters()
-    app.state.inventory = InventoryAdapters()
+    app.state.inventory = InventoryAdapters(lots=PgLotRepository)
     app.state.recommendation = RecommendationAdapters()
     app.state.account = AccountAdapters(users=PgUserRepository)
 
