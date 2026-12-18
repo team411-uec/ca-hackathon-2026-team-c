@@ -11,6 +11,7 @@ from fastapi import APIRouter, FastAPI
 
 from server.config import YahooSettings
 from server.modules.account.adapters.inbound import http as account_http
+from server.modules.account.adapters.outbound.pg_user_repository import PgUserRepository
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
 from server.modules.catalog.ports import CatalogAdapters
@@ -56,7 +57,7 @@ def create_app() -> FastAPI:
     app.state.catalog = CatalogAdapters()
     app.state.inventory = InventoryAdapters()
     app.state.recommendation = RecommendationAdapters()
-    app.state.account = AccountAdapters()
+    app.state.account = AccountAdapters(users=PgUserRepository)
 
     app.include_router(health)
     for router in (

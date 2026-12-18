@@ -140,6 +140,8 @@ jobs:
         env:
           HYPOTHESIS_PROFILE: ci
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_JWKS_URL: http://127.0.0.1:54321/auth/v1/.well-known/jwks.json
         run: |
           # 色が付くと行頭が SKIPPED にならないので、色を切る。-rfEs で失敗とスキップの一覧を出す
           uv run pytest -rfEs --color=no | tee pytest.log
