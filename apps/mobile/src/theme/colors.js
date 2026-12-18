@@ -21,6 +21,19 @@ module.exports = {
   rule: '#A6998C',
   // 劣化注意のスタンプ（Figma の 落ち着いた赤茶の印章）
   rust: '#6E4029',
+  // 気分を選ぶの泡の色（Figma のリコメンド画面 STEP1〜3）
+  bubble: {
+    refreshing: '#A9C4B8',
+    relaxing: '#D9A88A',
+    energizing: '#E3C27A',
+    leisurely: '#B8A9C9',
+    elegant: '#D8A0A8',
+    adventurous: '#7894AE',
+    hot: '#CD7C52',
+    iced: '#489BB9',
+    withMilk: '#EFE3D0',
+    noMilk: '#B0806A',
+  },
   // 好きな香りの色の帯（Figma の設定画面「香り」）
   aroma: {
     floral: '#E7B9C9',
