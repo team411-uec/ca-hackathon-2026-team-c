@@ -67,7 +67,7 @@ apps/backend/
     config.py                # 設定値（pydantic-settings）
     shared/                  # どのモジュールからも使うもの
       db.py                  # 接続プールとトランザクション
-      auth.py                # JWT の検証、ユーザーIDの取り出し（未作成）
+      auth.py                # JWT の署名・claim 検証、認証済みユーザーIDの取り出し
       ai_quota.py            # AI の回数上限（ai_usage）の確認と記録（未作成）
       ai_client.py           # AI Engine への接続（openai SDK。未作成）
     modules/
@@ -192,19 +192,19 @@ async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
 
 ### account の users repository を差し替える
 
-`GET /me` のユースケースは `UserRepository` の `get_or_create_user(user_id)` だけを使います。今のPostgreSQL実装は `PostgresUserRepository` で、HTTP入口はリクエストの `Db` 接続から `adapters.users(connection)` を作ってユースケースへ渡します。
+`GET /me` のユースケースは `UserRepository` の `get_or_create_user(user_id)` だけを使います。今のPostgreSQL実装は `PgUserRepository` で、HTTP入口はリクエストの `Db` 接続から `adapters.users(connection)` を作ってユースケースへ渡します。
 
-repositoryを別実装に替えるときは、同じ `get_or_create_user(UUID) -> UserRecord` を実装し、`main.py` の組み立てを変更します。
+repositoryを別実装に替えるときは、同じ `get_or_create_user(UUID) -> User` を実装し、`main.py` の組み立てを変更します。
 
 ```python
 # 現在
-app.state.account = AccountAdapters(users=PostgresUserRepository)
+app.state.account = AccountAdapters(users=PgUserRepository)
 
 # 同じ Connection 契約を使う別実装に替える場合
 app.state.account = AccountAdapters(users=AlternativeUserRepository)
 ```
 
-ユニットテストではDB接続の代わりに偽repositoryをユースケースへ渡せます。別のDB接続型へ変更する場合は、repositoryの差し替えだけでは足りません。`Db` の接続依存関数と `AccountAdapters.users` のfactory型も合わせて変更し、実DBの統合テストを追加します。現状のSQLはER図を前提にした暫定実装なので、#10のmigration後にテーブル定義と照合します。
+ユニットテストではDB接続の代わりに偽repositoryをユースケースへ渡せます。別のDB接続型へ変更する場合は、repositoryの差し替えだけでは足りません。`Db` の接続依存関数と `AccountAdapters.users` のfactory型も合わせて変更し、実DBの統合テストを追加します。現在のSQLは #10 の users migration に合わせてあり、初回作成と再呼び出し時の重複防止を `tests/integration/account/` で確認します。
 
 ユースケースに一式ではなく必要なポートだけを渡すのは、テストで用意する偽物を最小にし、関数の引数を見ればどの外部に触るかが分かるようにするためだ。DB のアダプタを接続ごとに作るのは、1つのリクエストの中の書き込みを、モジュールをまたいでも1つのトランザクションにまとめるためだ。
 
