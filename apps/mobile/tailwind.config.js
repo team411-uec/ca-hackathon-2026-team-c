@@ -11,6 +11,10 @@ module.exports = {
         title: '36px',
         subtitle: '24px',
         button: '32px',
+        // 一覧の項目名（登録方法など）
+        heading: '28px',
+        // 一覧の番号（登録方法の 01 など）
+        numeral: '42px',
         // 本文（Tips・お茶の情報一覧など）
         body: ['20px', '24px'],
         // 小さい補足（タイマーの STEEPING など）

@@ -8,4 +8,19 @@ module.exports = {
   shade: '#00000040',
   // 区切り線・タイマーの円の下地・増減ボタンの枠（Figma の 操作の区切り）
   line: '#D4CCC4',
+  // 補足の文字（登録方法の番号・説明など。Figma の新規茶葉追加画面）
+  muted: '#6B5E54',
+  // 一覧の区切り線（Figma の 区切り。ink の 48%）
+  divider: '#1919197A',
+  // 好きな香りの色の帯（Figma の設定画面「香り」）
+  aroma: {
+    floral: '#E7B9C9',
+    fruity: '#EAC48C',
+    honey: '#E7D38B',
+    green: '#B5C9A2',
+    roasty: '#D3B29A',
+    smoky: '#C4BFC8',
+    spicy: '#DDB0A0',
+    woody: '#BFB2A0',
+  },
 };
