@@ -195,6 +195,7 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
   - API を変えた人が、同じ PR で書き出し直す
 - `apps/mobile` で `pnpm gen:api` を実行し、openapi-typescript で `schema.gen.ts` を作る
 - 型が合わなくなったら、`pnpm exec tsc --noEmit` のエラーで見つける
+- 書き出し直し忘れは、CI の backend のジョブで落ちる（`docs/quality.md`）
 
 ファイルにしてコミットするのは、アプリを書く人がバックエンドを起動しなくても型を作れて、API の変更が PR の差分に出るからだ。
 
