@@ -13,13 +13,14 @@ from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from server.main import create_app
 from server.modules.catalog.ports import CatalogAdapters
 from server.shared.auth import get_current_user_id
 from server.shared.db import Connection, get_db
-from tests.fakes.catalog import FakeTeaRepository, make_tea
+from tests.fakes.catalog import FakeTeaRepository, OwnerMissingTeaRepository, make_tea
 
 ME = UUID("11111111-1111-4111-8111-111111111111")
 OTHER = UUID("22222222-2222-4222-8222-222222222222")
@@ -297,6 +298,22 @@ def test_created_tea_is_hidden_from_other_users(teas_api: TeasApi) -> None:
     assert others_search.status_code == 200
     assert others_search.json() == []
     assert others_detail.status_code == 404
+
+
+def test_create_before_me_creates_users_row_is_401(teas_api: TeasApi) -> None:
+    # GET /v1/me を呼ぶ前で public.users の行がないユーザーが茶葉を作ろうとしたときは、
+    # 外部キー違反の 500 ではなく、GET /v1/me と同じ 401（Bearer）を返し、茶葉は残らない。
+    repository = OwnerMissingTeaRepository()
+    app = cast(FastAPI, teas_api.client.app)
+    adapter_fields: dict[str, Any] = {"teas": lambda _connection: repository}
+    app.state.catalog = CatalogAdapters(**adapter_fields)
+
+    response = _create(teas_api, {"name": "祖母のブレンド", "form": "leaf"})
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert len(repository.created) == 1
+    assert repository.teas == {}
 
 
 def test_create_rejects_owner_user_id_in_body(teas_api: TeasApi) -> None:

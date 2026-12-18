@@ -95,3 +95,18 @@ class LeakyTeaRepository(FakeTeaRepository):
         """閲覧者に関係なく、持っている茶葉を全件返す。"""
         self.search_calls.append((viewer_id, query))
         return sorted(self.teas.values(), key=lambda tea: tea.name)
+
+
+class OwnerMissingTeaRepository(FakeTeaRepository):
+    """所有者の public.users の行がまだない（GET /v1/me を呼ぶ前の）状態を再現する repository。
+
+    DB では teas.owner_user_id の外部キー違反になる場面で、
+    実装の repository がドメインの例外 TeaOwnerNotFound に変えて送出することを前提にする。
+    """
+
+    async def create_private(self, owner_user_id: UUID, draft: NewTea):
+        """茶葉を作らずに TeaOwnerNotFound を送出する。"""
+        from server.modules.catalog.domain.tea import TeaOwnerNotFound
+
+        self.created.append((owner_user_id, draft))
+        raise TeaOwnerNotFound

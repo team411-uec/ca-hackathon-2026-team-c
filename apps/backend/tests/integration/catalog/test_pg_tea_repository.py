@@ -222,11 +222,12 @@ def test_search_visible_ignores_letter_case(database_url: str) -> None:
     _run_in_rolled_back_transaction(database_url, scenario)
 
 
-@pytest.mark.parametrize("wildcard", ["%", "_"])
+@pytest.mark.parametrize("wildcard", ["%", "_", "\\"])
 def test_search_visible_treats_like_wildcards_as_plain_text(
     database_url: str, wildcard: str
 ) -> None:
     # 検索語の % と _ は LIKE のワイルドカードとして扱わず、文字そのものとして探す。
+    # LIKE のエスケープ文字（バックスラッシュ）も、文字そのものとして探す。
     from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
 
     me = uuid4()
@@ -289,5 +290,22 @@ def test_created_private_tea_is_not_found_by_other_user_search(database_url: str
 
         assert [tea.id for tea in mine] == [created.id]
         assert others == []
+
+    _run_in_rolled_back_transaction(database_url, scenario)
+
+
+def test_create_private_without_users_row_raises_owner_not_found(database_url: str) -> None:
+    # public.users に行がない（GET /v1/me を呼ぶ前の）ユーザーで作ろうとすると、
+    # 外部キー違反をそのまま出さず、ドメインの例外 TeaOwnerNotFound にする。
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
+    from server.modules.catalog.domain.tea import NewTea, TeaOwnerNotFound
+
+    stranger = uuid4()
+
+    async def scenario(connection: Connection) -> None:
+        with pytest.raises(TeaOwnerNotFound):
+            await PgTeaRepository(connection).create_private(
+                stranger, NewTea(name=f"{_token()}のブレンド", form="leaf")
+            )
 
     _run_in_rolled_back_transaction(database_url, scenario)
