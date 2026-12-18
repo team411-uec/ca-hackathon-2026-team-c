@@ -22,7 +22,7 @@ export function RecommendationCard({
 }: RecommendationCardProps) {
   return (
     <View className={`gap-3 ${className}`}>
-      <SectionHeading title={title} />
+      {title && <SectionHeading title={title} />}
       <View className="gap-1 pl-6">
         {teas.map((tea) => (
           <Pressable
