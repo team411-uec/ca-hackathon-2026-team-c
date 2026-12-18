@@ -18,7 +18,7 @@ class SupabaseImageStorage:
 
     def __init__(self, *, client: object) -> None:
         if not isinstance(client, StorageClient):
-            raise TypeError("写真保存クライアントには upload と create_signed_url が必要です")
+            raise TypeError("Storage client must provide upload and create_signed_url")
         self._client = client
 
     async def save_photo(self, photo: bytes, *, user_id: str) -> str:
