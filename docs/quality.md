@@ -117,6 +117,8 @@ CI には抜け道を作らない。どうしても急ぐときは、リポジ�
 
 統合テストを動かすときは、先に `pnpm exec supabase --workdir packages start` で DB を起動し、`apps/backend/.env` に `DATABASE_URL` を書く。CI では backend のジョブが Supabase を DB だけ起動して、統合テストも流す。CI ではスキップが1件でもあれば失敗にする（DB に接続できないと、統合テストは黙ってスキップされるため）。
 
+CI の backend のジョブは、アプリの API の型も確かめる。`scripts/export_openapi.py` と `pnpm gen:api` を流し直して、`apps/mobile/src/api/` の `openapi.json`・`schema.gen.ts` に差分が出たら失敗にする（API を変えたのに書き出し直し忘れたとき）。
+
 ## 自動で流れるチェック
 
 | いつ | ruff | ty | lint-imports | pytest |
