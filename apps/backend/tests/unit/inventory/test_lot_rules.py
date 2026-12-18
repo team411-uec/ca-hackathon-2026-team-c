@@ -160,7 +160,7 @@ def test_build_new_leaf_lot_rejects_missing_required_field(missing: str) -> None
     values[missing] = None
 
     with pytest.raises(InvalidLotInput):
-        build_new_lot("leaf", NewLotRequest(tea_id=TEA_ID, **values))
+        build_new_lot("leaf", replace(NewLotRequest(tea_id=TEA_ID), **values))
 
 
 # ティーバッグで個数がなければ拒否する。
@@ -207,7 +207,7 @@ def test_build_new_teabag_lot_rejects_leaf_fields(field: str) -> None:
 
     values: dict[str, Decimal] = {field: Decimal("1")}
     with pytest.raises(InvalidLotInput):
-        build_new_lot("teabag", NewLotRequest(tea_id=TEA_ID, count=10, **values))
+        build_new_lot("teabag", replace(NewLotRequest(tea_id=TEA_ID, count=10), **values))
 
 
 # 生成した全体量と割合(0〜100%)で追加すると、残量は 0 以上・全体量以下で、全体量 × 割合に等しい。
@@ -331,7 +331,7 @@ def test_apply_lot_patch_rejects_leaf_fields_for_teabag(patch_values: dict[str, 
     from server.modules.inventory.domain.lot import InvalidLotInput, LotPatch, apply_lot_patch
 
     with pytest.raises(InvalidLotInput):
-        apply_lot_patch(_teabag_lot(), LotPatch(**patch_values))
+        apply_lot_patch(_teabag_lot(), replace(LotPatch(), **patch_values))
 
 
 # 生成した割合で変更しても、残量は 0 以上・全体量以下に収まり、1杯分の使用量は変わらない。
