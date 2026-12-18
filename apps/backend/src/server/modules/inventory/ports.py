@@ -4,6 +4,37 @@
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
+from typing import Protocol
+
+
+@dataclass(frozen=True)
+class ProductInfo:
+    """JAN コードで見つかった商品情報。取得できなかった項目は None。"""
+
+    name: str
+    manufacturer: str | None
+    total_grams: Decimal | None
+    package_count: int | None
+
+
+class ProductLookup(Protocol):
+    """JAN コードで商品情報を検索するポート。"""
+
+    async def lookup(self, jan_code: str) -> ProductInfo | None:
+        """JAN コードに一致する商品を検索する。
+
+        Parameters
+        ----------
+        jan_code : str
+            先頭のゼロを含む JAN コード。
+
+        Returns
+        -------
+        ProductInfo | None
+            一致した商品情報。一致する商品がなければ None。
+        """
+        ...
 
 
 @dataclass(frozen=True)
