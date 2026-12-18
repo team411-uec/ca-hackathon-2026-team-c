@@ -71,6 +71,13 @@ class TeaNotFound(Exception):
     """茶葉が存在しないか、閲覧者に見えない（他人の専用茶葉）。両者は区別しない。"""
 
 
+class TeaOwnerNotFound(Exception):
+    """茶葉の所有者になるユーザーの行（public.users）がまだない。
+
+    public.users の行は GET /v1/me が初回に作るので、それより前に茶葉を作ろうとした場合にあたる。
+    """
+
+
 def is_visible_to(owner_user_id: UUID | None, viewer_id: UUID) -> bool:
     """茶葉が閲覧者に見えるかを返す。
 

@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from server.modules.catalog.application.create_private_tea import create_private_tea
 from server.modules.catalog.application.search_teas import search_teas
 from server.modules.catalog.application.show_tea import show_tea
-from server.modules.catalog.domain.tea import NewTea, Tea, TeaNotFound
+from server.modules.catalog.domain.tea import NewTea, Tea, TeaNotFound, TeaOwnerNotFound
 from server.modules.catalog.ports import CatalogAdapters
 from server.shared.auth import get_current_user_id
 from server.shared.db import Db
@@ -91,8 +91,8 @@ class NewTeaRequest(BaseModel):
     brew_temp_c: Annotated[int, Field(ge=0, le=100)] | None = None
     brew_time_sec: Annotated[int, Field(gt=0)] | None = None
     leaf_g_per_cup: Annotated[float, Field(gt=0)] | None = None
-    recommended_styles: list[str] = []
-    tags: list[str] = []
+    recommended_styles: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
     description: str | None = None
 
     @field_validator("name")
@@ -131,8 +131,19 @@ async def create_tea_endpoint(
     connection: Db,
     adapters: Adapters,
 ) -> TeaResponse:
-    """手入力で自分専用の茶葉を作る。"""
-    tea = await create_private_tea(user_id, body.to_draft(), teas=adapters.teas(connection))
+    """手入力で自分専用の茶葉を作る。
+
+    public.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、
+    GET /v1/me と同じく 401 を返す。
+    """
+    try:
+        tea = await create_private_tea(user_id, body.to_draft(), teas=adapters.teas(connection))
+    except TeaOwnerNotFound:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
     return TeaResponse.of(tea)
 
 

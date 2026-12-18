@@ -4,7 +4,9 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from server.modules.catalog.domain.tea import NewTea, Tea
+from psycopg.errors import ForeignKeyViolation
+
+from server.modules.catalog.domain.tea import NewTea, Tea, TeaOwnerNotFound
 from server.shared.db import Connection
 
 # NewTea の項目と同じ順番の、teas の列
@@ -142,13 +144,21 @@ class PgTeaRepository:
         -------
         Tea
             作った茶葉。
+
+        Raises
+        ------
+        TeaOwnerNotFound
+            owner_user_id の public.users の行がない（外部キー違反）。
         """
         # psycopg はタプルを配列にしないので、配列の列はリストにして渡す
         values = [
             list(getattr(draft, column)) if column in _ARRAY_COLUMNS else getattr(draft, column)
             for column in _DRAFT_COLUMNS
         ]
-        cursor = await self._connection.execute(_INSERT, (owner_user_id, *values))
+        try:
+            cursor = await self._connection.execute(_INSERT, (owner_user_id, *values))
+        except ForeignKeyViolation as error:
+            raise TeaOwnerNotFound from error
         row = await cursor.fetchone()
         if row is None:  # pragma: no cover - insert ... returning は必ず1行返す
             raise RuntimeError("teas への insert が行を返さなかった")
