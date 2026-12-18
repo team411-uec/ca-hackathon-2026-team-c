@@ -42,13 +42,19 @@ class PgLotRepository:
         self._connection = connection
 
     async def get(self, user_id: UUID, lot_id: UUID) -> Lot | None:
-        """本人の在庫を1件返す。存在しないか他人の在庫なら None を返す。"""
+        """本人の在庫を1件、行ロックを取って返す。存在しないか他人の在庫なら None を返す。
+
+        変更（PATCH）の前に読み、まるごと書き戻すので、FOR UPDATE で在庫の行をロックする。
+        ロックしないと、同時に淹れた記録（POST /teas/{id}/brews）が減らした残量を、
+        上書きで消してしまう。
+        """
         cursor = await self._connection.execute(
             f"""
             SELECT {_LOT_COLUMNS}
             FROM public.inventory_lots AS lots
             JOIN public.teas AS teas ON teas.id = lots.tea_id
             WHERE lots.id = %s AND lots.user_id = %s
+            FOR UPDATE OF lots
             """,
             (lot_id, user_id),
         )

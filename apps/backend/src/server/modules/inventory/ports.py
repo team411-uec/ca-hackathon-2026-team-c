@@ -29,7 +29,10 @@ class LotRepository(Protocol):
     """
 
     async def get(self, user_id: UUID, lot_id: UUID) -> Lot | None:
-        """本人の在庫を1件返す。なければ None。"""
+        """本人の在庫を1件返す。なければ None。
+
+        変更の前に読むので、トランザクションが終わるまで在庫の行をロックする。
+        """
         ...
 
     async def list_active(self, user_id: UUID) -> list[Lot]:
