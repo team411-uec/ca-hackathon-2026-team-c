@@ -13,3 +13,7 @@ class User:
     """
 
     id: UUID
+
+
+class UserNotFound(Exception):
+    """JWTのユーザーIDに対応するSupabase Authユーザーが存在しない。"""
