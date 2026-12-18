@@ -38,6 +38,7 @@
 | アプリの型チェック | `apps/mobile` | `pnpm exec tsc --noEmit` |
 | アプリのテスト | `apps/mobile` | `pnpm test` |
 | 部品の確認（Storybook） | `apps/mobile` | 端末：`pnpm storybook`、ブラウザ：`pnpm storybook:web` |
+| API の型の書き出し（バックエンド） | `apps/backend` | `uv run python scripts/export_openapi.py`（`apps/mobile/src/api/openapi.json` に書く。API を変えたら同じ PR で流す） |
 | API の型の生成（アプリ） | `apps/mobile` | `pnpm gen:api`（`src/api/openapi.json` から `schema.gen.ts` を作る） |
 | アプリにパッケージ追加 | `apps/mobile` | `pnpm exec expo install <package>` |
 | 依存の取得（Python） | `apps/backend` | `uv sync --locked` |
