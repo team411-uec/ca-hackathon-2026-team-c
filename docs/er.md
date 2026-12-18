@@ -64,6 +64,9 @@ erDiagram
     text liquor_color "水色"
     text mouthfeel "口当たり"
     int rarity "1-3"
+    int body "コク 1-3（軽やか〜濃厚）"
+    int astringency "渋み 1-3（穏やか〜強い）"
+    int sweetness "甘み 1-3（控えめ〜豊か）"
     text seasonal_flush
     bool has_tips "チップ（新芽）"
     numeric caffeine_mg

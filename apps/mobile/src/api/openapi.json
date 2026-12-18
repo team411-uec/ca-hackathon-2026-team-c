@@ -1186,6 +1186,45 @@
             ],
             "title": "Rarity"
           },
+          "body": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "astringency": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Astringency"
+          },
+          "sweetness": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sweetness"
+          },
           "seasonal_flush": {
             "anyOf": [
               {
@@ -1461,6 +1500,39 @@
             ],
             "title": "Rarity"
           },
+          "body": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "astringency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Astringency"
+          },
+          "sweetness": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sweetness"
+          },
           "seasonal_flush": {
             "anyOf": [
               {
@@ -1571,6 +1643,9 @@
           "liquor_color",
           "mouthfeel",
           "rarity",
+          "body",
+          "astringency",
+          "sweetness",
           "seasonal_flush",
           "has_tips",
           "caffeine_mg",
