@@ -98,6 +98,25 @@ def _install_jwks_responses(
     return requests
 
 
+def _install_raw_jwks_response(
+    monkeypatch: pytest.MonkeyPatch,
+    body: bytes,
+) -> None:
+    """JWKS取得時に、JSON以外またはJSON配列の生レスポンスを返す。"""
+
+    class FakeOpener:
+        def open(self, _request: Request, timeout: float | None = None) -> BytesIO:
+            assert timeout == 5
+            return BytesIO(body)
+
+    opener = FakeOpener()
+    monkeypatch.setattr(
+        jwt_jwks_client.urllib.request,
+        "build_opener",
+        lambda *_handlers: opener,
+    )
+
+
 def _install_fake_clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
     """PyJWT のキャッシュとクールダウンで共通のテスト時計を使う。"""
     clock = FakeClock()
@@ -119,7 +138,7 @@ def test_create_jwks_client_uses_configured_url_and_refresh_policy(
             captured["uri"] = uri
             captured.update(kwargs)
 
-    monkeypatch.setattr(auth, "PyJWKClient", FakePyJWKClient)
+    monkeypatch.setattr(auth, "SupabaseJWKClient", FakePyJWKClient)
     settings = Settings(
         database_url="postgresql://localhost/test",
         supabase_url="http://127.0.0.1:54321",
@@ -148,6 +167,30 @@ def test_get_signing_key_returns_503_when_jwks_has_no_usable_keys() -> None:
 
     with pytest.raises(HTTPException) as error:
         auth.get_signing_key("test-token", FakePyJWKClient())
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Authentication keys unavailable"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"<html>upstream error</html>",
+        b"[]",
+        b'{"keys": []}',
+        b'{"keys": [{}]}',
+    ],
+)
+def test_get_signing_key_returns_503_for_invalid_jwks_payload(
+    body: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # JSONを解析できない応答やJWKSオブジェクトでない応答は一時障害503にする。
+    _install_raw_jwks_response(monkeypatch, body)
+    client = auth.create_jwks_client(_settings())
+
+    with pytest.raises(HTTPException) as error:
+        auth.get_signing_key(_token_with_kid("test-key"), client)
 
     assert error.value.status_code == 503
     assert error.value.detail == "Authentication keys unavailable"
