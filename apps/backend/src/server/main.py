@@ -16,6 +16,7 @@ from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.adapters.outbound.pg_user_repository import PgUserRepository
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
+from server.modules.catalog.adapters.outbound.pg_rating_repository import PgRatingRepository
 from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
 from server.modules.catalog.ports import CatalogAdapters
 from server.modules.inventory.adapters.inbound import brew_http as inventory_brew_http
@@ -70,7 +71,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_error_handler)
 
     # 出口のアダプタを組み立てて、モジュールごとに渡す
-    app.state.catalog = CatalogAdapters(teas=PgTeaRepository)
+    app.state.catalog = CatalogAdapters(teas=PgTeaRepository, ratings=PgRatingRepository)
     app.state.inventory = InventoryAdapters(
         lots=PgLotRepository,
         brews=PgBrewRepository,

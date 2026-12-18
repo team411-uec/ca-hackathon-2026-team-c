@@ -85,6 +85,26 @@ class FakeTeaRepository:
         return tea
 
 
+class FakeRatingRepository:
+    """DB を使わず、星評価をメモリ上に持つ偽 repository（ports.py の RatingRepository の偽物）。"""
+
+    def __init__(self) -> None:
+        self.ratings: dict[tuple[UUID, UUID], object] = {}
+        self.upsert_calls: list[tuple[UUID, UUID, int, str | None]] = []
+
+    async def upsert(self, user_id: UUID, tea_id: UUID, *, stars: int, memo: str | None):
+        from datetime import UTC, datetime
+
+        from server.modules.catalog.domain.rating import Rating
+
+        self.upsert_calls.append((user_id, tea_id, stars, memo))
+        rating = Rating(
+            user_id=user_id, tea_id=tea_id, stars=stars, memo=memo, updated_at=datetime.now(UTC)
+        )
+        self.ratings[(user_id, tea_id)] = rating
+        return rating
+
+
 class LeakyTeaRepository(FakeTeaRepository):
     """見える範囲を絞らずに全件を返す、壊れた repository。
 

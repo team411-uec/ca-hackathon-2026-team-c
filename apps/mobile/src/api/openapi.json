@@ -209,6 +209,65 @@
         }
       }
     },
+    "/v1/teas/{tea_id}/rating": {
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Rate Tea Endpoint",
+        "description": "見える茶葉に星（1〜3）とメモを保存する。\n\n存在しない茶葉と他人の専用茶葉は区別せず 404 にする。",
+        "operationId": "rate_tea_endpoint_v1_teas__tea_id__rating_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tea_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tea Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/lots": {
       "get": {
         "tags": [
@@ -1292,6 +1351,65 @@
         ],
         "title": "NewTeaRequest",
         "description": "POST /teas の本文。範囲は docs/er.md・マイグレーションの CHECK 制約に合わせる。\n\n所有者はサーバーが決めるので受け取らない。知らない項目は 422 にする。"
+      },
+      "RatingRequest": {
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Stars"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stars"
+        ],
+        "title": "RatingRequest",
+        "description": "PUT /teas/{tea_id}/rating の本文。"
+      },
+      "RatingResponse": {
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "title": "Stars"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stars",
+          "memo",
+          "updated_at"
+        ],
+        "title": "RatingResponse",
+        "description": "保存した星評価。"
       },
       "TeaResponse": {
         "properties": {
