@@ -1,5 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 
+// TODO: 好きな香り8種類・味の好み（コク・渋み・甘み）3段階は Figma に合わせた新しい案で、
+// docs/spec.md・docs/er.md・docs/api.md・マイグレーション（flavor_families の check 制約）はまだ古いまま。
+// 好みの仕様を直す別の PR（Issue #57 PUT /me/preferences と一緒に決める）が入るまで、保存には使えない
+
 /** 好きな香りの選択肢。並びは画面の表示順 */
 export const AROMAS = [
   { key: 'floral', label: '花' },

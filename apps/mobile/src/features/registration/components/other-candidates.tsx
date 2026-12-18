@@ -32,7 +32,7 @@ export function OtherCandidates({ candidates, onSelect, className = '' }: OtherC
               onPress={() => onSelect(candidate.id)}
               accessibilityRole="button"
               accessibilityLabel={candidate.label}
-              className="h-10 flex-row items-center justify-between active:opacity-60"
+              className="min-h-11 flex-row items-center justify-between active:opacity-60"
             >
               <Text className="flex-1 font-mincho text-body text-ink" numberOfLines={1}>
                 {candidate.label}

@@ -51,6 +51,8 @@ const STAMP = {
   /** 文字の枠 */
   labelWidth: 104.4,
   labelHeight: 28.8,
+  /** 文字の大きさ。スタンプの円に合わせた Figma の値をそのまま使う */
+  fontSize: 18.9,
 };
 /** スタンプの文字の右端。タイトルがここより左に来ないようにする（18.9px × 4文字の半分を中心から足す） */
 const STAMP_TEXT_RIGHT = STAMP.cx + 38;
@@ -305,7 +307,7 @@ function StampLabel() {
         transform: [{ rotate: `${STAMP.rotate}deg` }],
       }}
     >
-      <Text className="font-mincho-bold text-rust" style={{ fontSize: 18.9 }}>
+      <Text className="font-mincho-bold text-rust" style={{ fontSize: STAMP.fontSize }}>
         劣化注意
       </Text>
     </View>

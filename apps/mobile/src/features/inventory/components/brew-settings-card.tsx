@@ -12,8 +12,10 @@ type BrewSettingsCardProps = {
   steepSeconds: number;
   /** 時間を押したとき（時間を選ぶ画面やシートを開く）。渡さなければ押せない */
   onPressSteepTime?: () => void;
-  /** 残り杯数 */
+  /** 何杯分淹れるか（初期値は1杯。docs/spec.md の「淹れた記録」） */
   cups: number;
+  /** 淹れられる上限（残り杯数・個数） */
+  maxCups?: number;
   onChangeCups: (cups: number) => void;
   /** 「紅茶を入れる」を押したとき */
   onBrew: () => void;
@@ -23,12 +25,14 @@ type BrewSettingsCardProps = {
 };
 
 /**
- * ストックで茶葉のカードを開いたときの中身。蒸らし時間・紅茶を入れる・残り杯数
+ * ストックで茶葉のカードを開いたときの中身。蒸らし時間・紅茶を入れる・淹れる杯数。
+ * Figma では「残り杯数」だが、仕様（docs/spec.md の「淹れた記録」）に合わせて淹れる杯数（初期値1杯）を選ぶ形にしている
  */
 export function BrewSettingsCard({
   steepSeconds,
   onPressSteepTime,
   cups,
+  maxCups = 99,
   onChangeCups,
   onBrew,
   isBrewing = false,
@@ -50,7 +54,7 @@ export function BrewSettingsCard({
       >
         <Timer size={64} color={colors.ink} strokeWidth={0.75} />
         <Text
-          className="flex-1 text-center font-mincho text-[96px] leading-[124px] text-ink"
+          className="flex-1 text-center font-mincho text-clock text-ink"
           numberOfLines={1}
           adjustsFontSizeToFit
         >
@@ -68,8 +72,14 @@ export function BrewSettingsCard({
       />
 
       <View className="mt-7 flex-row items-center gap-3">
-        <Text className="font-mincho text-subtitle text-ink">残り杯数</Text>
-        <CountStepper value={cups} onChange={onChangeCups} label="残り杯数" />
+        <Text className="font-mincho text-subtitle text-ink">杯数</Text>
+        <CountStepper
+          value={cups}
+          onChange={onChangeCups}
+          min={1}
+          max={Math.max(1, maxCups)}
+          label="淹れる杯数"
+        />
       </View>
     </View>
   );

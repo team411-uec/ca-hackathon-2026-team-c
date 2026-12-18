@@ -6,7 +6,7 @@ type TopCandidateProps = {
   /** 茶葉の名前 */
   name: string;
   maker?: string | null;
-  /** 香り（例: ベルガモット） */
+  /** 香り（例: ベルガモット）。teas の flavor_name（フレーバーの種類）を出す */
   aroma?: string | null;
   /** 特徴（例: 柑橘系の爽やかな香り） */
   feature?: string | null;

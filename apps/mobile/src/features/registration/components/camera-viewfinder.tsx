@@ -21,7 +21,7 @@ export function CameraViewfinder({ children, className = '' }: CameraViewfinderP
     <View className={`aspect-[345/302] overflow-hidden bg-viewfinder ${className}`}>
       {children ?? (
         <View className="flex-1 items-center justify-center">
-          <Text className="font-mincho text-[21px] text-guide">カメラ映像</Text>
+          <Text className="font-mincho text-guide text-guide">カメラ映像</Text>
         </View>
       )}
       <View pointerEvents="none" className="absolute inset-0">

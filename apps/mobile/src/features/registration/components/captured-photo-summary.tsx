@@ -27,7 +27,7 @@ export function CapturedPhotoSummary({
           />
         ) : (
           <View className="h-[78px] w-[82px] items-center justify-center bg-track">
-            <Text className="font-mincho text-[17px] text-muted">撮影写真</Text>
+            <Text className="font-mincho text-label text-muted">撮影写真</Text>
           </View>
         )}
         <View className="flex-1">

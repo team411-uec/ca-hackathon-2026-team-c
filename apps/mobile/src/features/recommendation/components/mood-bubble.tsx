@@ -1,5 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
+import colors from '@/theme/colors';
+
 type MoodBubbleProps = {
   label: string;
   /** 直径 */
@@ -39,16 +41,16 @@ export function MoodBubble({
         width: size,
         height: size,
         backgroundColor: color,
-        boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.15)',
+        boxShadow: `0px 4px 8px ${colors.bubbleShadow}`,
       }}
     >
       <View
         pointerEvents="none"
-        className="absolute rounded-full bg-white/45"
+        className="absolute rounded-full bg-bubbleShine"
         style={{ ...highlight, transform: [{ rotate: '-30deg' }] }}
       />
       <Text
-        className={`text-center font-mincho-bold ${large ? 'text-[26px]' : 'text-[20px]'} ${darkText ? 'text-ink' : 'text-white'}`}
+        className={`text-center font-mincho-bold ${large ? 'text-lead' : 'text-body'} ${darkText ? 'text-ink' : 'text-white'}`}
         numberOfLines={1}
         adjustsFontSizeToFit
       >

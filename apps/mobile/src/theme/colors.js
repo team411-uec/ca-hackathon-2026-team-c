@@ -6,6 +6,10 @@ module.exports = {
   // 矢印ボタンの面と影（Figma の Arrow shadow）
   paper: '#FFF7F1',
   shade: '#00000040',
+  // シートの後ろを暗くする幕（Figma の保存容器の選択。黒の 36%）
+  scrim: '#0000005C',
+  // 色の付いた面の上の白い文字
+  white: '#FFFFFF',
   // 区切り線・タイマーの円の下地・増減ボタンの枠（Figma の 操作の区切り）
   line: '#D4CCC4',
   // 補足の文字（登録方法の番号・説明など。Figma の新規茶葉追加画面）
@@ -22,6 +26,9 @@ module.exports = {
   // 劣化注意のスタンプ（Figma の 落ち着いた赤茶の印章）
   rust: '#6E4029',
   // 気分を選ぶの泡の色（Figma のリコメンド画面 STEP1〜3）
+  // 泡の影（黒の 15%）とつやの光（白の 45%）
+  bubbleShadow: '#00000026',
+  bubbleShine: '#FFFFFF73',
   bubble: {
     refreshing: '#A9C4B8',
     relaxing: '#D9A88A',

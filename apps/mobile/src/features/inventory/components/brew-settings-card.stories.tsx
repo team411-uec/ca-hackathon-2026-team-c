@@ -9,7 +9,8 @@ const meta = {
   args: {
     steepSeconds: 180,
     onPressSteepTime: fn(),
-    cups: 7,
+    cups: 1,
+    maxCups: 7,
     onChangeCups: fn(),
     onBrew: fn(),
   },
@@ -27,7 +28,7 @@ export const Brewing: Story = { args: { isBrewing: true } };
 /** 杯数を増減できる */
 export const Interactive: Story = {
   render: function Render(args) {
-    const [cups, setCups] = useState(7);
+    const [cups, setCups] = useState(1);
     return <BrewSettingsCard {...args} cups={cups} onChangeCups={setCups} />;
   },
 };

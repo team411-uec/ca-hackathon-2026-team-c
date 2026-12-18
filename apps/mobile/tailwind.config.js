@@ -29,6 +29,16 @@ module.exports = {
         body: ['20px', '24px'],
         // 小さい補足（タイマーの STEEPING など）
         caption: '15px',
+        // 小さなラベル（気分を選ぶのステップ数・選んだ気分）
+        tag: '14px',
+        // 写真の下の見出し（候補の選択の「撮影写真」）
+        label: '17px',
+        // カメラの映像の上の文字（Figma のカメラ撮影画面）
+        guide: '21px',
+        // 蒸らし時間の大きな数字（Figma の 03:00）
+        clock: ['96px', '124px'],
+        // 抽出タイマーの残り時間（Figma の蒸らしタイマー画面）
+        countdown: ['80px', '96px'],
       },
       fontFamily: {
         mincho: ['ZenOldMincho_400Regular', 'serif'],

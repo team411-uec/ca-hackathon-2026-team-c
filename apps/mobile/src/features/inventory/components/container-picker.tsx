@@ -44,7 +44,7 @@ export function ContainerPicker({ visible, value, onSelect, onClose }: Container
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="閉じる"
-          className="absolute inset-0 bg-black/[.36]"
+          className="absolute inset-0 bg-scrim"
         />
         <View className="bg-paper px-6 pb-8 pt-3.5">
           <View className="flex-row items-center justify-between pb-1">

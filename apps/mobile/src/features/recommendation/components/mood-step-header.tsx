@@ -27,8 +27,9 @@ export function MoodStepHeader({
           className="flex-row items-center gap-2"
           accessibilityRole="progressbar"
           accessibilityLabel={`ステップ ${step} / ${total}`}
+          accessibilityValue={{ min: 0, max: total, now: step, text: `${step} / ${total}` }}
         >
-          <Text className="font-mincho text-[14px] text-ink">
+          <Text className="font-mincho text-tag text-ink">
             {step} / {total}
           </Text>
           {Array.from({ length: total }, (_, i) => (
@@ -43,7 +44,7 @@ export function MoodStepHeader({
         <View className="mt-3 flex-row flex-wrap gap-2">
           {selected.map((label) => (
             <View key={label} className="rounded-[14px] border border-ink bg-paper px-3 py-1">
-              <Text className="font-mincho text-[14px] text-ink">{label}</Text>
+              <Text className="font-mincho text-tag text-ink">{label}</Text>
             </View>
           ))}
         </View>

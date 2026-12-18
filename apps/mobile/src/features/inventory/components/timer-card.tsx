@@ -20,7 +20,7 @@ type TimerCardProps = {
   status: string;
   /** 一時停止のボタンの文字。止めているときは「再開」にする */
   pauseLabel?: string;
-  /** 一時停止・取り消しは、両方渡したときだけ出す（蒸らし完了では出さない） */
+  /** 一時停止・取り消しは、渡したものだけ出す（蒸らし完了ではどちらも渡さない） */
   onPause?: () => void;
   onCancel?: () => void;
 };
@@ -70,20 +70,18 @@ export function TimerCard({
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
           />
         </Svg>
-        <Text className="font-mincho text-[21px] text-ink" numberOfLines={1}>
+        <Text className="font-mincho text-guide text-ink" numberOfLines={1}>
           {teaName}
         </Text>
-        <Text className="font-mincho-bold text-[80px] leading-[96px] text-ink">
-          {formatTimer(remaining)}
-        </Text>
+        <Text className="font-mincho-bold text-countdown text-ink">{formatTimer(remaining)}</Text>
         <Text className="font-mincho text-caption tracking-[3px] text-ink">{status}</Text>
       </View>
 
-      {onPause && onCancel && (
+      {(onPause || onCancel) && (
         <View className="flex-row items-center gap-8">
-          <UnderlineButton title={pauseLabel} onPress={onPause} />
-          <View className="h-9 w-px bg-line" />
-          <UnderlineButton title="取り消し" onPress={onCancel} />
+          {onPause && <UnderlineButton title={pauseLabel} onPress={onPause} />}
+          {onPause && onCancel && <View className="h-9 w-px bg-line" />}
+          {onCancel && <UnderlineButton title="取り消し" onPress={onCancel} />}
         </View>
       )}
     </View>

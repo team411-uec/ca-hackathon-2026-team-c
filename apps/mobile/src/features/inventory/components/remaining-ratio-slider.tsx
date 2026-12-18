@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View } from 'react-native';
 
 type RemainingRatioSliderProps = {
@@ -25,7 +25,10 @@ export function RemainingRatioSlider({
   const [width, setWidth] = useState(0);
   // PanResponder は最初に1回だけ作るので、変わる値は ref から読む
   const latest = useRef({ width, step, onChange, startX: 0 });
-  latest.current = { ...latest.current, width, step, onChange };
+  // 描画の途中で ref を書き換えないよう、描画のあとで最新の値を入れる
+  useEffect(() => {
+    latest.current = { ...latest.current, width, step, onChange };
+  }, [width, step, onChange]);
 
   const panResponder = useMemo(() => {
     const update = (x: number) => {

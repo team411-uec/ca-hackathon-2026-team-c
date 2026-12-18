@@ -1,5 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 
+// TODO: 仮の部品。茶葉ごとのコク・渋み・甘みは、いまの teas にも docs/spec.md にもない。
+// 好みの仕様を直す別の PR（Issue #57 と一緒に決める）で、茶葉側にも持つかを決める
+
 const LEVELS = [1, 2, 3] as const;
 
 export type TasteLevel = (typeof LEVELS)[number];
@@ -37,7 +40,7 @@ export function TasteScaleRow({ label, value, onChange, className = '' }: TasteS
             <Pressable
               key={level}
               onPress={() => onChange(level)}
-              hitSlop={12}
+              hitSlop={14}
               accessibilityRole="radio"
               accessibilityLabel={`${label} ${level}（3段階）`}
               accessibilityState={{ checked: selected }}
