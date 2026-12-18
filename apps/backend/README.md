@@ -73,12 +73,15 @@ pnpm exec supabase --workdir packages db reset
 pnpm exec supabase --workdir packages db lint
 ```
 
-新しいマイグレーションを追加するときは、`packages/supabase/migrations/` に
-`<タイムスタンプ（YYYYMMDDHHMMSS）>_<説明>.sql` という名前でファイルを作る
-（既存のファイルを参考にする）。
+新しいマイグレーションを追加するときは、以下のコマンドで日時の付いたファイルを作る。
+
+```bash
+pnpm exec supabase --workdir packages migration new <説明>
+```
 
 `apps/backend/tests/integration/` 配下の統合テスト（`pytest.mark.integration`）は、
-ここで作ったテーブルに対して実DBで検証する。`DATABASE_URL` に接続できないと自動でスキップされる。
+ここで作ったテーブルに対して実DBで検証する。手元では `DATABASE_URL` に接続できないと
+自動でスキップされるが、CI ではスキップすると失敗する（#92）。
 
 ### APIサーバ
 
