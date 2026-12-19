@@ -54,6 +54,2136 @@
           }
         }
       }
+    },
+    "/v1/teas": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Search Teas Endpoint",
+        "description": "共有の茶葉と自分専用の茶葉を、名前・メーカー・タグで探す。q がなければ全件を名前順で返す。",
+        "operationId": "search_teas_endpoint_v1_teas_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[^\\x00]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeaResponse"
+                  },
+                  "title": "Response Search Teas Endpoint V1 Teas Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Create Tea Endpoint",
+        "description": "手入力で自分専用の茶葉を作る。\n\npublic.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、\nGET /v1/me と同じく 401 を返す。",
+        "operationId": "create_tea_endpoint_v1_teas_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTeaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/teas/{tea_id}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Show Tea Endpoint",
+        "description": "茶葉の詳細。存在しない茶葉と他人の専用茶葉は区別せず 404 にする。",
+        "operationId": "show_tea_endpoint_v1_teas__tea_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tea_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tea Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/lots": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "List Lots Endpoint",
+        "description": "自分の飲み切っていない在庫の一覧を返す。",
+        "operationId": "list_lots_endpoint_v1_lots_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/server__modules__inventory__adapters__inbound__http__LotResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Lots Endpoint V1 Lots Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Add Lot Endpoint",
+        "description": "見える茶葉に在庫を追加する。見えない茶葉は 404、形態と合わない入力は 422。",
+        "operationId": "add_lot_endpoint_v1_lots_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotCreateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/server__modules__inventory__adapters__inbound__http__LotResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/lots/{lot_id}": {
+      "patch": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Update Lot Endpoint",
+        "description": "自分の在庫を変更する。finished: true で飲み切り（行は残る）。",
+        "operationId": "update_lot_endpoint_v1_lots__lot_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lot Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotPatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/server__modules__inventory__adapters__inbound__http__LotResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Delete Lot Endpoint",
+        "description": "誤登録の在庫の行を消す。淹れた記録は残る。",
+        "operationId": "delete_lot_endpoint_v1_lots__lot_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lot Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recommendations": {
+      "get": {
+        "tags": [
+          "recommendation"
+        ],
+        "summary": "Get Recommendations",
+        "description": "今日のおすすめ。lat・lon は受け取るが、仮の版では使わない。",
+        "operationId": "get_recommendations_v1_recommendations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "recommendation"
+        ],
+        "summary": "Post Recommendations",
+        "description": "条件を加えて提案し直す。同じ日の2回目は 429。",
+        "operationId": "post_recommendations_v1_recommendations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Get Me Endpoint",
+        "description": "認証済みユーザーの行を用意し、ユーザーIDを返す。",
+        "operationId": "get_me_endpoint_v1_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/teas/{tea_id}/brews": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Post Brew",
+        "description": "杯数分の淹れた記録を追加して在庫を減らし、蒸らし時間・茶葉情報・tips を返す。",
+        "operationId": "post_brew_v1_teas__tea_id__brews_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tea_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tea Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/brews/{brew_id}": {
+      "delete": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Delete Brew",
+        "description": "淹れた記録を取り消して、減らした量を在庫に戻す。",
+        "operationId": "delete_brew_v1_brews__brew_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brew_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brew Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tips/random": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Get Tip",
+        "description": "承認済みの tips を1件返す。承認済みが1件もなければ 404。",
+        "operationId": "get_tip_v1_tips_random_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TipResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BrewRecordResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tea_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tea Id"
+          },
+          "cups": {
+            "type": "integer",
+            "title": "Cups"
+          },
+          "brewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Brewed At"
+          },
+          "consumed_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumed G"
+          },
+          "consumed_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumed Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tea_id",
+          "cups",
+          "brewed_at",
+          "consumed_g",
+          "consumed_count"
+        ],
+        "title": "BrewRecordResponse",
+        "description": "追加した淹れた記録。量はリーフなら g（consumed_g）、ティーバッグなら個数。"
+      },
+      "BrewRequest": {
+        "properties": {
+          "cups": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Cups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cups"
+        ],
+        "title": "BrewRequest",
+        "description": "POST /teas/{tea_id}/brews の本文。"
+      },
+      "BrewResponse": {
+        "properties": {
+          "brew": {
+            "$ref": "#/components/schemas/BrewRecordResponse"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/server__modules__inventory__adapters__inbound__brew_http__LotResponse"
+            },
+            "type": "array",
+            "title": "Lots"
+          },
+          "brew_time_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brew Time Sec"
+          },
+          "tea": {
+            "$ref": "#/components/schemas/BrewTeaResponse"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "brew",
+          "lots",
+          "brew_time_sec",
+          "tea",
+          "tip"
+        ],
+        "title": "BrewResponse",
+        "description": "POST /teas/{tea_id}/brews の結果。lots は減らした在庫だけを、減らす順に入れる。"
+      },
+      "BrewTeaResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "maker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maker"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "flavor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flavor Name"
+          },
+          "origin_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Country"
+          },
+          "origin_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Region"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "maker",
+          "form",
+          "flavor_name",
+          "origin_country",
+          "origin_region",
+          "description"
+        ],
+        "title": "BrewTeaResponse",
+        "description": "タイマーの下に出す茶葉の情報。"
+      },
+      "CancelResponse": {
+        "properties": {
+          "brew_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Brew Id"
+          },
+          "canceled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Canceled At"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/server__modules__inventory__adapters__inbound__brew_http__LotResponse"
+            },
+            "type": "array",
+            "title": "Lots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brew_id",
+          "canceled_at",
+          "lots"
+        ],
+        "title": "CancelResponse",
+        "description": "DELETE /brews/{brew_id} の結果。lots は戻したあとの在庫（在庫が消えていれば空）。"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LotCreateBody": {
+        "properties": {
+          "tea_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tea Id"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "ティーバッグの個数"
+          },
+          "total_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total G",
+            "description": "リーフの全体量(g)"
+          },
+          "remaining_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Ratio",
+            "description": "リーフの残りの割合（0〜1）"
+          },
+          "grams_per_cup": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams Per Cup",
+            "description": "1杯分の使用量(g)"
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "can",
+                  "zip_bag",
+                  "clip_bag",
+                  "box",
+                  "sachet"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tea_id"
+        ],
+        "title": "LotCreateBody",
+        "description": "POST /lots の本文。リーフは g の3項目、ティーバッグは個数を送る。"
+      },
+      "LotPatchBody": {
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "ティーバッグの残りの個数"
+          },
+          "remaining_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Ratio",
+            "description": "リーフの残りの割合（0〜1）"
+          },
+          "grams_per_cup": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams Per Cup",
+            "description": "1杯分の使用量(g)"
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "can",
+                  "zip_bag",
+                  "clip_bag",
+                  "box",
+                  "sachet"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished",
+            "description": "飲み切ったら true（false は不可）"
+          }
+        },
+        "type": "object",
+        "title": "LotPatchBody",
+        "description": "PATCH /lots/{lot_id} の本文。送った項目だけを変える。\n\ncontainer・opened_on は null を送ると未設定に戻す。ほかの項目の null は 422 にする。"
+      },
+      "MeResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "MeResponse",
+        "description": "GET /me が返す、認証済みユーザーの最小プロフィール。"
+      },
+      "NewTeaRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "teabag",
+              "leaf"
+            ],
+            "title": "Form"
+          },
+          "maker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maker"
+          },
+          "jan_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9]{8}|[0-9]{13})$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jan Code"
+          },
+          "net_weight_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Weight G"
+          },
+          "pieces_per_package": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pieces Per Package"
+          },
+          "flavor_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "flavoured",
+                  "scented",
+                  "none"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flavor Type"
+          },
+          "flavor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flavor Name"
+          },
+          "origin_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Country"
+          },
+          "origin_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Region"
+          },
+          "elevation_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation M"
+          },
+          "liquor_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquor Color"
+          },
+          "mouthfeel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mouthfeel"
+          },
+          "rarity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rarity"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "astringency": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Astringency"
+          },
+          "sweetness": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sweetness"
+          },
+          "seasonal_flush": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasonal Flush"
+          },
+          "has_tips": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Tips"
+          },
+          "caffeine_mg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caffeine Mg"
+          },
+          "brew_temp_c": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brew Temp C"
+          },
+          "brew_time_sec": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brew Time Sec"
+          },
+          "leaf_g_per_cup": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaf G Per Cup"
+          },
+          "recommended_styles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Styles"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "form"
+        ],
+        "title": "NewTeaRequest",
+        "description": "POST /teas の本文。範囲は docs/er.md・マイグレーションの CHECK 制約に合わせる。\n\n所有者はサーバーが決めるので受け取らない。知らない項目は 422 にする。"
+      },
+      "RecommendationsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_refresh": {
+            "type": "boolean",
+            "title": "Can Refresh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "can_refresh"
+        ],
+        "title": "RecommendationsResponse",
+        "description": "おすすめの候補と、その日まだ提案し直せるか。"
+      },
+      "RefreshRequest": {
+        "properties": {
+          "mood": {
+            "type": "string",
+            "enum": [
+              "refreshing",
+              "relaxing",
+              "energizing",
+              "leisurely",
+              "elegant",
+              "adventurous"
+            ],
+            "title": "Mood"
+          },
+          "temperature": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "iced"
+            ],
+            "title": "Temperature"
+          },
+          "milk": {
+            "type": "string",
+            "enum": [
+              "with_milk",
+              "no_milk"
+            ],
+            "title": "Milk"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mood",
+          "temperature",
+          "milk"
+        ],
+        "title": "RefreshRequest",
+        "description": "POST /recommendations の本文。提案し直すときの条件。"
+      },
+      "SuggestionResponse": {
+        "properties": {
+          "tea_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tea Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "in_stock": {
+            "type": "boolean",
+            "title": "In Stock"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "drink": {
+            "type": "string",
+            "title": "Drink"
+          },
+          "brew": {
+            "type": "string",
+            "title": "Brew"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tea_id",
+          "name",
+          "in_stock",
+          "reason",
+          "drink",
+          "brew"
+        ],
+        "title": "SuggestionResponse",
+        "description": "おすすめの候補1件。在庫にない候補は tea_id が null で、name は種類名。"
+      },
+      "TeaResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "owner_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "teabag",
+              "leaf"
+            ],
+            "title": "Form"
+          },
+          "maker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maker"
+          },
+          "jan_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jan Code"
+          },
+          "net_weight_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Weight G"
+          },
+          "pieces_per_package": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pieces Per Package"
+          },
+          "flavor_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "flavoured",
+                  "scented",
+                  "none"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flavor Type"
+          },
+          "flavor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flavor Name"
+          },
+          "origin_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Country"
+          },
+          "origin_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Region"
+          },
+          "elevation_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation M"
+          },
+          "liquor_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquor Color"
+          },
+          "mouthfeel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mouthfeel"
+          },
+          "rarity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rarity"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "astringency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Astringency"
+          },
+          "sweetness": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sweetness"
+          },
+          "seasonal_flush": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasonal Flush"
+          },
+          "has_tips": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Tips"
+          },
+          "caffeine_mg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caffeine Mg"
+          },
+          "brew_temp_c": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brew Temp C"
+          },
+          "brew_time_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brew Time Sec"
+          },
+          "leaf_g_per_cup": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaf G Per Cup"
+          },
+          "recommended_styles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Styles"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "owner_user_id",
+          "name",
+          "form",
+          "maker",
+          "jan_code",
+          "net_weight_g",
+          "pieces_per_package",
+          "flavor_type",
+          "flavor_name",
+          "origin_country",
+          "origin_region",
+          "elevation_m",
+          "liquor_color",
+          "mouthfeel",
+          "rarity",
+          "body",
+          "astringency",
+          "sweetness",
+          "seasonal_flush",
+          "has_tips",
+          "caffeine_mg",
+          "brew_temp_c",
+          "brew_time_sec",
+          "leaf_g_per_cup",
+          "recommended_styles",
+          "tags",
+          "description"
+        ],
+        "title": "TeaResponse",
+        "description": "茶葉1件（teas の値だけ。自分用メモ・出どころは重ねない）。owner_user_id が null なら共有。"
+      },
+      "TipResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "body"
+        ],
+        "title": "TipResponse",
+        "description": "tips 1件。"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "server__modules__inventory__adapters__inbound__brew_http__LotResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "remaining_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining G"
+          },
+          "remaining_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Count"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "remaining_g",
+          "remaining_count",
+          "opened_on"
+        ],
+        "title": "LotResponse",
+        "description": "淹れる・取り消しで変わった在庫1件の、変わったあとの値。"
+      },
+      "server__modules__inventory__adapters__inbound__http__LotResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tea_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tea Id"
+          },
+          "tea_name": {
+            "type": "string",
+            "title": "Tea Name"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "total_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total G"
+          },
+          "remaining_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining G"
+          },
+          "grams_per_cup": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams Per Cup"
+          },
+          "remaining_cups": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Cups"
+          },
+          "total_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Count"
+          },
+          "remaining_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Count"
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          },
+          "finished": {
+            "type": "boolean",
+            "title": "Finished"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expected_empty_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Empty On",
+            "description": "MVP では常に null"
+          },
+          "deterioration_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deterioration Warning",
+            "description": "MVP では常に null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tea_id",
+          "tea_name",
+          "form",
+          "total_g",
+          "remaining_g",
+          "grams_per_cup",
+          "remaining_cups",
+          "total_count",
+          "remaining_count",
+          "container",
+          "purchased_on",
+          "opened_on",
+          "finished",
+          "created_at"
+        ],
+        "title": "LotResponse",
+        "description": "在庫1件。g の値は JSON の数値で返す。"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
     }
   }
 }

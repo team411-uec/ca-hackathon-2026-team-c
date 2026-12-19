@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Pressable,
   Text,
+  useWindowDimensions,
   View,
   type ImageSourcePropType,
   type LayoutChangeEvent,
@@ -110,6 +111,7 @@ export function Button({
   // 矢印のwidthは動的
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const { width: windowWidth } = useWindowDimensions();
 
   return (
     <Pressable
@@ -124,7 +126,7 @@ export function Button({
         busy: isLoading,
         expanded: isAccordion ? isAccordionOpen : undefined,
       }}
-      className={`${disabled ? 'opacity-40' : ''} ${className}`}
+      className={`flex ${disabled ? 'opacity-40' : ''} ${className}`}
     >
       {({ pressed }) => (
         <View
@@ -175,10 +177,20 @@ export function Button({
           )}
 
           {isAccordion && isAccordionOpen && (
-            <View
-              className="absolute h-2.5 w-2.5 rounded-full bg-ink"
-              style={{ top: HEIGHT / 2 - 5, right: TIP - 5 }}
-            />
+            <>
+              <View
+                className="absolute h-2.5 w-2.5 rounded-full bg-ink"
+                style={{ top: HEIGHT / 2 - 5, right: TIP - 5 }}
+              />
+              {/* ティーバッグの糸。先端から画面の右端まで線を伸ばす（はみ出した分は画面で切れる） */}
+              {width > 0 && (
+                <View
+                  pointerEvents="none"
+                  className="absolute h-px bg-ink"
+                  style={{ top: HEIGHT / 2, left: width, width: windowWidth }}
+                />
+              )}
+            </>
           )}
         </View>
       )}
