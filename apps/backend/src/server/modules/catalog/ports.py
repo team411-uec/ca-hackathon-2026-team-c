@@ -5,7 +5,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from server.modules.catalog.domain.similar_tea import SimilarTea
@@ -29,6 +29,16 @@ class SimilarTeaFinder(Protocol):
     """ベクトルに近い茶葉を類似度順で返してほしい。"""
 
     async def find_similar(self, embedding: list[float], *, limit: int) -> list[SimilarTea]: ...
+
+
+class TeaInfoCompleter(Protocol):
+    """新規茶葉の空欄を推定してほしい。"""
+
+    async def complete(
+        self, known_fields: dict[str, Any], blank_field_names: list[str]
+    ) -> dict[str, Any]:
+        """blank_field_names の中で埋められた項目だけを返す。"""
+        ...
 
 
 class TeaRepository(Protocol):
