@@ -7,6 +7,9 @@ const tea: TeaForDetail = {
   origin_country: 'スリランカ',
   origin_region: 'ウバ',
   flavor_name: 'ベルガモット',
+  body: 2,
+  astringency: 1,
+  sweetness: 3,
 };
 
 const leafLot: LotForDetail = {
@@ -18,6 +21,8 @@ const leafLot: LotForDetail = {
   remaining_count: null,
   opened_on: '2026-12-01',
   container: 'can',
+  purchased_on: '2026-11-20',
+  created_at: '2026-11-20T00:00:00+09:00',
   finished: false,
 };
 
@@ -33,14 +38,20 @@ describe('toTeaDetail', () => {
     });
   });
 
-  it('香り・味・星評価は API にまだないので、空にする', () => {
-    expect(toTeaDetail(tea, [])).toMatchObject({
-      aroma: null,
+  it('コク・渋み・甘みは茶葉の値を出す', () => {
+    expect(toTeaDetail(tea, [])).toMatchObject({ body: 2, astringency: 1, sweetness: 3 });
+  });
+
+  it('コク・渋み・甘みが 1〜3 でなければ null にする', () => {
+    expect(toTeaDetail({ ...tea, body: null, astringency: 0, sweetness: 4 }, [])).toMatchObject({
       body: null,
       astringency: null,
       sweetness: null,
-      rating: 0,
     });
+  });
+
+  it('香りと星評価は API にまだないので、空にする', () => {
+    expect(toTeaDetail(tea, [])).toMatchObject({ aroma: null, rating: 0 });
   });
 
   it('産地がどちらもなければ null', () => {
@@ -118,6 +129,37 @@ describe('toTeaDetail', () => {
       remainingCount: null,
       remainingGrams: 36,
       gramsPerCup: null,
+    });
+  });
+
+  it('開封済みの在庫がなければ、購入日（なければ登録日）が古い未開封の在庫を次に減らす在庫にする', () => {
+    const unopened = { ...leafLot, opened_on: null };
+    const newer = { ...unopened, purchased_on: '2026-12-10', container: 'box' };
+    const older = {
+      ...unopened,
+      purchased_on: null,
+      created_at: '2026-11-01T00:00:00+09:00',
+      container: 'zip_bag',
+    };
+    expect(toTeaDetail(tea, [newer, older]).stock).toMatchObject({
+      openedOn: null,
+      container: 'zip_bag',
+    });
+  });
+
+  it('1杯分の量が分からない在庫が混ざっていても、グラムの合計と次に減らす在庫の1杯分の量から杯数を出す', () => {
+    const unknown: LotForDetail = {
+      ...leafLot,
+      opened_on: null,
+      remaining_g: 30,
+      grams_per_cup: null,
+      remaining_cups: null,
+    };
+    // 合計 36 + 30 = 66g、1杯 3g なので 22杯
+    expect(toTeaDetail(tea, [leafLot, unknown]).stock).toMatchObject({
+      remainingCount: 22,
+      remainingGrams: 66,
+      gramsPerCup: 3,
     });
   });
 });

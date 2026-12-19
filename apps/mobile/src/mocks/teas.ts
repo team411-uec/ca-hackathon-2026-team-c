@@ -8,6 +8,10 @@ export type MockTea = {
   originCountry: string | null;
   flavorName: string | null;
   brewTimeSec: number;
+  /** コク・渋み・甘み（1〜3） */
+  body: number | null;
+  astringency: number | null;
+  sweetness: number | null;
 };
 
 export const mockTeas: MockTea[] = [
@@ -19,6 +23,9 @@ export const mockTeas: MockTea[] = [
     originCountry: 'スリランカ',
     flavorName: 'ベルガモット',
     brewTimeSec: 180,
+    body: 2,
+    astringency: 1,
+    sweetness: 2,
   },
   {
     id: 'tea-darjeeling',
@@ -28,6 +35,9 @@ export const mockTeas: MockTea[] = [
     originCountry: 'インド',
     flavorName: null,
     brewTimeSec: 210,
+    body: 1,
+    astringency: 2,
+    sweetness: 1,
   },
   {
     id: 'tea-assam',
@@ -37,6 +47,9 @@ export const mockTeas: MockTea[] = [
     originCountry: 'インド',
     flavorName: null,
     brewTimeSec: 240,
+    body: 3,
+    astringency: 2,
+    sweetness: 1,
   },
 ];
 

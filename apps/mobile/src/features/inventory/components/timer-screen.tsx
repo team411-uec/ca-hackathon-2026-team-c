@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { Alert, BackHandler, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -54,16 +54,18 @@ export function TimerScreen() {
   };
 
   // Android の戻るボタンでは閉じない。gestureEnabled: false は iOS のスワイプにしか効かないため、ここで止める。
-  // 閉じるのは取り消しと「ストックに戻る」だけ（docs/frontend.md）。蒸らし中は取り消すかを聞き、終わっていればストックに戻る
+  // 閉じるのは取り消しと「ストックに戻る」だけ（docs/frontend.md）。蒸らし中は取り消すかを聞き、終わっていればストックに戻る。
+  // 描き直しのたびに付け直さないよう、押されたときの処理は ref から最新のものを読む
+  const onBack = useRef(() => {});
+  onBack.current = () => (done ? backToStock() : confirmCancel());
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (done) backToStock();
-        else confirmCancel();
+        onBack.current();
         return true;
       });
       return () => subscription.remove();
-    }, [done, backToStock, confirmCancel]),
+    }, []),
   );
 
   return (

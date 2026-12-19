@@ -34,6 +34,9 @@ export const catalogHandlers: RequestHandler[] = [
       recommended_styles: [],
       tags: [],
       description: null,
+      body: tea.body,
+      astringency: tea.astringency,
+      sweetness: tea.sweetness,
     });
   }),
 ];

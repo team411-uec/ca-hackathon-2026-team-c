@@ -44,6 +44,8 @@ export function TeaDetailScreen() {
           tea={tea.data}
           onPressEdit={() => router.push({ pathname: '/teas/[teaId]/edit', params: { teaId } })}
           onPressBack={() => router.back()}
+          // TODO: docs/screens.md の流れは、この茶葉のまま「個数・残りの割合の入力」へ進む。
+          // 登録の流れ（registration）に茶葉を渡す口ができるまでは、新規追加の入口へ移る
           onPressAddStock={() => router.push('/stock/add')}
         />
       )}
