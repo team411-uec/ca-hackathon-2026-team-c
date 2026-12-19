@@ -119,6 +119,20 @@ describe('toNewLotRequest', () => {
     ).toEqual({ tea_id: 'tea-1', count: 8, container: 'box', opened_on: '2026-12-01' });
   });
 
+  it('リーフでも、入れた開封日を送る', () => {
+    expect(toNewLotRequest('tea-1', { ...leaf, openedOn: '2026-11-30' })).toEqual({
+      tea_id: 'tea-1',
+      total_g: 60,
+      remaining_ratio: 0.6,
+      grams_per_cup: 2.5,
+      opened_on: '2026-11-30',
+    });
+  });
+
+  it('開封日を未設定に戻したら（null）、opened_on を送らない', () => {
+    expect(toNewLotRequest('tea-1', { ...teabag, openedOn: null })).not.toHaveProperty('opened_on');
+  });
+
   it('割合の丸め誤差を出さない（35% → 0.35）', () => {
     expect(toNewLotRequest('tea-1', { ...leaf, remainingPercent: 35 })).toMatchObject({
       remaining_ratio: 0.35,
