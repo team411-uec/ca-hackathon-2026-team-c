@@ -11,13 +11,24 @@ import { TasteProfile } from './taste-profile';
 type TeaDetailProps = {
   tea: Tea;
   onPressEdit: () => void;
+  /** 星評価の画面へ */
+  onPressRate: () => void;
+  /** 編集履歴へ（MVP 外の画面。ないとき非表示） */
+  onPressHistory?: () => void;
   onPressBack: () => void;
   /** 在庫がないときの「ストックに追加」 */
   onPressAddStock: () => void;
 };
 
 /** 茶葉の情報の中身（Figma の「茶葉の情報｜保存情報表示試作」）。データの取得は TeaDetailScreen が持つ */
-export function TeaDetail({ tea, onPressEdit, onPressBack, onPressAddStock }: TeaDetailProps) {
+export function TeaDetail({
+  tea,
+  onPressEdit,
+  onPressRate,
+  onPressHistory,
+  onPressBack,
+  onPressAddStock,
+}: TeaDetailProps) {
   const { stock } = tea;
 
   return (
@@ -87,9 +98,15 @@ export function TeaDetail({ tea, onPressEdit, onPressBack, onPressAddStock }: Te
         <Text className="font-mincho text-subtitle text-ink">あなたの評価</Text>
         <StarRating value={tea.rating} max={3} label="あなたの評価" />
       </View>
+      <View className="mt-2 flex-row justify-end">
+        <UnderlineButton title="評価する ›" onPress={onPressRate} />
+      </View>
 
       <View className="mt-4 flex-row justify-between">
-        <UnderlineButton title="編集する" onPress={onPressEdit} />
+        <View className="flex-row gap-6">
+          <UnderlineButton title="編集する" onPress={onPressEdit} />
+          {onPressHistory && <UnderlineButton title="編集履歴" onPress={onPressHistory} />}
+        </View>
         <UnderlineButton title="戻る" onPress={onPressBack} />
       </View>
     </View>
