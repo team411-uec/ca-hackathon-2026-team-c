@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { View, Text } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, View, Text } from 'react-native';
 import { Image } from 'expo-image';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { UnderlineButton } from '@/components/ui/underline-button';
+import colors from '@/theme/colors';
+import type { Conditions } from '../types';
 import {
   MOODS,
   TEMPERATURES,
@@ -11,12 +13,10 @@ import {
   MoodChoices,
   type Mood,
   type Temperature,
-  type Milk,
 } from './mood-choices';
 import { MoodStepHeader } from './mood-step-header';
 import { RecommendationLayout } from './recommendation-layout';
 
-export type Conditions = { mood: Mood; temperature: Temperature; milk: Milk };
 type Props = {
   initialMood?: Mood;
   initialTemperature?: Temperature;
@@ -34,6 +34,10 @@ export function MoodForm({
 }: Props) {
   const [mood, setMood] = useState(initialMood);
   const [temperature, setTemperature] = useState(initialTemperature);
+  useEffect(() => {
+    // accessibilityLiveRegion は Android にしか効かないので、iOS にも伝える
+    if (busy) AccessibilityInfo.announceForAccessibility('今日のおすすめを考えています');
+  }, [busy]);
   const step = !mood ? 1 : !temperature ? 2 : 3;
   const selected = [...MOODS, ...TEMPERATURES]
     .filter((o) => o.key === mood || o.key === temperature)
@@ -48,11 +52,17 @@ export function MoodForm({
       <SectionHeading title="今日の気分は？" className="-ml-4" />
       {busy ? (
         <View accessibilityLiveRegion="polite" className="mt-8">
-          <Button title="今日のおすすめ再編中" subTitle="おすすめを変える" className="-ml-3 mr-4" />
+          <Button
+            title="今日のおすすめ再編中"
+            subTitle="おすすめを変える"
+            className="-ml-3 mr-4"
+            isLoading
+          />
           <View className="mt-24 pl-3 flex-row items-end gap-6">
             <Image
               source={require('@/assets/images/recommendation/reload.svg')}
               style={{ width: 100, height: 100 }}
+              tintColor={colors.ink}
             />
             <Text className="font-mincho text-lead text-ink flex-1 border-b border-ink">
               Now Loading...

@@ -1,27 +1,47 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { MoodForm, type Conditions } from './mood-form';
-import { updatePreview, useToday } from '../preview';
+import { useEffect } from 'react';
+import { Alert } from 'react-native';
+import { toApiErrorKind } from '@/api/errors';
+import { MoodForm } from './mood-form';
+import { useRefreshRecommendation, useTodayRecommendation } from '../hooks/use-recommendations';
 
 function back() {
   if (router.canGoBack()) router.back();
   else router.replace('/home');
 }
+
 export function MoodScreen() {
-  const { limited, unavailable } = useToday();
-  const [pending, setPending] = useState<Conditions>();
+  const today = useTodayRecommendation();
+  const refresh = useRefreshRecommendation();
+  // 提案し直せないなら、条件は選ばせずホームへ戻す。
+  // 提案し直しが済んだあとも、今日のおすすめが更新されて canRefresh が false になるので、ここで戻る
+  const cannotRefresh = today.data?.canRefresh === false;
   useEffect(() => {
-    if (limited || unavailable) {
-      back();
-      return;
-    }
-    if (!pending) return;
-    // モックでも再編中の表示を確認できるようにする。
-    const timer = setTimeout(() => {
-      updatePreview(pending);
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [pending, limited, unavailable]);
-  if (limited || unavailable) return null;
-  return <MoodForm busy={!!pending} onSubmit={setPending} onBack={back} />;
+    if (cannotRefresh && !refresh.isPending) back();
+  }, [cannotRefresh, refresh.isPending]);
+
+  return (
+    <MoodForm
+      busy={refresh.isPending}
+      onBack={back}
+      onSubmit={(conditions) =>
+        refresh.mutate(
+          { body: conditions },
+          {
+            onError: (error) => {
+              if (toApiErrorKind(error) === 'quota_exceeded') {
+                // 今日はもう提案し直している。取り直すと canRefresh が false になり、ホームへ戻る
+                void today.refetch();
+                return;
+              }
+              Alert.alert(
+                'おすすめを作れませんでした',
+                '通信できるところで、もう一度試してください',
+              );
+            },
+          },
+        )
+      }
+    />
+  );
 }

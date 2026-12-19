@@ -1,33 +1,39 @@
 import { Text, View } from 'react-native';
-import { SectionHeading } from '@/components/ui/section-heading';
 import { Button } from '@/components/ui/button';
+import { QueryState } from '@/components/ui/query-state';
+import { SectionHeading } from '@/components/ui/section-heading';
+import type { Suggestion } from '../types';
 import { RecommendationCard } from './recommendation-card';
 import { RecommendationLayout } from './recommendation-layout';
 
-export type Suggestion = {
-  teaId?: string;
-  name: string;
-  reason: string;
-  drink: string;
-  brew: string;
-  inStock: boolean;
-};
 type Props = {
   items: Suggestion[];
-  limited: boolean;
+  /** その日まだ提案し直せるか */
+  canRefresh: boolean;
+  isLoading?: boolean;
+  /** 読み込めなかったとき */
+  error?: unknown;
+  onRetry?: () => void;
   onChange: () => void;
   onTea: (id: string) => void;
-  unavailable?: boolean;
 };
 
-export function HomeContent({ items, limited, onChange, onTea, unavailable }: Props) {
+export function HomeContent({
+  items,
+  canRefresh,
+  isLoading = false,
+  error = null,
+  onRetry = () => {},
+  onChange,
+  onTea,
+}: Props) {
+  const failed = !isLoading && !!error;
   return (
     <RecommendationLayout>
       <SectionHeading title="本日のおすすめ" className="-ml-4" />
-      {items.length === 0 && (
-        <Text className="m-6 font-mincho text-body text-ink">
-          {unavailable ? 'おすすめを取得できません。' : '今日のおすすめはありません。'}
-        </Text>
+      <QueryState isLoading={isLoading} error={error} onRetry={onRetry} />
+      {!isLoading && !failed && items.length === 0 && (
+        <Text className="m-6 font-mincho text-body text-ink">今日のおすすめはありません。</Text>
       )}
       {[true, false].map((inStock) => {
         const group = items.filter((t) => t.inStock === inStock);
@@ -37,12 +43,12 @@ export function HomeContent({ items, limited, onChange, onTea, unavailable }: Pr
             <Text className="ml-5 font-mincho text-note text-muted">
               {inStock ? 'ストックから' : 'ストックにない紅茶'}
             </Text>
-            {group.map((t) => (
-              <View key={t.teaId ?? t.name} className="mb-2">
+            {group.map((t, idx) => (
+              <View key={idx} className="mb-2">
                 {t.teaId ? (
                   <RecommendationCard
                     className="-ml-2"
-                    title=""
+                    showTitle={false}
                     teas={[{ id: t.teaId, name: t.name }]}
                     onPressTea={onTea}
                   />
@@ -59,20 +65,20 @@ export function HomeContent({ items, limited, onChange, onTea, unavailable }: Pr
           </View>
         );
       })}
-      {limited ? (
-        <Text accessibilityLiveRegion="polite" className="m-6 font-mincho text-body text-ink">
-          本日の再提案は利用済みです。明日またお試しください。
-        </Text>
-      ) : (
-        !unavailable && (
+      {!isLoading &&
+        !failed &&
+        (canRefresh ? (
           <Button
             className="mt-5 -ml-2 mr-4"
             title="今日の気分を選択する"
             subTitle="おすすめを変える"
             onPress={onChange}
           />
-        )
-      )}
+        ) : (
+          <Text accessibilityLiveRegion="polite" className="m-6 font-mincho text-body text-ink">
+            今日はここまで。明日また選べます。
+          </Text>
+        ))}
     </RecommendationLayout>
   );
 }
