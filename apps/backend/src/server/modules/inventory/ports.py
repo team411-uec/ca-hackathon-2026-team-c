@@ -140,7 +140,8 @@ class SharedTeaRegistrar(Protocol):
     async def register(self, user_id: UUID, tea: NewTeaFromDraft) -> UUID:
         """共有の茶葉を作って ID を返す。
 
-        users の行がなければ RegistrationOwnerNotFound を送出する。
+        users の行がなければ RegistrationOwnerNotFound、JAN が登録済みの共有の茶葉と
+        同じなら RegistrationJanCodeTaken を送出する。
         """
         ...
 

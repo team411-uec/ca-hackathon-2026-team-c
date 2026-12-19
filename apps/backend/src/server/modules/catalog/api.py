@@ -12,13 +12,14 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from server.modules.catalog.application import register_shared_tea as _register
-from server.modules.catalog.domain.tea import NewTea, TeaOwnerNotFound
+from server.modules.catalog.domain.tea import NewTea, TeaJanCodeTaken, TeaOwnerNotFound
 from server.modules.catalog.ports import SharedTeaWriter
 from server.shared.limits import PG_INT_MAX
 
 __all__ = [
     "NewTeaRequest",
     "SharedTeaWriter",
+    "TeaJanCodeTaken",
     "TeaOwnerNotFound",
     "register_shared_tea",
 ]
@@ -119,6 +120,8 @@ async def register_shared_tea(
     ------
     TeaOwnerNotFound
         user_id の public.users の行がない。
+    TeaJanCodeTaken
+        同じ JAN コードの共有の茶葉がもうある。
     """
     confirmed = NewTeaRequest.model_validate(dict(fields)).to_draft()
     tea = await _register.register_shared_tea(user_id, confirmed, ai_draft, teas=teas)

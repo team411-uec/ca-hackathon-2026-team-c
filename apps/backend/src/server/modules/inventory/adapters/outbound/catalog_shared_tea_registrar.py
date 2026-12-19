@@ -5,6 +5,7 @@ from uuid import UUID
 from server.modules.catalog import api as catalog_api
 from server.modules.inventory.domain.registration import (
     NewTeaFromDraft,
+    RegistrationJanCodeTaken,
     RegistrationOwnerNotFound,
 )
 
@@ -19,10 +20,14 @@ class CatalogSharedTeaRegistrar:
         self._writer = writer
 
     async def register(self, user_id: UUID, tea: NewTeaFromDraft) -> UUID:
-        """共有の茶葉を作って ID を返す。users の行がなければ RegistrationOwnerNotFound。"""
+        """共有の茶葉を作って ID を返す。users の行がなければ RegistrationOwnerNotFound、
+
+        JAN が登録済みの共有の茶葉と同じなら RegistrationJanCodeTaken。"""
         try:
             return await catalog_api.register_shared_tea(
                 user_id, tea.fields, tea.ai_draft, teas=self._writer
             )
         except catalog_api.TeaOwnerNotFound as error:
             raise RegistrationOwnerNotFound from error
+        except catalog_api.TeaJanCodeTaken as error:
+            raise RegistrationJanCodeTaken from error

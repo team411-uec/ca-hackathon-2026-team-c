@@ -4,9 +4,15 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from psycopg.errors import ForeignKeyViolation
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
 
-from server.modules.catalog.domain.tea import FieldEdit, NewTea, Tea, TeaOwnerNotFound
+from server.modules.catalog.domain.tea import (
+    FieldEdit,
+    NewTea,
+    Tea,
+    TeaJanCodeTaken,
+    TeaOwnerNotFound,
+)
 from server.shared.db import Connection
 
 # NewTea の項目と同じ順番の、teas の列
@@ -181,6 +187,8 @@ class PgTeaRepository:
         ------
         TeaOwnerNotFound
             created_by の public.users の行がない。編集がなくても確かめる。
+        TeaJanCodeTaken
+            同じ JAN コードの共有の茶葉がもうある。
         """
         cursor = await self._connection.execute(_USER_EXISTS, (created_by,))
         if await cursor.fetchone() is None:
@@ -189,7 +197,14 @@ class PgTeaRepository:
             list(getattr(draft, column)) if column in _ARRAY_COLUMNS else getattr(draft, column)
             for column in _DRAFT_COLUMNS
         ]
-        cursor = await self._connection.execute(_INSERT, (None, *values))
+        try:
+            # 失敗しても呼び出し元のトランザクションを壊さないよう、savepoint の中で入れる
+            async with self._connection.transaction():
+                cursor = await self._connection.execute(_INSERT, (None, *values))
+        except UniqueViolation as error:
+            if error.diag.constraint_name == "teas_shared_jan_code_key":
+                raise TeaJanCodeTaken from error
+            raise
         row = await cursor.fetchone()
         if row is None:  # pragma: no cover - insert ... returning は必ず1行返す
             raise RuntimeError("teas への insert が行を返さなかった")

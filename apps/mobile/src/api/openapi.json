@@ -390,7 +390,7 @@
           "inventory"
         ],
         "summary": "Confirm Registration Endpoint",
-        "description": "選んだ茶葉、または新しい共有の茶葉に在庫を作る。\n\n見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401。",
+        "description": "選んだ茶葉、または新しい共有の茶葉に在庫を作る。\n\n見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401、\n新しい茶葉の JAN が登録済みの共有の茶葉と同じなら 409。",
         "operationId": "confirm_registration_endpoint_v1_registrations_confirm_post",
         "requestBody": {
           "content": {

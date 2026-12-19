@@ -14,3 +14,7 @@ class NewTeaFromDraft:
 
 class RegistrationOwnerNotFound(Exception):
     """登録したユーザーの public.users の行がない（GET /v1/me をまだ呼んでいない）。"""
+
+
+class RegistrationJanCodeTaken(Exception):
+    """新しい茶葉の JAN コードが、登録済みの共有の茶葉と同じ。"""

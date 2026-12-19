@@ -86,6 +86,10 @@ class TeaOwnerNotFound(Exception):
     """
 
 
+class TeaJanCodeTaken(Exception):
+    """共有の茶葉に、同じ JAN コードの茶葉がもうある（共有の茶葉の JAN は重複できない）。"""
+
+
 def is_visible_to(owner_user_id: UUID | None, viewer_id: UUID) -> bool:
     """茶葉が閲覧者に見えるかを返す。
 

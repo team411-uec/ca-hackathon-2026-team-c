@@ -28,6 +28,7 @@ from server.modules.inventory.domain.lot import (
 )
 from server.modules.inventory.domain.registration import (
     NewTeaFromDraft,
+    RegistrationJanCodeTaken,
     RegistrationOwnerNotFound,
 )
 from server.modules.inventory.ports import InventoryAdapters
@@ -267,7 +268,8 @@ async def confirm_registration_endpoint(
 ) -> LotResponse:
     """選んだ茶葉、または新しい共有の茶葉に在庫を作る。
 
-    見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401。
+    見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401、
+    新しい茶葉の JAN が登録済みの共有の茶葉と同じなら 409。
     """
     if body.new_tea is not None:
         tea: UUID | NewTeaFromDraft = NewTeaFromDraft(
@@ -291,6 +293,11 @@ async def confirm_registration_endpoint(
         raise _not_found("Tea") from None
     except InvalidLotInput as error:
         raise _invalid(error) from None
+    except RegistrationJanCodeTaken:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A shared tea with the same JAN code already exists",
+        ) from None
     except RegistrationOwnerNotFound:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
