@@ -76,7 +76,8 @@
    ```
 
    - それぞれ `{"status":"ok"}` と `{"database":"ok"}` が返れば動いている
-   - 本番の Supabase で匿名ログインが有効なこと（`packages/supabase/config.jsonc` の `enable_anonymous_sign_ins`）も、反映済みか `config diff` で確かめる
+   - 本番の Supabase で匿名ログインが有効なこと（`packages/supabase/config.jsonc` の `enable_anonymous_sign_ins`）も、反映済みかをリポジトリのルートで `pnpm exec supabase --workdir packages config diff` を流して確かめる（手順は `packages/supabase/README.md`）
+   - 匿名ログインは、本番でも IP ごとに1時間30回まで。会場で同じ回線から何台も入れ直すと当たることがある
 
 ## ビルドして端末に入れる
 
@@ -91,7 +92,7 @@ pnpm dlx eas-cli@latest build --platform android --profile preview
 - 初回は、署名の鍵（keystore）を EAS に作らせるかを聞かれるので、作らせる
 - 終わると、ビルドのページの URL と QR コードが出る。端末のブラウザで開いて APK を入れる
   - 「提供元不明のアプリ」を許可するかを聞かれたら、そのブラウザに許可する
-- エミュレーターに入れるときは `pnpm dlx eas-cli@latest build:run --platform android` で、最新のビルドを入れられる
+- エミュレーターに入れるときは `pnpm dlx eas-cli@latest build:run --platform android --profile preview --latest` で、そのプロファイルの最新のビルドを入れられる
 
 ### iOS の実機（ad hoc）
 
@@ -127,7 +128,7 @@ pnpm dlx eas-cli@latest build --platform ios --profile preview-simulator
 ```
 
 ```bash
-pnpm dlx eas-cli@latest build:run --platform ios --latest
+pnpm dlx eas-cli@latest build:run --platform ios --profile preview-simulator --latest
 ```
 
 - シミュレーターにはカメラがないので、カメラで登録は見せられない
@@ -151,9 +152,9 @@ pnpm dlx eas-cli@latest build --platform android --profile preview-mock
   - アールグレイ（トワイニング、リーフ、スリランカ、ベルガモット、蒸らし 3 分）
   - ダージリン（リーフ、インド、蒸らし 3 分 30 秒）
   - アッサム（ティーバッグ、インド、蒸らし 4 分）
-- 本番の API では、デモの端末で「新規で追加 → 手入力」から3件を作り、そのまま残量の入力で在庫を足す
+- 本番の API では、デモの端末で「新規で追加 → 茶葉を探す → 手入力で登録する」から3件を作り、そのまま残量の入力で在庫を足す
   - 手入力の茶葉は、その人だけの茶葉になる。なので、デモで見せる端末のアカウントで作る
-  - ティーバッグは個数、リーフは1杯分の使用量と残りの割合を入れる。1杯分の使用量がないと、あとで「紅茶を入れる」が 409 になる
+  - ティーバッグは個数、リーフは内容量・1杯分の使用量・残りの量を入れる。1杯分の使用量がないと、あとで「紅茶を入れる」が 409 になる
 - カメラで登録して JAN コードが一致する流れを見せるには、その JAN コードを持つ共有の茶葉が要る
   - 共有の茶葉はカメラで登録の確定（`POST /registrations/confirm`）でしか作れず、アプリはまだその画面がない。できたら、撮る予定のパッケージを一度登録しておく
 - デモの端末は、アプリを入れ直したりログアウトしたりしない
@@ -174,9 +175,9 @@ pnpm dlx eas-cli@latest build --platform android --profile preview-mock
 4. カメラで登録
    - 見せたいこと：個包装を撮ると、JAN コードが一致すれば残量の入力に、一致しなければ候補の選択に進む
    - いま：カメラは動かない。仮の画面の「撮る（JAN コードが一致）」「撮る（一致しない）」のリンクで、行き先の画面だけを見せられる。候補の選択と下書きの確認も仮の画面
-   - いまのデモでは、代わりに「茶葉を探す」で名前（例「アールグレイ」）を探し、詳細から「ストックに追加」に進む。見つからないときは「手入力」で作る
+   - いまのデモでは、代わりに「茶葉を探す」で名前（例「アールグレイ」）を探し、詳細から「ストックに追加」に進む。見つからないときは、茶葉を探す画面の下の「手入力で登録する」から作る
 5. 残量の入力
-   - いま：本物の画面。ティーバッグは個数、リーフは1杯分の使用量と残りの割合を入れて保存すると、`POST /v1/lots` で在庫が足される
+   - いま：本物の画面。ティーバッグは個数、リーフは内容量・1杯分の使用量・残りの量を入れて保存すると、`POST /v1/lots` で在庫が足される
    - 開封日はまだ入れられない（#143）
 6. ストック
    - 見せたいこと：茶葉のカードの一覧（残り杯数・劣化注意）
@@ -192,5 +193,6 @@ pnpm dlx eas-cli@latest build --platform android --profile preview-mock
 
 - 起動するとエラーの画面になる：Supabase の URL か publishable key が違う。`eas env:list --environment preview` で鍵を確かめ、ビルドし直す
 - 画面は出るが、保存や検索が失敗する：本番の API が落ちている。`/health` と `/health/db` を確かめ、直らなければ `preview-mock` の端末に持ち替える
-- 「紅茶を入れる」で「淹れられませんでした」と出る：在庫が足りないか、1杯分の使用量が入っていない（409）
+- 「紅茶を入れる」で「淹れられませんでした」と出る：在庫が足りないか、1杯分の使用量が入っていない（409）。いまは入口が `preview-mock` にしかないので、偽の API の茶葉の在庫を確かめる
 - `eas build` で依存の取得に失敗する：手元で `pnpm install` が通り、`pnpm-lock.yaml` がコミット済みかを確かめる
+  - EAS のサーバーではルートの devDependencies（lefthook・Supabase の CLI）も入り、postinstall が走る。最初のビルドのログで、ここで止まっていないかを見る
