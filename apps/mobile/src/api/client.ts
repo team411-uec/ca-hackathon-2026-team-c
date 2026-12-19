@@ -45,7 +45,16 @@ const middleware: Middleware = {
         .catch(() => null);
       throw new ApiError(result.status, body);
     }
-    return result;
+    // 変えていない応答は返さない。返すと openapi-fetch が `instanceof Response` で確かめ、
+    // 実機の fetch（expo/fetch）の Response は global の Response と別物なので、エラーにされる
+    if (result === response) return undefined;
+    // やり直した応答は、global の Response に詰め直して返す。
+    // 本文は文字列で渡す（ArrayBuffer だと global の Response が UTF-8 として読まず、日本語が化ける）
+    return new Response(await result.text(), {
+      status: result.status,
+      statusText: result.statusText,
+      headers: result.headers,
+    });
   },
 
   onError({ id, error }) {
