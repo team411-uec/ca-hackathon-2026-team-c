@@ -105,6 +105,20 @@ class FakeRatingRepository:
         return rating
 
 
+class OwnerMissingRatingRepository(FakeRatingRepository):
+    """所有者の public.users の行がまだない（GET /v1/me を呼ぶ前の）状態を再現する repository。
+
+    DB では ratings.user_id の外部キー違反になる場面で、
+    実装の repository がドメインの例外 TeaOwnerNotFound に変えて送出することを前提にする。
+    """
+
+    async def upsert(self, user_id: UUID, tea_id: UUID, *, stars: int, memo: str | None):
+        from server.modules.catalog.domain.tea import TeaOwnerNotFound
+
+        self.upsert_calls.append((user_id, tea_id, stars, memo))
+        raise TeaOwnerNotFound
+
+
 class LeakyTeaRepository(FakeTeaRepository):
     """見える範囲を絞らずに全件を返す、壊れた repository。
 

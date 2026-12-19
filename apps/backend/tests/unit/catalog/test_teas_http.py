@@ -24,6 +24,7 @@ from server.shared.db import Connection, get_db
 from tests.fakes.catalog import (
     FakeRatingRepository,
     FakeTeaRepository,
+    OwnerMissingRatingRepository,
     OwnerMissingTeaRepository,
     make_tea,
 )
@@ -600,6 +601,29 @@ def test_rate_tea_rejects_stars_out_of_range(teas_api: TeasApi, stars: int) -> N
     assert teas_api.ratings.upsert_calls == []
 
 
+@pytest.mark.parametrize("stars", [True, "2", 2.0])
+def test_rate_tea_rejects_non_strict_int_stars(teas_api: TeasApi, stars: object) -> None:
+    # stars は真偽値・文字列・小数を数値として受け付けない（緩く丸め込まない）。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": stars})
+
+    assert response.status_code == 422
+    assert teas_api.ratings.upsert_calls == []
+
+
+def test_rate_tea_rejects_unknown_fields(teas_api: TeasApi) -> None:
+    # 知らない項目は黙って無視せず422にする。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": 2, "unknown": "x"})
+
+    assert response.status_code == 422
+    assert teas_api.ratings.upsert_calls == []
+
+
 def test_rate_tea_of_unknown_tea_is_404(teas_api: TeasApi) -> None:
     # 存在しない茶葉には404を返す。
     response = teas_api.client.put(f"/v1/teas/{uuid4()}/rating", json={"stars": 2})
@@ -617,3 +641,22 @@ def test_rate_tea_of_others_private_tea_is_404(teas_api: TeasApi) -> None:
 
     assert response.status_code == 404
     assert teas_api.ratings.upsert_calls == []
+
+
+def test_rate_tea_before_me_creates_users_row_is_401(teas_api: TeasApi) -> None:
+    # GET /v1/me を呼ぶ前で public.users の行がないユーザーが評価しようとしたときは、
+    # 外部キー違反の 500 ではなく、GET /v1/me と同じ 401（Bearer）を返す。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+    ratings = OwnerMissingRatingRepository()
+    app = cast(FastAPI, teas_api.client.app)
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: teas_api.repository,
+        "ratings": lambda _connection: ratings,
+    }
+    app.state.catalog = CatalogAdapters(**adapter_fields)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": 2})
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"

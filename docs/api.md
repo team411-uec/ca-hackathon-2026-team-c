@@ -36,7 +36,7 @@
 | POST | `/teas/{tea_id}/edits/{edit_id}/revert` | その編集を1つ前の値に戻す（戻す操作も履歴に残る） |
 | PUT | `/teas/{tea_id}/notes` | 自分用メモの保存（蒸らし時間の調整・口当たり・感想を含む） |
 | DELETE | `/teas/{tea_id}/notes/{field_name}` | 自分用メモを消す |
-| PUT | `/teas/{tea_id}/rating` | 星評価（1〜3）とメモ |
+| PUT | `/teas/{tea_id}/rating` | 星評価（1〜3）とメモ。本文で全体を置き換えるので、メモを省略すると保存済みのメモも消える。範囲外の星は422、見えない茶葉（存在しない・他人の専用）は404、`public.users` の行がなければ401 |
 
 ## 在庫
 

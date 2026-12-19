@@ -215,7 +215,7 @@
           "catalog"
         ],
         "summary": "Rate Tea Endpoint",
-        "description": "見える茶葉に星（1〜3）とメモを保存する。\n\n存在しない茶葉と他人の専用茶葉は区別せず 404 にする。",
+        "description": "見える茶葉に星（1〜3）とメモを保存する。\n\n存在しない茶葉と他人の専用茶葉は区別せず 404 にする。\npublic.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、\nGET /v1/me と同じく 401 を返す。",
         "operationId": "rate_tea_endpoint_v1_teas__tea_id__rating_put",
         "security": [
           {
@@ -1531,12 +1531,13 @@
             "title": "Memo"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "stars"
         ],
         "title": "RatingRequest",
-        "description": "PUT /teas/{tea_id}/rating の本文。"
+        "description": "PUT /teas/{tea_id}/rating の本文。知らない項目は 422 にする。"
       },
       "RatingResponse": {
         "properties": {

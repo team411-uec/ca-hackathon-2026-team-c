@@ -42,6 +42,8 @@ async def rate_tea(
     ------
     TeaNotFound
         茶葉が存在しないか、他人の専用茶葉のとき（両者を区別しない）。
+    TeaOwnerNotFound
+        user_id の public.users の行がまだないとき（ratings.upsert から伝わる）。
     """
     tea = await teas.get(tea_id)
     if tea is None or not is_visible_to(tea.owner_user_id, user_id):

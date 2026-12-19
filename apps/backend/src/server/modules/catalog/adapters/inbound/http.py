@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 from server.modules.catalog.application.create_private_tea import create_private_tea
 from server.modules.catalog.application.rate_tea import rate_tea
@@ -170,9 +170,11 @@ async def create_tea_endpoint(
 
 
 class RatingRequest(BaseModel):
-    """PUT /teas/{tea_id}/rating の本文。"""
+    """PUT /teas/{tea_id}/rating の本文。知らない項目は 422 にする。"""
 
-    stars: Annotated[int, Field(ge=1, le=3)]
+    model_config = ConfigDict(extra="forbid")
+
+    stars: Annotated[StrictInt, Field(ge=1, le=3)]
     memo: str | None = None
 
     @field_validator("memo")
@@ -223,6 +225,8 @@ async def rate_tea_endpoint(
     """見える茶葉に星（1〜3）とメモを保存する。
 
     存在しない茶葉と他人の専用茶葉は区別せず 404 にする。
+    public.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、
+    GET /v1/me と同じく 401 を返す。
     """
     try:
         rating = await rate_tea(
@@ -235,4 +239,10 @@ async def rate_tea_endpoint(
         )
     except TeaNotFound:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tea not found") from None
+    except TeaOwnerNotFound:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
     return RatingResponse.of(rating)

@@ -121,3 +121,21 @@ def test_upsert_allows_omitting_memo(database_url: str) -> None:
         assert rating.memo is None
 
     _run_in_rolled_back_transaction(database_url, scenario)
+
+
+def test_upsert_raises_tea_owner_not_found_without_a_users_row(database_url: str) -> None:
+    # GET /v1/me を呼ぶ前（public.users の行がない）ユーザーが評価すると、
+    # 外部キー違反をそのまま出さず、ドメインの例外 TeaOwnerNotFound にする。
+    from server.modules.catalog.adapters.outbound.pg_rating_repository import PgRatingRepository
+    from server.modules.catalog.domain.tea import TeaOwnerNotFound
+
+    stranger = uuid4()
+
+    async def scenario(connection: Connection) -> None:
+        tea_id = await _insert_tea(connection)
+        repository = PgRatingRepository(connection)
+
+        with pytest.raises(TeaOwnerNotFound):
+            await repository.upsert(stranger, tea_id, stars=2, memo=None)
+
+    _run_in_rolled_back_transaction(database_url, scenario)

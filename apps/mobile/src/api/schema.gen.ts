@@ -98,6 +98,8 @@ export interface paths {
          * @description 見える茶葉に星（1〜3）とメモを保存する。
          *
          *     存在しない茶葉と他人の専用茶葉は区別せず 404 にする。
+         *     public.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、
+         *     GET /v1/me と同じく 401 を返す。
          */
         put: operations["rate_tea_endpoint_v1_teas__tea_id__rating_put"];
         post?: never;
@@ -504,7 +506,7 @@ export interface components {
         };
         /**
          * RatingRequest
-         * @description PUT /teas/{tea_id}/rating の本文。
+         * @description PUT /teas/{tea_id}/rating の本文。知らない項目は 422 にする。
          */
         RatingRequest: {
             /** Stars */

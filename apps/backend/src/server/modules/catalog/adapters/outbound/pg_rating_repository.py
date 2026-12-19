@@ -2,7 +2,10 @@
 
 from uuid import UUID
 
+from psycopg.errors import ForeignKeyViolation
+
 from server.modules.catalog.domain.rating import Rating
+from server.modules.catalog.domain.tea import TeaOwnerNotFound
 from server.shared.db import Connection
 
 _UPSERT = """
@@ -38,10 +41,18 @@ class PgRatingRepository:
         -------
         Rating
             保存した星評価。
+
+        Raises
+        ------
+        TeaOwnerNotFound
+            user_id の public.users の行がない（外部キー違反）。
         """
-        cursor = await self._connection.execute(
-            _UPSERT, {"user_id": user_id, "tea_id": tea_id, "stars": stars, "memo": memo}
-        )
+        try:
+            cursor = await self._connection.execute(
+                _UPSERT, {"user_id": user_id, "tea_id": tea_id, "stars": stars, "memo": memo}
+            )
+        except ForeignKeyViolation as error:
+            raise TeaOwnerNotFound from error
         row = await cursor.fetchone()
         if row is None:  # pragma: no cover - insert ... returning は必ず1行返す
             raise RuntimeError("ratings への upsert が行を返さなかった")
