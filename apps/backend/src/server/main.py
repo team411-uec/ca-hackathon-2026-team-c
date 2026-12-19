@@ -26,6 +26,11 @@ from server.modules.inventory.adapters.outbound.pg_tip_repository import PgTipRe
 from server.modules.inventory.adapters.outbound.system_clock import SystemClock
 from server.modules.inventory.ports import InventoryAdapters
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
+from server.modules.recommendation.adapters.outbound.pg_refresh_store import PgRefreshStore
+from server.modules.recommendation.adapters.outbound.pg_stock_reader import PgStockReader
+from server.modules.recommendation.adapters.outbound.system_clock import (
+    SystemClock as RecommendationClock,
+)
 from server.modules.recommendation.ports import RecommendationAdapters
 from server.shared.db import Db, close_pool
 
@@ -77,7 +82,9 @@ def create_app() -> FastAPI:
         tips=PgTipRepository,
         clock=SystemClock(),
     )
-    app.state.recommendation = RecommendationAdapters()
+    app.state.recommendation = RecommendationAdapters(
+        stock=PgStockReader, refreshes=PgRefreshStore, clock=RecommendationClock()
+    )
     app.state.account = AccountAdapters(users=PgUserRepository)
 
     app.include_router(health)
