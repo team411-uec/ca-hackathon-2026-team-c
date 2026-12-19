@@ -6,9 +6,10 @@
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from functools import partial
-from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, FastAPI
+from httpx import AsyncClient
+from pydantic import SecretStr
 
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.ports import AccountAdapters
@@ -31,9 +32,6 @@ from server.modules.recommendation.adapters.inbound import http as recommendatio
 from server.modules.recommendation.ports import RecommendationAdapters
 from server.shared.db import Connection, Db, close_pool
 
-if TYPE_CHECKING:
-    from httpx import AsyncClient
-
 health = APIRouter(tags=["health"])
 
 
@@ -54,6 +52,34 @@ def build_registration_photo_saver(*, http: AsyncClient, expires_in_seconds: int
     """
     client = StorageHttpClient(http=http, expires_in_seconds=expires_in_seconds)
     return ImageStorage(client=client).save_photo
+
+
+@asynccontextmanager
+async def open_registration_photo_saver(
+    *, supabase_url: str, service_role_key: SecretStr, expires_in_seconds: int
+) -> AsyncGenerator[SavePhoto]:
+    """写真保存用の HTTP クライアントを開き、コンテキストの終了時に閉じる。
+
+    Parameters
+    ----------
+    supabase_url : str
+        Supabase プロジェクトの URL。
+    service_role_key : SecretStr
+        Storage を操作するためのサービスロールキー。
+    expires_in_seconds : int
+        署名付き URL の有効期間（秒）。
+
+    Yields
+    ------
+    SavePhoto
+        開いている HTTP クライアントを使って写真を保存する非同期関数。
+    """
+    key = service_role_key.get_secret_value()
+    async with AsyncClient(
+        base_url=supabase_url,
+        headers={"apikey": key, "Authorization": f"Bearer {key}"},
+    ) as http:
+        yield build_registration_photo_saver(http=http, expires_in_seconds=expires_in_seconds)
 
 
 def build_registration_jan_search(
