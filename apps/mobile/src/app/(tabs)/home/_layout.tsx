@@ -1,10 +1,6 @@
 import { Stack } from 'expo-router';
 
 export default function HomeLayout() {
-  return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: 'ホーム' }} />
-      <Stack.Screen name="mood" options={{ title: '気分を選ぶ' }} />
-    </Stack>
-  );
+  // ホームも気分選択も、見出しは画面の中に自分で出すので、Stack の見出しは消す
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

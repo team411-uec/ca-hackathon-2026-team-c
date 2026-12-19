@@ -9,6 +9,8 @@ type RecommendationCardProps = {
   /** 茶葉を押したとき。茶葉の詳細へ移る */
   onPressTea: (teaId: string) => void;
   title?: string;
+  /** 見出しを出さず、茶葉の行だけを出すとき false */
+  showTitle?: boolean;
   /** 見出しの下線を左の壁から引くための負のマージンなど */
   className?: string;
 };
@@ -18,11 +20,12 @@ export function RecommendationCard({
   teas,
   onPressTea,
   title = '本日のおすすめ',
+  showTitle = true,
   className = '',
 }: RecommendationCardProps) {
   return (
     <View className={`gap-3 ${className}`}>
-      <SectionHeading title={title} />
+      {showTitle && <SectionHeading title={title} />}
       <View className="gap-1 pl-6">
         {teas.map((tea) => (
           <Pressable
