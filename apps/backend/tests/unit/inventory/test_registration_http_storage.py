@@ -33,7 +33,8 @@ def test_registration_route_uses_the_lifespan_photo_saver(monkeypatch, storage_a
     jan_search = AsyncMock(return_value="tea-1")
     monkeypatch.setattr(main, "build_registration_jan_search", Mock(return_value=jan_search))
     app = create_app()
-    app.dependency_overrides[get_db] = Mock(return_value=Mock())
+    fake_db = Mock()
+    app.dependency_overrides[get_db] = lambda: fake_db
     configure_registration(
         app,
         authenticate=AsyncMock(return_value=USER_ID),
