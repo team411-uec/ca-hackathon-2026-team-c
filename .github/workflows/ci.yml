@@ -57,6 +57,11 @@ jobs:
               - '.github/workflows/ci.yml'
             backend:
               - 'apps/backend/**'
+              # アプリの API の型を手で直したり、コンフリクトの解消で崩したりしたときも、書き出しと比べる
+              - 'apps/mobile/src/api/openapi.json'
+              - 'apps/mobile/src/api/schema.gen.ts'
+              # マイグレーションが変わると repository の SQL が壊れることがあるので、統合テストも流す
+              - 'packages/supabase/**'
               - '.prototools'
               - '.github/workflows/ci.yml'
             supabase:
@@ -100,6 +105,11 @@ jobs:
       run:
         working-directory: apps/backend
     steps:
+      # Supabase のポート（54320〜54329）を、外向きの通信に一時的に割り当てられるポートから外す。
+      # 外さないと、たまたまどこかの通信が 54322 番を使っていて、DB を起動できないことがある
+      - name: Reserve Supabase ports
+        working-directory: ${{ github.workspace }}
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
       - name: Checkout
         working-directory: ${{ github.workspace }}
@@ -120,16 +130,54 @@ jobs:
       - run: uv run ty check
       # モジュールの依存のルール（docs/backend.md）
       - run: uv run lint-imports
-      # DB を使う統合テスト（integration）は DATABASE_URL がないのでスキップされる
-      - run: uv run pytest
+      # Supabase CLI と openapi-typescript を使うため
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      # API を変えたのに、アプリの API の型（openapi.json・schema.gen.ts）を書き出し直していなければ落とす
+      - name: Check API types are up to date
+        working-directory: .
+        run: |
+          (cd apps/backend && uv run python scripts/export_openapi.py)
+          (cd apps/mobile && pnpm gen:api)
+          # 消したファイルが作り直された（追跡されていない）場合も見つけるため、git diff ではなく git status で見る
+          changed=$(git status --porcelain -- apps/mobile/src/api/openapi.json apps/mobile/src/api/schema.gen.ts)
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            git diff -- apps/mobile/src/api/openapi.json apps/mobile/src/api/schema.gen.ts | head -50
+            echo "::error::アプリの API の型が古い。apps/backend で uv run python scripts/export_openapi.py、apps/mobile で pnpm gen:api を流してコミットする"
+            exit 1
+          fi
+      # 統合テスト（integration）のために、ローカルの Supabase を DB だけ起動する。マイグレーションもここで当たる
+      - name: Start Supabase (DB only)
+        working-directory: .
+        run: pnpm exec supabase --workdir packages start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      # DB につながらないと統合テストは黙ってスキップされ、終了コードは 0 のままになる。
+      # なので、スキップが1件でもあれば失敗にする
+      - name: Test
+        shell: bash
         env:
           HYPOTHESIS_PROFILE: ci
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_JWKS_URL: http://127.0.0.1:54321/auth/v1/.well-known/jwks.json
+        run: |
+          # 色が付くと行頭が SKIPPED にならないので、色を切る。-rfEs で失敗とスキップの一覧を出す
+          uv run pytest -rfEs --color=no | tee pytest.log
+          if grep -q '^SKIPPED' pytest.log; then
+            echo "::error::スキップされたテストがある。CI ではすべてのテストを流す（DB に接続できていないなど）"
+            exit 1
+          fi
 
   supabase:
     needs: changes
     if: needs.changes.outputs.supabase == 'true'
     runs-on: ubuntu-latest
     steps:
+      # Supabase のポート（54320〜54329）を、外向きの通信に一時的に割り当てられるポートから外す。
+      # 外さないと、たまたまどこかの通信が 54322 番を使っていて、DB を起動できないことがある
+      - name: Reserve Supabase ports
+        working-directory: ${{ github.workspace }}
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # このリポジトリは SHA-256 形式で、actions/checkout が未対応のため git を直接使う
       - name: Checkout
         working-directory: ${{ github.workspace }}

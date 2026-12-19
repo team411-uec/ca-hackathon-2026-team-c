@@ -1,0 +1,7 @@
+# イメージに入れるのは pyproject.toml・uv.lock・README.md・src/ だけ
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+**/__pycache__

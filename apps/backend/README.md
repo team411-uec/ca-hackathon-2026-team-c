@@ -56,6 +56,33 @@ Supabaseを停止
 pnpm exec supabase --workdir packages stop
 ```
 
+### マイグレーション
+
+スキーマは `packages/supabase/migrations/` 配下の SQL ファイルで管理する（`packages/supabase/`）。
+ファイル名の日時順にすべて実行される。
+
+マイグレーションを空の DB に当て直す（新しいマイグレーションを追加したときもこれで反映する）。
+
+```bash
+pnpm exec supabase --workdir packages db reset
+```
+
+当てた内容に問題がないか確認する（CI でも実行している）。
+
+```bash
+pnpm exec supabase --workdir packages db lint
+```
+
+新しいマイグレーションを追加するときは、以下のコマンドで日時の付いたファイルを作る。
+
+```bash
+pnpm exec supabase --workdir packages migration new <説明>
+```
+
+`apps/backend/tests/integration/` 配下の統合テスト（`pytest.mark.integration`）は、
+ここで作ったテーブルに対して実DBで検証する。手元では `DATABASE_URL` に接続できないと
+自動でスキップされるが、CI ではスキップすると失敗する（#92）。
+
 ### APIサーバ
 
 APIサーバの操作は`apps/backend`ディレクトリで行う．
@@ -72,3 +99,8 @@ uv run fastapi dev src/server/main.py --host 0.0.0.0
 - ヘルスチェック: http://127.0.0.1:8000/health
 - DB 接続確認: http://127.0.0.1:8000/health/db
 - OpenAPI: http://127.0.0.1:8000/openapi.json
+
+## 本番へのデプロイ
+
+本番は OCI の VM で、`Dockerfile` のイメージと Caddy を Docker Compose で動かす．
+手順は [docs/deploy-oci.md](../../docs/deploy-oci.md)，構成ファイルは [deploy/](../../deploy/) にある．

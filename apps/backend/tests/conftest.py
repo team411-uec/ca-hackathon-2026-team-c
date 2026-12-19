@@ -36,7 +36,11 @@ settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "dev"))
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(app) as test_client:
+    # psycopg の非同期接続は Windows の既定（ProactorEventLoop）で動かないため、
+    # SelectorEventLoop を明示する（SelectorEventLoop は Linux・macOS の既定と同じ実装）
+    with TestClient(
+        app, backend_options={"loop_factory": asyncio.SelectorEventLoop}
+    ) as test_client:
         yield test_client
 
 
@@ -60,6 +64,8 @@ def storage_settings() -> tuple[str, str]:
     """統合テスト用の Supabase Storage の設定。無ければそのテストをスキップする。"""
     try:
         settings_ = get_settings()
-        return settings_.supabase_url, settings_.supabase_service_role_key.get_secret_value()
     except ValidationError:
         pytest.skip("SUPABASE_URL・SUPABASE_SERVICE_ROLE_KEY が設定されていない")
+    if settings_.supabase_service_role_key is None:
+        pytest.skip("SUPABASE_SERVICE_ROLE_KEY が設定されていない")
+    return str(settings_.supabase_url), settings_.supabase_service_role_key.get_secret_value()
