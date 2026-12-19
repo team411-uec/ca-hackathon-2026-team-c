@@ -42,6 +42,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "茶葉のパッケージの写真を選んで登録するために、写真を使います",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "今いる場所の気温に合わせて紅茶をおすすめするために、位置情報を使います"

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { fn } from 'storybook/test';
 
-import { registrationFixture, resolvePhotoRegistration } from '../registration-photo';
+import { registrationFixture, resolvePhotoRegistration } from '../logic/registration-photo';
 import { PhotoRegistrationPreview } from './photo-registration-preview';
 
 const meta = {

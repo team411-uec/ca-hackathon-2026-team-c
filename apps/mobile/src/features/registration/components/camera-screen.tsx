@@ -1,13 +1,15 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 
-import { resolvePhotoRegistration } from '../registration-photo';
-import { UnderlineButton } from '@/components/ui/underline-button';
+import { analyzeAvailable, useAnalyzePhoto } from '../hooks/use-analyze-photo';
 import { useRegistrationFlow } from '../hooks/use-registration-flow';
 import { PhotoRegistrationPreview } from './photo-registration-preview';
+
+/** カメラの映像の代わりに、濃い背景の上へ出す案内文 */
+const guideText = 'px-6 text-center font-mincho text-overlay text-guide';
 
 export function CameraScreen() {
   const camera = useRef<CameraView>(null);
@@ -19,7 +21,8 @@ export function CameraScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [permission, requestPermission] = useCameraPermissions();
-  const { update } = useRegistrationFlow();
+  const { update, reset } = useRegistrationFlow();
+  const analyze = useAnalyzePhoto();
 
   useFocusEffect(
     useCallback(() => {
@@ -39,8 +42,10 @@ export function CameraScreen() {
     lock.current = true;
     setBusy(true);
     setError('');
+    AccessibilityInfo.announceForAccessibility('写真を読み取っています');
     try {
-      const code =
+      // 撮る直前に見えていた JAN。写真そのものから読めなかったときの代わりにする
+      const seen =
         !library && jan.current && Date.now() - jan.current.time < 1800
           ? jan.current.value
           : undefined;
@@ -54,11 +59,13 @@ export function CameraScreen() {
       }
       if (!uri) throw new Error();
       if (!active.current) return;
-      if (!__DEV__) {
-        setError('写真解析は現在利用できません。手入力してください。');
-        return;
-      }
-      const { href, ...selection } = resolvePhotoRegistration(code);
+      // 構え直しても取りこぼさないよう、撮った写真・選んだ写真そのものからも JAN を探す
+      const [found] = await scanFromURLAsync(uri, ['ean13', 'ean8']).catch(() => []);
+      const code = found?.data ?? seen;
+      const { href, ...selection } = await analyze.mutateAsync({ photoUri: uri, janCode: code });
+      if (!active.current) return;
+      // 前の登録の途中の値を残さないよう、空にしてから入れる
+      reset();
       update({ photoUri: uri, janCode: code, ...selection });
       router.push(href);
     } catch {
@@ -73,13 +80,18 @@ export function CameraScreen() {
     <PhotoRegistrationPreview
       ready={ready}
       busy={busy}
-      error={error}
+      unavailable={!analyzeAvailable}
+      error={analyzeAvailable ? error : '写真の読み取りは、まだ使えません。手入力してください。'}
       onBack={() => router.back()}
       onCapture={() => void readPhoto(false)}
       onChoose={() => void readPhoto(true)}
       onManual={() => router.push('/stock/add/manual')}
     >
-      {permission?.granted && focused ? (
+      {!analyzeAvailable ? (
+        <View className="flex-1 items-center justify-center">
+          <Text className={guideText}>いまは使えません</Text>
+        </View>
+      ) : permission?.granted && focused ? (
         <CameraView
           ref={camera}
           style={{ flex: 1 }}
@@ -93,11 +105,20 @@ export function CameraScreen() {
           }}
         />
       ) : (
+        // 濃い背景の上なので、黒い文字の UnderlineButton は使えない。案内文と同じ明るい色にする
         <View className="flex-1 items-center justify-center">
           {permission?.canAskAgain ? (
-            <UnderlineButton title="カメラの使用を許可" onPress={() => void requestPermission()} />
+            <Pressable
+              onPress={() => void requestPermission()}
+              accessibilityRole="button"
+              className="min-h-11 justify-center border-b border-guide px-2 active:opacity-60"
+            >
+              <Text className="font-mincho text-overlay text-guide">カメラの使用を許可</Text>
+            </Pressable>
           ) : (
-            <Text>{permission ? '設定からカメラの使用を許可してください' : 'カメラを確認中'}</Text>
+            <Text className={guideText}>
+              {permission ? '設定からカメラの使用を許可してください' : 'カメラを確認中'}
+            </Text>
           )}
         </View>
       )}
