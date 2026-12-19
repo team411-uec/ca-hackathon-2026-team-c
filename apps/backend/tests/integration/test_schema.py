@@ -90,3 +90,40 @@ def test_teas_rejects_rarity_out_of_range(database_url: str) -> None:
         pytest.raises(psycopg.errors.CheckViolation),
     ):
         connection.execute("insert into teas (name, form, rarity) values ('t', 'leaf', 99)")
+
+
+# teas.body（コク）は 1〜3 以外を拒否する（issue #113）
+def test_teas_rejects_body_out_of_range(database_url: str) -> None:
+    with (
+        psycopg.connect(database_url) as connection,
+        pytest.raises(psycopg.errors.CheckViolation),
+    ):
+        connection.execute("insert into teas (name, form, body) values ('t', 'leaf', 0)")
+
+
+# teas.astringency（渋み）は 1〜3 以外を拒否する（issue #113）
+def test_teas_rejects_astringency_out_of_range(database_url: str) -> None:
+    with (
+        psycopg.connect(database_url) as connection,
+        pytest.raises(psycopg.errors.CheckViolation),
+    ):
+        connection.execute("insert into teas (name, form, astringency) values ('t', 'leaf', 4)")
+
+
+# teas.sweetness（甘み）は 1〜3 以外を拒否する（issue #113）
+def test_teas_rejects_sweetness_out_of_range(database_url: str) -> None:
+    with (
+        psycopg.connect(database_url) as connection,
+        pytest.raises(psycopg.errors.CheckViolation),
+    ):
+        connection.execute("insert into teas (name, form, sweetness) values ('t', 'leaf', -1)")
+
+
+# teas.body・astringency・sweetness は NULL を受け付ける（issue #113の完了条件）
+def test_teas_allows_null_body_astringency_sweetness(database_url: str) -> None:
+    with psycopg.connect(database_url) as connection:
+        connection.execute(
+            "insert into teas (name, form, body, astringency, sweetness)"
+            " values ('t', 'leaf', NULL, NULL, NULL)"
+        )
+        connection.rollback()

@@ -4,8 +4,8 @@ import httpx
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from server.modules.inventory.adapters.outbound.yahoo_product_lookup import YahooProductLookup
 
+from server.modules.inventory.adapters.outbound.yahoo_product_lookup import YahooProductLookup
 from server.modules.inventory.ports import ProductInfo, ProductLookup
 
 
