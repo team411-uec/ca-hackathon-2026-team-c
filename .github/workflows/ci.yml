@@ -147,10 +147,11 @@ jobs:
             echo "::error::アプリの API の型が古い。apps/backend で uv run python scripts/export_openapi.py、apps/mobile で pnpm gen:api を流してコミットする"
             exit 1
           fi
-      # 統合テスト（integration）のために、ローカルの Supabase を DB だけ起動する。マイグレーションもここで当たる
-      - name: Start Supabase (DB only)
+      # 統合テスト（integration）のために、ローカルの Supabase を DB・Storage だけ起動する。マイグレーションもここで当たる
+      # Storage は Kong 経由（SUPABASE_URL）で呼ぶため、storage-api に加えて kong・imgproxy も起動する
+      - name: Start Supabase (DB + Storage)
         working-directory: .
-        run: pnpm exec supabase --workdir packages start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: pnpm exec supabase --workdir packages start -x gotrue,realtime,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       # DB につながらないと統合テストは黙ってスキップされ、終了コードは 0 のままになる。
       # なので、スキップが1件でもあれば失敗にする
       - name: Test
@@ -160,6 +161,8 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
           SUPABASE_URL: http://127.0.0.1:54321
           SUPABASE_JWKS_URL: http://127.0.0.1:54321/auth/v1/.well-known/jwks.json
+          # ローカル Supabase 共通の既定 service_role キー（固定値、秘密情報ではない）
+          SUPABASE_SERVICE_ROLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
         run: |
           # 色が付くと行頭が SKIPPED にならないので、色を切る。-rfEs で失敗とスキップの一覧を出す
           uv run pytest -rfEs --color=no | tee pytest.log
