@@ -95,7 +95,9 @@ async def _insert_tea(
     )
     row = await cursor.fetchone()
     assert row is not None
-    return row[0]
+    value = row[0]
+    assert isinstance(value, UUID)
+    return value
 
 
 async def _insert_leaf_lot(
