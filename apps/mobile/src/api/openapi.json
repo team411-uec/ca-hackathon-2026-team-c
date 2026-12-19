@@ -384,6 +384,53 @@
         }
       }
     },
+    "/v1/registrations/confirm": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Confirm Registration Endpoint",
+        "description": "選んだ茶葉、または新しい共有の茶葉に在庫を作る。\n\n見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401、\n新しい茶葉の JAN が登録済みの共有の茶葉と同じなら 409。",
+        "operationId": "confirm_registration_endpoint_v1_registrations_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationConfirmBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/server__modules__inventory__adapters__inbound__http__LotResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/recommendations": {
       "get": {
         "tags": [
@@ -1514,6 +1561,171 @@
         ],
         "title": "RefreshRequest",
         "description": "POST /recommendations の本文。提案し直すときの条件。"
+      },
+      "RegistrationConfirmBody": {
+        "properties": {
+          "tea_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tea Id"
+          },
+          "new_tea": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewTeaRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ai_draft": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Ai Draft",
+            "description": "analyze が返した下書き（直した項目を編集として残す）"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "ティーバッグの個数"
+          },
+          "total_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total G",
+            "description": "リーフの全体量(g)"
+          },
+          "remaining_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Ratio",
+            "description": "リーフの残りの割合（0〜1）"
+          },
+          "grams_per_cup": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams Per Cup",
+            "description": "1杯分の使用量(g)"
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "can",
+                  "zip_bag",
+                  "clip_bag",
+                  "box",
+                  "sachet"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "opened_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RegistrationConfirmBody",
+        "description": "POST /registrations/confirm の本文。\n\n既存の茶葉の tea_id か、新しい茶葉の new_tea の、ちょうど一方を送る。\n在庫の項目は POST /lots と同じ。"
       },
       "SuggestionResponse": {
         "properties": {

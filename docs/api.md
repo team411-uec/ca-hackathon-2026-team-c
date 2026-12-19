@@ -23,6 +23,17 @@
 | POST | `/registrations/analyze` | 写真（multipart）と任意の JANコードを送ると、一致した茶葉・類似候補・新しい茶葉の下書きを返す。AI の読み取りは1人1日8回まで。全ユーザー合計の月の上限に達したら読み取りをしない |
 | POST | `/registrations/confirm` | 選んだ茶葉（または下書きを修正したもの）と個数・残りの割合で在庫を登録する |
 
+### 登録の確定（`POST /registrations/confirm`）
+
+- 本文は、既存の茶葉を選んだときの `tea_id` か、新しい茶葉の `new_tea` の、ちょうど一方を送る。両方・どちらもないのは 422
+- `new_tea` は確認画面で確定した茶葉の値。`name`（空白だけは不可）と `form`（`leaf`・`teabag`）が必須で、ほかは `POST /teas` と同じ任意項目。知らない項目は 422
+- `ai_draft` は `analyze` が返した下書き（任意。AI が使えず手入力で埋めたときは省く）。`new_tea` と下書きで値が違う項目を、登録したユーザーによる編集として `tea_edits` に残す。下書きにない項目は残さない
+- 新しい茶葉は共有の茶葉（`owner_user_id` が NULL）として作る
+- 在庫の項目（`count`・`total_g`・`remaining_ratio`・`grams_per_cup`・`container`・`purchased_on`・`opened_on`）と、その検査は `POST /lots` と同じ。茶葉と在庫は1つのトランザクションで作り、在庫の入力が不正なら茶葉も作らない
+- 返すのは作った在庫（201、`POST /lots` と同じ形）。見えない茶葉は 404、`public.users` の行がなければ 401
+- 新しい茶葉の `jan_code` が、登録済みの共有の茶葉と同じなら 409（共有の茶葉の JAN は重複できない）。アプリはその JAN で茶葉を探し直し、既存の茶葉として登録するよう案内する
+- 写真の保存（`tea_images`）と説明文の埋め込みは、まだ行わない（後の issue で足す）
+
 ## 茶葉
 
 | メソッド | パス | 内容 |
