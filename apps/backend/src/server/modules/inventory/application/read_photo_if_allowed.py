@@ -4,6 +4,7 @@ from server.modules.inventory.domain.package_label import PackageLabelDraft
 from server.modules.inventory.domain.photo_reading import (
     InvalidPhotoReadingResponse,
     PhotoReadingResult,
+    PhotoReadingUnavailable,
 )
 from server.modules.inventory.domain.wrapper_tea import WrapperTeaDraft
 
@@ -26,14 +27,15 @@ async def read_photo_if_allowed(
     -------
     PhotoReadingResult
         読み取りが許可されていれば下書きを返す。上限到達時は下書きなしで
-        ai_disabled を True にする。モデルの応答が不正なら fallback を manual にする。
+        ai_disabled を True にする。モデルの応答が不正なときや、時間切れ・モデルの提供終了で
+        読み取れなかったときは fallback を manual にする。
     """
     if not ai_allowed:
         return PhotoReadingResult(draft=None, ai_disabled=True)
 
     try:
         draft = await read()
-    except InvalidPhotoReadingResponse:
+    except InvalidPhotoReadingResponse, PhotoReadingUnavailable:
         return PhotoReadingResult(draft=None, ai_disabled=False, fallback="manual")
 
     return PhotoReadingResult(draft=draft, ai_disabled=False)
