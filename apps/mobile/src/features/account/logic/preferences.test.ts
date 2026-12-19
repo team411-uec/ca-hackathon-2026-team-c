@@ -12,7 +12,7 @@ describe('canSavePreferences', () => {
 
   it('味が1つでも未選択なら、保存できない', () => {
     expect(
-      canSavePreferences({ aromas: ['floral'], body: 2, astringency: null, sweetness: 3 }),
+      canSavePreferences({ aromas: ['floral' as const], body: 2, astringency: null, sweetness: 3 }),
     ).toBe(false);
   });
 

@@ -1,8 +1,10 @@
 import { Pressable, Text, View } from 'react-native';
 
-const LEVELS = [1, 2, 3] as const;
+import type { PreferenceLevel } from '../logic/preferences';
 
-export type PreferenceLevel = (typeof LEVELS)[number];
+const LEVELS: PreferenceLevel[] = [1, 2, 3];
+
+export type { PreferenceLevel };
 
 type PreferenceScaleProps = {
   /** 項目名（例: コク） */

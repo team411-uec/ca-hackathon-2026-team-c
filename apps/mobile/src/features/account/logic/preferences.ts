@@ -2,9 +2,20 @@
 
 export type PreferenceLevel = 1 | 2 | 3;
 
+/** 好きな香りの選択肢のキー（docs/api.md の PUT /me/preferences の8種類）。表示の名前と色は aroma-selector が持つ */
+export type AromaKey =
+  | 'floral'
+  | 'fruity'
+  | 'honey'
+  | 'green'
+  | 'roasty'
+  | 'smoky'
+  | 'spicy'
+  | 'woody';
+
 export type PreferencesDraft = {
-  /** 好きな香りのキー。空でもよい（docs/api.md の PUT /me/preferences） */
-  aromas: string[];
+  /** 好きな香り。空でもよい（docs/api.md の PUT /me/preferences） */
+  aromas: AromaKey[];
   /** まだ選んでいなければ null */
   body: PreferenceLevel | null;
   astringency: PreferenceLevel | null;

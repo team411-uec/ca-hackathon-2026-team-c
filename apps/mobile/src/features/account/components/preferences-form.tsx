@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import type { PreferencesDraft } from '../logic/preferences';
-import { AromaSelector, type AromaKey } from './aroma-selector';
+import { AromaSelector } from './aroma-selector';
 import { PreferenceScale } from './preference-scale';
 
 type PreferencesFormProps = {
@@ -27,10 +27,7 @@ export function PreferencesForm({ value, onChange, className = '' }: Preferences
         <Text className="font-mincho text-subtitle text-ink" accessibilityRole="header">
           香り
         </Text>
-        <AromaSelector
-          value={value.aromas as AromaKey[]}
-          onChange={(aromas) => onChange({ ...value, aromas })}
-        />
+        <AromaSelector value={value.aromas} onChange={(aromas) => onChange({ ...value, aromas })} />
       </View>
 
       {TASTES.map(({ field, label, minLabel, maxLabel }) => (

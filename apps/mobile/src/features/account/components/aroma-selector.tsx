@@ -1,7 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 
+import type { AromaKey } from '../logic/preferences';
+
 /** 好きな香りの選択肢。並びは画面の表示順 */
-export const AROMAS = [
+export const AROMAS: { key: AromaKey; label: string }[] = [
   { key: 'floral', label: '花' },
   { key: 'fruity', label: '果実' },
   { key: 'honey', label: '蜜' },
@@ -10,9 +12,9 @@ export const AROMAS = [
   { key: 'smoky', label: '燻製' },
   { key: 'spicy', label: 'スパイス' },
   { key: 'woody', label: '木' },
-] as const;
+];
 
-export type AromaKey = (typeof AROMAS)[number]['key'];
+export type { AromaKey };
 
 // NativeWind はクラス名を文字列のまま探すので、色のクラスは組み立てずに書き切る
 const BAR_CLASS: Record<AromaKey, string> = {
