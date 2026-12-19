@@ -31,6 +31,18 @@ class SimilarTeaFinder(Protocol):
     async def find_similar(self, embedding: list[float], *, limit: int) -> list[SimilarTea]: ...
 
 
+class TeaNoteRepository(Protocol):
+    """ユーザーの自分用メモ（user_tea_notes）を項目ごとに保存・削除してほしい。"""
+
+    async def set(self, user_id: UUID, tea_id: UUID, field_name: str, value: str) -> None:
+        """同じユーザー・茶葉・項目のメモがあれば上書きする。"""
+        ...
+
+    async def delete(self, user_id: UUID, tea_id: UUID, field_name: str) -> None:
+        """メモを削除する。もともと無くてもエラーにしない。"""
+        ...
+
+
 class TeaRepository(Protocol):
     """茶葉（teas）を探す・読む・手入力で作ってほしい。"""
 
@@ -60,3 +72,4 @@ class CatalogAdapters:
     """
 
     teas: Callable[[Connection], TeaRepository]
+    notes: Callable[[Connection], TeaNoteRepository]

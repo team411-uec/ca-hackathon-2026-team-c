@@ -85,6 +85,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teas/{tea_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Tea Note Endpoint
+         * @description 見える茶葉に自分用メモを保存する。見えない茶葉は404、使えない項目名・値は422。
+         */
+        put: operations["save_tea_note_endpoint_v1_teas__tea_id__notes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teas/{tea_id}/notes/{field_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Tea Note Endpoint
+         * @description 見える茶葉から自分用メモを消す。見えない茶葉は404、使えない項目名は422。
+         */
+        delete: operations["delete_tea_note_endpoint_v1_teas__tea_id__notes__field_name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/lots": {
         parameters: {
             query?: never;
@@ -481,6 +521,16 @@ export interface components {
             description?: string | null;
         };
         /**
+         * NoteRequest
+         * @description PUT /teas/{tea_id}/notes の本文。使える項目名は NOTEABLE_FIELDS を参照。
+         */
+        NoteRequest: {
+            /** Field Name */
+            field_name: string;
+            /** Value */
+            value: number | string;
+        };
+        /**
          * RecommendationsResponse
          * @description おすすめの候補と、その日まだ提案し直せるか。
          */
@@ -831,6 +881,69 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TeaResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_tea_note_endpoint_v1_teas__tea_id__notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tea_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tea_note_endpoint_v1_teas__tea_id__notes__field_name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tea_id: string;
+                field_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

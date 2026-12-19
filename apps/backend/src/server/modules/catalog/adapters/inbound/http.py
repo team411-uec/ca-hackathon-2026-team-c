@@ -8,9 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from server.modules.catalog.application.create_private_tea import create_private_tea
+from server.modules.catalog.application.delete_tea_note import delete_tea_note
+from server.modules.catalog.application.save_tea_note import save_tea_note
 from server.modules.catalog.application.search_teas import search_teas
 from server.modules.catalog.application.show_tea import show_tea
 from server.modules.catalog.domain.tea import NewTea, Tea, TeaNotFound, TeaOwnerNotFound
+from server.modules.catalog.domain.tea_note import InvalidNoteValue, UnknownNoteField
 from server.modules.catalog.ports import CatalogAdapters
 from server.shared.auth import get_current_user_id
 from server.shared.db import Db
@@ -179,3 +182,63 @@ async def show_tea_endpoint(
     except TeaNotFound:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tea not found") from None
     return TeaResponse.of(tea)
+
+
+class NoteRequest(BaseModel):
+    """PUT /teas/{tea_id}/notes の本文。使える項目名は NOTEABLE_FIELDS を参照。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    field_name: str
+    value: int | str
+
+
+@router.put("/teas/{tea_id}/notes", status_code=status.HTTP_204_NO_CONTENT)
+async def save_tea_note_endpoint(
+    tea_id: UUID,
+    body: NoteRequest,
+    user_id: CurrentUserId,
+    connection: Db,
+    adapters: Adapters,
+) -> None:
+    """見える茶葉に自分用メモを保存する。見えない茶葉は404、使えない項目名・値は422。"""
+    try:
+        await save_tea_note(
+            user_id,
+            tea_id,
+            body.field_name,
+            body.value,
+            teas=adapters.teas(connection),
+            notes=adapters.notes(connection),
+        )
+    except TeaNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tea not found") from None
+    except (UnknownNoteField, InvalidNoteValue) as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)
+        ) from None
+
+
+@router.delete("/teas/{tea_id}/notes/{field_name}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_tea_note_endpoint(
+    tea_id: UUID,
+    field_name: str,
+    user_id: CurrentUserId,
+    connection: Db,
+    adapters: Adapters,
+) -> None:
+    """見える茶葉から自分用メモを消す。見えない茶葉は404、使えない項目名は422。"""
+    try:
+        await delete_tea_note(
+            user_id,
+            tea_id,
+            field_name,
+            teas=adapters.teas(connection),
+            notes=adapters.notes(connection),
+        )
+    except TeaNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tea not found") from None
+    except UnknownNoteField as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)
+        ) from None
