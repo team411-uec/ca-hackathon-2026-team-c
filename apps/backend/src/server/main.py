@@ -21,7 +21,12 @@ from server.modules.catalog.api import find_similar_teas_by_photo
 from server.modules.catalog.ports import CatalogAdapters, ImageEmbedder
 from server.modules.inventory.adapters.inbound import http as inventory_http
 from server.modules.inventory.application.analyze_registration import analyze_registration
-from server.modules.inventory.ports import FindSimilarTeas, InventoryAdapters, SavePhoto
+from server.modules.inventory.ports import (
+    FindSimilarTeas,
+    InventoryAdapters,
+    RegistrationAnalyzer,
+    SavePhoto,
+)
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
 from server.shared.db import Connection, Db, close_pool
@@ -107,7 +112,7 @@ def build_registration_analyzer(
     lookup_product: Callable[[str], Awaitable[Mapping[str, object] | None]],
     allow_photo_read: Callable[[str], Awaitable[bool]],
     read_photo: Callable[[bytes], Awaitable[Mapping[str, object] | None]],
-) -> inventory_http.RegistrationAnalyzer:
+) -> RegistrationAnalyzer:
     """利用者とリクエストの DB 接続を使って写真登録の解析を組み立てる。
 
     Parameters

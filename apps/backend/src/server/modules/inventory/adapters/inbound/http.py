@@ -3,12 +3,13 @@
 api.md の「登録」「在庫」「淹れる」と、/admin/tips、/internal/jobs/stock-alerts。
 """
 
-from typing import Annotated, Protocol
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from server.modules.inventory.domain.registration_analysis import RegistrationAnalysis
-from server.modules.inventory.ports import InventoryAdapters
+from server.modules.inventory.ports import InventoryAdapters, RegistrationAnalyzer
+from server.shared.db import Db
 
 
 def get_adapters(request: Request) -> InventoryAdapters:
@@ -22,13 +23,36 @@ Adapters = Annotated[InventoryAdapters, Depends(get_adapters)]
 router = APIRouter(prefix="/v1", tags=["inventory"])
 
 
-class RegistrationAnalyzer(Protocol):
-    """リクエストの利用者と依存先が設定済みの写真登録解析。"""
+RegistrationCredentials = Annotated[
+    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+]
 
-    async def __call__(self, *, photo: bytes, jan_code: str | None) -> RegistrationAnalysis: ...
+
+async def get_registration_user_id(adapters: Adapters, credentials: RegistrationCredentials) -> str:
+    """認証アダプタで Bearer トークンを検証し、利用者 ID を取得する。"""
+    if credentials is not None:
+        authenticate = adapters.authenticate_registration
+        if authenticate is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Registration authentication is unavailable",
+            )
+        user_id = await authenticate(credentials.credentials)
+        if user_id:
+            return user_id
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
-def get_registration_analyzer() -> RegistrationAnalyzer:
+RegistrationUserId = Annotated[str, Depends(get_registration_user_id)]
+
+
+def get_registration_analyzer(
+    adapters: Adapters, user_id: RegistrationUserId, db: Db
+) -> RegistrationAnalyzer:
     """認証済みリクエストの写真登録解析を取得する。
 
     Raises
@@ -36,10 +60,13 @@ def get_registration_analyzer() -> RegistrationAnalyzer:
     HTTPException
         写真登録解析の依存先が利用できない場合。
     """
-    raise HTTPException(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="Registration analysis is unavailable",
-    )
+    factory = adapters.registration_analyzer_factory
+    if factory is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Registration analysis is unavailable",
+        )
+    return factory(db, user_id=user_id)
 
 
 @router.post("/registrations/analyze")
