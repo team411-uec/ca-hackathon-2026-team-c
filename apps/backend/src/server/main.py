@@ -149,6 +149,48 @@ def build_registration_analyzer(
     )
 
 
+def configure_registration(
+    app: FastAPI,
+    *,
+    authenticate: Callable[[str], Awaitable[str | None]],
+    embedder: ImageEmbedder,
+    save_photo: SavePhoto,
+    lookup_product: Callable[[str], Awaitable[Mapping[str, object] | None]],
+    allow_photo_read: Callable[[str], Awaitable[bool]],
+    read_photo: Callable[[bytes], Awaitable[Mapping[str, object] | None]],
+) -> None:
+    """写真登録ルートが使う認証と解析の依存先を登録する。
+
+    Parameters
+    ----------
+    app : FastAPI
+        写真登録の依存先を設定するアプリ。
+    authenticate : Callable
+        Bearer トークンを検証して利用者 ID または None を返す処理。
+    embedder : ImageEmbedder
+        類似検索用に画像をベクトル化する処理。
+    save_photo : SavePhoto
+        写真を保存して署名付き URL を返す処理。
+    lookup_product : Callable
+        JAN から商品情報を取得する処理。
+    allow_photo_read : Callable
+        利用者が写真の読み取りを実行できるか判定する処理。
+    read_photo : Callable
+        写真から検証済みの下書き項目を取得する処理。
+    """
+    app.state.inventory = InventoryAdapters(
+        authenticate_registration=authenticate,
+        registration_analyzer_factory=partial(
+            build_registration_analyzer,
+            embedder=embedder,
+            save_photo=save_photo,
+            lookup_product=lookup_product,
+            allow_photo_read=allow_photo_read,
+            read_photo=read_photo,
+        ),
+    )
+
+
 @health.get("/health")
 async def check_health() -> dict[str, str]:
     return {"status": "ok"}
