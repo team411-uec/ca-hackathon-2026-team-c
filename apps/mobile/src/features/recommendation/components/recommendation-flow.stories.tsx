@@ -48,10 +48,21 @@ function Flow({
   start,
   onTea,
 }: {
-  start: 'home' | 'mood' | 'temperature' | 'milk' | 'loading' | 'limit' | 'empty';
+  start:
+    | 'home'
+    | 'mood'
+    | 'temperature'
+    | 'milk'
+    | 'loading'
+    | 'limit'
+    | 'empty'
+    | 'home-loading'
+    | 'home-error';
   onTea: (id: string) => void;
 }) {
-  const [selecting, setSelecting] = useState(!['home', 'limit', 'empty'].includes(start));
+  const [selecting, setSelecting] = useState(
+    !['home', 'limit', 'empty', 'home-loading', 'home-error'].includes(start),
+  );
   const [pending, setPending] = useState<Conditions>();
   const [result, setResult] = useState<Conditions>();
   useEffect(() => {
@@ -75,8 +86,16 @@ function Flow({
         />
       ) : (
         <HomeContent
-          items={result ? previewSuggestions(result) : start === 'empty' ? [] : examples}
+          items={
+            result
+              ? previewSuggestions(result)
+              : start === 'empty' || start === 'home-loading'
+                ? []
+                : examples
+          }
           canRefresh={!result && start !== 'limit'}
+          isLoading={start === 'home-loading'}
+          error={start === 'home-error' ? new TypeError('Network request failed') : null}
           onChange={() => setSelecting(true)}
           onTea={onTea}
         />
@@ -97,3 +116,7 @@ export const StepThree: Story = { args: { start: 'milk' } };
 export const Loading: Story = { args: { start: 'loading' } };
 export const Limit: Story = { args: { start: 'limit' } };
 export const Empty: Story = { args: { start: 'empty' } };
+/** ホームの読み込み中（スピナー） */
+export const HomeLoading: Story = { args: { start: 'home-loading' } };
+/** ホームの読み込みに失敗（候補を隠して、再試行を出す） */
+export const HomeError: Story = { args: { start: 'home-error' } };

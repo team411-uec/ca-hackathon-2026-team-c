@@ -30,8 +30,13 @@ export function MoodScreen() {
           {
             onError: (error) => {
               if (toApiErrorKind(error) === 'quota_exceeded') {
-                // 今日はもう提案し直している。取り直すと canRefresh が false になり、ホームへ戻る
-                void today.refetch();
+                // 今日はもう提案し直している。取り直すと canRefresh が false になり、ホームへ戻る。
+                // 取り直せなかったときは、何も起きないまま残らないよう、知らせてホームへ戻る
+                void today.refetch().then((result) => {
+                  if (!result.isError) return;
+                  Alert.alert('今日はもう提案し直しています', 'ホームに戻ります');
+                  back();
+                });
                 return;
               }
               Alert.alert(

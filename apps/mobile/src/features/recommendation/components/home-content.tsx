@@ -28,15 +28,17 @@ export function HomeContent({
   onTea,
 }: Props) {
   const failed = !isLoading && !!error;
+  // 取り直しに失敗したときは、古い候補を残さず、エラーだけを出す
+  const shown = failed ? [] : items;
   return (
     <RecommendationLayout>
       <SectionHeading title="本日のおすすめ" className="-ml-4" />
       <QueryState isLoading={isLoading} error={error} onRetry={onRetry} />
-      {!isLoading && !failed && items.length === 0 && (
+      {!isLoading && !failed && shown.length === 0 && (
         <Text className="m-6 font-mincho text-body text-ink">今日のおすすめはありません。</Text>
       )}
       {[true, false].map((inStock) => {
-        const group = items.filter((t) => t.inStock === inStock);
+        const group = shown.filter((t) => t.inStock === inStock);
         if (!group.length) return null;
         return (
           <View key={String(inStock)} className="pt-3">
