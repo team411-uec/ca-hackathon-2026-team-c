@@ -31,6 +31,7 @@
 - 新しい茶葉は共有の茶葉（`owner_user_id` が NULL）として作る
 - 在庫の項目（`count`・`total_g`・`remaining_ratio`・`grams_per_cup`・`container`・`purchased_on`・`opened_on`）と、その検査は `POST /lots` と同じ。茶葉と在庫は1つのトランザクションで作り、在庫の入力が不正なら茶葉も作らない
 - 返すのは作った在庫（201、`POST /lots` と同じ形）。見えない茶葉は 404、`public.users` の行がなければ 401
+- 新しい茶葉の `jan_code` が、登録済みの共有の茶葉と同じなら 409（共有の茶葉の JAN は重複できない）。アプリはその JAN で茶葉を探し直し、既存の茶葉として登録するよう案内する
 - 写真の保存（`tea_images`）と説明文の埋め込みは、まだ行わない（後の issue で足す）
 
 ## 茶葉

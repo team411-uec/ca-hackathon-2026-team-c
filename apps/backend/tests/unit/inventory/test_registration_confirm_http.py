@@ -33,6 +33,7 @@ class FakeSharedTeaRegistrar:
     lots: FakeLotRepository
     calls: list[tuple[UUID, Any]] = field(default_factory=list)
     missing_users: set[UUID] = field(default_factory=set)
+    taken_jan_codes: set[str] = field(default_factory=set)
 
     async def register(self, user_id: UUID, tea: Any) -> UUID:
         self.calls.append((user_id, tea))
@@ -40,6 +41,10 @@ class FakeSharedTeaRegistrar:
             from server.modules.inventory.domain.registration import RegistrationOwnerNotFound
 
             raise RegistrationOwnerNotFound
+        if tea.fields.get("jan_code") in self.taken_jan_codes:
+            from server.modules.inventory.domain.registration import RegistrationJanCodeTaken
+
+            raise RegistrationJanCodeTaken
         tea_id = uuid4()
         self.lots.put_tea(tea_id, form=tea.fields["form"], name=tea.fields["name"])
         return tea_id
@@ -194,4 +199,14 @@ def test_confirm_new_tea_without_users_row_is_401(api: ConfirmApi) -> None:
     response = _confirm(api, {"new_tea": NEW_TEA, "count": 10})
 
     assert response.status_code == 401
+    assert api.lots.lots == {}
+
+
+# 新しい茶葉の JAN が、登録済みの共有の茶葉と重なっていたら 409。在庫も作らない。
+def test_confirm_new_tea_with_taken_jan_code_is_409(api: ConfirmApi) -> None:
+    api.registrar.taken_jan_codes.add("4901234567894")
+
+    response = _confirm(api, {"new_tea": {**NEW_TEA, "jan_code": "4901234567894"}, "count": 10})
+
+    assert response.status_code == 409
     assert api.lots.lots == {}

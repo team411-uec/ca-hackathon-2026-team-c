@@ -108,3 +108,24 @@ def test_register_shared_tea_kept_draft_writes_no_history(database_url: str) -> 
         assert await cursor.fetchone() == (0,)
 
     _run_in_rolled_back_transaction(database_url, scenario)
+
+
+def test_register_shared_tea_with_taken_jan_code_raises_jan_code_taken(database_url: str) -> None:
+    # 共有の茶葉の JAN は重複できない（teas_shared_jan_code_key）。同じ JAN で作ろうとしたら、
+    # DB のエラー（500）ではなく、catalog の api.py が公開する TeaJanCodeTaken を送出する。
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
+    from server.modules.catalog.api import TeaJanCodeTaken, register_shared_tea
+
+    user = uuid4()
+    jan_code = f"49{uuid4().int % 10**11:011d}"
+    first = {"name": f"tok{uuid4().hex[:12]} アッサム", "form": "leaf", "jan_code": jan_code}
+    second = {"name": f"tok{uuid4().hex[:12]} アッサム2", "form": "leaf", "jan_code": jan_code}
+
+    async def scenario(connection: Connection) -> None:
+        await _insert_user(connection, user)
+        await register_shared_tea(user, first, {}, teas=PgTeaRepository(connection))
+
+        with pytest.raises(TeaJanCodeTaken):
+            await register_shared_tea(user, second, {}, teas=PgTeaRepository(connection))
+
+    _run_in_rolled_back_transaction(database_url, scenario)
