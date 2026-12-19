@@ -8,7 +8,9 @@ from uuid import UUID
 from server.modules.recommendation.domain.rule_based import StockedLot
 from server.shared.db import Connection
 
-# リーフの残り杯数は、在庫の1杯分の量、なければ茶葉の推奨量で割る。どちらもなければ NULL
+# リーフの残り杯数は、在庫の1杯分の量、なければ茶葉の推奨量で割る。どちらもなければ NULL。
+# 1杯分の量がごく小さいと int を超えて DB のエラーになるので、int の上限で抑える
+# （least は NULL を無視して上限を返すので使わない）
 _SELECT = """
 SELECT
   lots.tea_id,
@@ -16,7 +18,12 @@ SELECT
   lots.opened_on,
   CASE
     WHEN lots.remaining_count IS NOT NULL THEN lots.remaining_count
-    ELSE floor(lots.remaining_g / coalesce(lots.grams_per_cup, teas.leaf_g_per_cup))::int
+    ELSE (
+      SELECT CASE WHEN cups > 2147483647 THEN 2147483647 ELSE cups::int END
+      FROM (
+        SELECT floor(lots.remaining_g / coalesce(lots.grams_per_cup, teas.leaf_g_per_cup)) AS cups
+      ) AS leaf
+    )
   END AS remaining_cups,
   teas.brew_temp_c,
   teas.brew_time_sec
