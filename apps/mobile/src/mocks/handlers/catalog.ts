@@ -15,8 +15,9 @@ function toTeaResponse(tea: MockTea) {
     form: tea.form,
     maker: tea.maker,
     jan_code: null,
-    net_weight_g: null,
-    pieces_per_package: null,
+    // 共有の茶葉には内容量・入数がある。自分で作った茶葉は空（残量の入力で自分で入れる）
+    net_weight_g: !tea.ownerUserId && tea.form === 'leaf' ? 60 : null,
+    pieces_per_package: !tea.ownerUserId && tea.form === 'teabag' ? 10 : null,
     flavor_type: null,
     flavor_name: tea.flavorName,
     origin_country: tea.originCountry,

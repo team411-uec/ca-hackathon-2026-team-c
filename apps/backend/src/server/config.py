@@ -9,10 +9,12 @@ class Settings(BaseSettings):
     database_url: SecretStr
     supabase_url: AnyHttpUrl
     supabase_jwks_url: AnyHttpUrl
-    # main.py からはまだ使っていない。CI は DATABASE_URL しか設定しないため、
-    # 必須にすると Settings() の構築自体が失敗し、DB の統合テストがスキップ扱いに
-    # なって CI が落ちる（スキップが1件でもあれば失敗にする方針のため）
+    # main.py からはまだ使っていない。CI はこれらを設定しないため、必須にすると
+    # Settings() の構築自体が失敗し、DB の統合テストがスキップ扱いになって
+    # CI が落ちる（スキップが1件でもあれば失敗にする方針のため）
     yahoo_client_id: SecretStr | None = None
+    sakura_ai_base_url: str | None = None
+    sakura_ai_api_key: SecretStr | None = None
 
     @property
     def supabase_issuer(self) -> str:
