@@ -261,6 +261,9 @@ def test_create_with_all_fields_echoes_every_value(teas_api: TeasApi) -> None:
         "liquor_color": "明るい赤褐色",
         "mouthfeel": "すっきり",
         "rarity": 2,
+        "body": 3,
+        "astringency": 1,
+        "sweetness": 2,
         "seasonal_flush": "クオリティシーズン",
         "has_tips": False,
         "caffeine_mg": 30.0,
@@ -391,6 +394,12 @@ BOUNDARIES: list[tuple[str, list[object], list[object]]] = [
     ("elevation_m", [0, 1, INT_MAX], [-1, INT_MAX + 1]),
     # レア度は 1〜3
     ("rarity", [1, 2, 3], [0, 4]),
+    # コクは 1〜3（issue #113）
+    ("body", [1, 2, 3], [0, 4]),
+    # 渋みは 1〜3（issue #113）
+    ("astringency", [1, 2, 3], [0, 4]),
+    # 甘みは 1〜3（issue #113）
+    ("sweetness", [1, 2, 3], [0, 4]),
     # カフェイン量は 0 以上
     ("caffeine_mg", [0, 0.1], [-0.1, -1]),
     # 湯温は 0〜100 ℃

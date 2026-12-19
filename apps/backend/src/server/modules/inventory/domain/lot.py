@@ -69,7 +69,11 @@ class NewLotRequest:
 
 @dataclass(frozen=True)
 class LotPatch:
-    """在庫の変更（PATCH /lots/{lot_id}）で受け取る値。None の項目は変えない。"""
+    """在庫の変更（PATCH /lots/{lot_id}）で受け取る値。
+
+    None の項目は変えない。保存容器・開封日は clear_container・clear_opened_on が
+    True なら未設定（None）に戻す。
+    """
 
     count: int | None = None
     remaining_ratio: Decimal | None = None
@@ -77,6 +81,8 @@ class LotPatch:
     container: str | None = None
     opened_on: date | None = None
     finished: bool | None = None
+    clear_container: bool = False
+    clear_opened_on: bool = False
 
 
 class InvalidLotInput(ValueError):
@@ -194,6 +200,7 @@ def apply_lot_patch(lot: Lot, patch: LotPatch) -> Lot:
     -------
     Lot
         変更後の在庫。リーフの残りの割合は「全体量 × 割合」の残量(g)に直す。
+        保存容器・開封日は、消す指定があれば None にする。
         ティーバッグの個数が全体の個数を超えたら、全体の個数も同じ値に増やす。
 
     Raises
@@ -225,9 +232,13 @@ def apply_lot_patch(lot: Lot, patch: LotPatch) -> Lot:
                 raise InvalidLotInput("個数は0以上にしてください")
             total_count = max(lot.total_count or 0, patch.count)
             updated = replace(updated, remaining_count=patch.count, total_count=total_count)
-    if patch.container is not None:
+    if patch.clear_container:
+        updated = replace(updated, container=None)
+    elif patch.container is not None:
         updated = replace(updated, container=patch.container)
-    if patch.opened_on is not None:
+    if patch.clear_opened_on:
+        updated = replace(updated, opened_on=None)
+    elif patch.opened_on is not None:
         updated = replace(updated, opened_on=patch.opened_on)
     if patch.finished:
         updated = replace(updated, finished=True)
