@@ -353,6 +353,8 @@ export interface components {
         /**
          * LotPatchBody
          * @description PATCH /lots/{lot_id} の本文。送った項目だけを変える。
+         *
+         *     container・opened_on は null を送ると未設定に戻す。ほかの項目の null は 422 にする。
          */
         LotPatchBody: {
             /**
