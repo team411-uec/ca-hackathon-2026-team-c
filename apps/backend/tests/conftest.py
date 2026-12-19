@@ -57,3 +57,15 @@ def database_url() -> str:
     except psycopg.OperationalError:
         pytest.skip("DB に接続できない（pnpm exec supabase --workdir packages start で起動する）")
     return url
+
+
+@pytest.fixture(scope="session")
+def storage_settings() -> tuple[str, str]:
+    """統合テスト用の Supabase Storage の設定。無ければそのテストをスキップする。"""
+    try:
+        settings_ = get_settings()
+    except ValidationError:
+        pytest.skip("SUPABASE_URL・SUPABASE_SERVICE_ROLE_KEY が設定されていない")
+    if settings_.supabase_service_role_key is None:
+        pytest.skip("SUPABASE_SERVICE_ROLE_KEY が設定されていない")
+    return str(settings_.supabase_url), settings_.supabase_service_role_key.get_secret_value()

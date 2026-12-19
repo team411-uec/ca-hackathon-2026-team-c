@@ -313,3 +313,64 @@ def test_create_private_without_users_row_raises_owner_not_found(database_url: s
             )
 
     _run_in_rolled_back_transaction(database_url, scenario)
+
+
+# JAN が一致する共有の茶葉があれば、Tea を返す（issue #72）
+def test_find_by_jan_returns_shared_tea_on_match(database_url: str) -> None:
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
+
+    jan_code = f"{uuid4().int % 10**13:013d}"
+
+    async def scenario(connection: Connection) -> None:
+        tea_id = await _insert_tea(
+            connection, name=f"{_token()} 伊藤園 おーいお茶", owner_user_id=None
+        )
+        await connection.execute(
+            "UPDATE public.teas SET jan_code = %s, maker = '伊藤園' WHERE id = %s",
+            (jan_code, tea_id),
+        )
+        repository = PgTeaRepository(connection)
+
+        result = await repository.find_by_jan(jan_code)
+
+        assert result is not None
+        assert result.id == tea_id
+        assert result.maker == "伊藤園"
+
+    _run_in_rolled_back_transaction(database_url, scenario)
+
+
+# JAN が一致する茶葉が無ければ、None を返す（issue #72）
+def test_find_by_jan_returns_none_when_no_match(database_url: str) -> None:
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
+
+    async def scenario(connection: Connection) -> None:
+        repository = PgTeaRepository(connection)
+
+        result = await repository.find_by_jan(f"{uuid4().int % 10**13:013d}")
+
+        assert result is None
+
+    _run_in_rolled_back_transaction(database_url, scenario)
+
+
+# JAN が一致しても、専用茶葉（owner_user_id 設定済み）は対象にしない（issue #72）
+def test_find_by_jan_ignores_owned_tea(database_url: str) -> None:
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
+
+    jan_code = f"{uuid4().int % 10**13:013d}"
+
+    async def scenario(connection: Connection) -> None:
+        owner = uuid4()
+        await _insert_user(connection, owner)
+        tea_id = await _insert_tea(connection, name=f"{_token()} 専用の茶葉", owner_user_id=owner)
+        await connection.execute(
+            "UPDATE public.teas SET jan_code = %s WHERE id = %s", (jan_code, tea_id)
+        )
+        repository = PgTeaRepository(connection)
+
+        result = await repository.find_by_jan(jan_code)
+
+        assert result is None
+
+    _run_in_rolled_back_transaction(database_url, scenario)

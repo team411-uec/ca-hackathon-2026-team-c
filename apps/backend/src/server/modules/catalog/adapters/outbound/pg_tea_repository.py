@@ -65,6 +65,12 @@ _SEARCH_MATCHING = (
     f"select {_SELECT_COLUMNS} from public.teas where {_VISIBLE} and {_MATCHES} {_ORDER}"
 )
 
+# 共有の茶葉（owner_user_id が NULL）だけを対象にする、JAN コードの一致（issue #72）
+_FIND_BY_JAN = (
+    f"select {_SELECT_COLUMNS} from public.teas"
+    " where jan_code = %(jan_code)s and owner_user_id is null"
+)
+
 
 def _like_pattern(query: str) -> str:
     """検索語の \\・%・_ をエスケープし、部分一致の LIKE パターンにする。"""
@@ -166,3 +172,20 @@ class PgTeaRepository:
         if row is None:  # pragma: no cover - insert ... returning は必ず1行返す
             raise RuntimeError("teas への insert が行を返さなかった")
         return _to_tea(row)
+
+    async def find_by_jan(self, jan_code: str) -> Tea | None:
+        """JAN コードが一致する共有の茶葉を返す。なければ None（issue #72）。
+
+        Parameters
+        ----------
+        jan_code : str
+            JAN コード（8桁か13桁）。
+
+        Returns
+        -------
+        Tea | None
+            一致した共有の茶葉。共有の茶葉は jan_code で一意（部分ユニーク制約）。
+        """
+        cursor = await self._connection.execute(_FIND_BY_JAN, {"jan_code": jan_code})
+        row = await cursor.fetchone()
+        return None if row is None else _to_tea(row)

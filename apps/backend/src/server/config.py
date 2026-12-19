@@ -24,9 +24,10 @@ class Settings(BaseSettings):
     database_url: SecretStr
     supabase_url: AnyHttpUrl
     supabase_jwks_url: AnyHttpUrl
-    # main.py からはまだ使っていない（#15時点）。CI は DATABASE_URL しか設定しないため、
-    # 必須にすると Settings() の構築自体が失敗し、DB の統合テストがスキップ扱いになって
+    # main.py からはまだ使っていない。CI はこれらを設定しないため、必須にすると
+    # Settings() の構築自体が失敗し、DB の統合テストがスキップ扱いになって
     # CI が落ちる（スキップが1件でもあれば失敗にする方針のため）
+    supabase_service_role_key: SecretStr | None = None
     sakura_ai_base_url: str | None = None
     sakura_ai_api_key: SecretStr | None = None
 

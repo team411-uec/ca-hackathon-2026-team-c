@@ -84,6 +84,17 @@ class FakeTeaRepository:
         self.teas[tea.id] = tea
         return tea
 
+    async def find_by_jan(self, jan_code: str):
+        """共有の茶葉（owner_user_id が None）のうち、jan_code が一致するものを返す。"""
+        return next(
+            (
+                tea
+                for tea in self.teas.values()
+                if tea.owner_user_id is None and tea.jan_code == jan_code
+            ),
+            None,
+        )
+
 
 class LeakyTeaRepository(FakeTeaRepository):
     """見える範囲を絞らずに全件を返す、壊れた repository。
