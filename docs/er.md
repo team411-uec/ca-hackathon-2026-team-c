@@ -40,10 +40,10 @@ erDiagram
   user_preferences {
     uuid user_id PK, FK
     text_array drink_styles "straight / milk / lemon / iced"
-    int astringency "渋み 1-3"
-    int sweetness "甘み 1-3"
-    int aroma "香りの強さ 1-3"
-    text_array flavor_families "citrus / floral / fruity / spicy / none"
+    int body "コク 1-3（軽やか〜濃厚）"
+    int astringency "渋み 1-3（穏やか〜強い）"
+    int sweetness "甘み 1-3（控えめ〜豊か）"
+    text_array flavor_families "好きな香り floral / fruity / honey / green / roasty / smoky / spicy / woody"
     bool avoid_caffeine
     timestamptz updated_at
   }
@@ -64,6 +64,9 @@ erDiagram
     text liquor_color "水色"
     text mouthfeel "口当たり"
     int rarity "1-3"
+    int body "コク 1-3（軽やか〜濃厚）"
+    int astringency "渋み 1-3（穏やか〜強い）"
+    int sweetness "甘み 1-3（控えめ〜豊か）"
     text seasonal_flush
     bool has_tips "チップ（新芽）"
     numeric caffeine_mg
@@ -185,6 +188,7 @@ erDiagram
 | テーブル | 補足 |
 | --- | --- |
 | users | Supabase Auth の `auth.users` と同じIDで1行作る。匿名ログインでも作る |
+| user_preferences | `flavor_families` は好きな香りを複数持つ。キーと画面の名前は、floral＝花、fruity＝果実、honey＝蜜、green＝若葉、roasty＝香ばしさ、smoky＝燻製、spicy＝スパイス、woody＝木。何も選ばないときは空の配列にする |
 | teas | `owner_user_id` が NULL なら共有、値があればその人専用（手入力で作った茶葉）。共有の茶葉は `jan_code` で一意にする（`owner_user_id IS NULL` の部分ユニーク制約） |
 | tea_field_sources | 項目ごとに、いまの値がどこから来たかを持つ。`ai` の項目は画面で「推定」と表示し、誰かが編集したら `user` になる |
 | tea_edits | 共有の茶葉情報の編集履歴。1編集1項目1行。差し戻しも1行の編集として残し、`reverted_edit_id` に戻した編集を入れる |
