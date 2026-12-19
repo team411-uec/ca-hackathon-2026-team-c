@@ -12,6 +12,8 @@ export type MockTea = {
   body: number | null;
   astringency: number | null;
   sweetness: number | null;
+  /** 手入力で作った自分専用の茶葉の持ち主。共有の茶葉は付けない */
+  ownerUserId?: string;
 };
 
 export const mockTeas: MockTea[] = [
