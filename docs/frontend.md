@@ -160,7 +160,7 @@ NativeTabs には `Tabs.Protected` のような仕組みがないので、タブ
 - サーバーのデータ（在庫・茶葉・おすすめ・自分の情報）: TanStack Query で持つ
   - クエリのキーは openapi-react-query が API のパスから作るものをそのまま使う
 - ログインのセッション: supabase-js が持つ。アプリでは Context で配る
-- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/stock/add/_layout.tsx` に置いた Context で持つ。茶葉の詳細の「ストックに追加」からは、茶葉の id を `teaId` で渡して `stock/add/amount` へ直接入り、レイアウトが選んだ茶葉の初期値にする
+- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/stock/add/_layout.tsx` に置いた Context で持つ。茶葉の詳細の「ストックに追加」からは、茶葉の id を `teaId` で渡して `stock/add/amount` へ直接入る。登録で使う茶葉は `useSelectedTeaId()`（ルートの `teaId`、なければ流れの状態の `selectedTeaId`）で読む
   - 登録を確定したとき、または流れを抜けたときに消える
 - それ以外: 各コンポーネントの state で持つ
 
