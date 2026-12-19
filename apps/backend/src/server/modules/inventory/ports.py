@@ -19,7 +19,20 @@ from server.modules.inventory.domain.brew import (
     Tip,
 )
 from server.modules.inventory.domain.lot import Lot, NewLot
+from server.modules.inventory.domain.product import Product
 from server.shared.db import Connection
+
+
+class ProductLookupError(Exception):
+    """Yahoo!ショッピングへの問い合わせが技術的な理由（通信障害・5xxなど）で失敗したときに送出する。"""
+
+
+class ProductLookup(Protocol):
+    """JANコードで商品を引いてほしい。"""
+
+    async def find_by_jan(self, jan_code: str) -> Product | None:
+        """ヒットが無ければ None を返す。通信障害は ProductLookupError を送出する。"""
+        ...
 
 
 class LotRepository(Protocol):
@@ -54,21 +67,6 @@ class LotRepository(Protocol):
     async def get_tea_form(self, user_id: UUID, tea_id: UUID) -> str | None:
         """共有か本人専用の茶葉の形態を返す。見えない茶葉なら None。"""
         ...
-
-
-@dataclass(frozen=True)
-class InventoryAdapters:
-    """出口のアダプタの一式。ポートを足したら、ここにフィールドを足して main.py で組み立てる。
-
-    DB を使うアダプタはリクエストの接続ごとに作るので、
-    「接続を受け取ってアダプタを返す関数」を持たせる。
-    例: ``teas: Callable[[Connection], TeaRepository]``
-    """
-
-    lots: Callable[[Connection], LotRepository]
-    brews: Callable[[Connection], BrewRepository]
-    tips: Callable[[Connection], TipRepository]
-    clock: Clock
 
 
 class BrewRepository(Protocol):
@@ -109,3 +107,19 @@ class Clock(Protocol):
     def today(self) -> date:
         """今日の日付（日本時間）。"""
         ...
+
+
+@dataclass(frozen=True)
+class InventoryAdapters:
+    """出口のアダプタの一式。ポートを足したら、ここにフィールドを足して main.py で組み立てる。
+
+    DB を使うアダプタはリクエストの接続ごとに作るので、
+    「接続を受け取ってアダプタを返す関数」を持たせる。
+    例: ``teas: Callable[[Connection], TeaRepository]``
+    """
+
+    lots: Callable[[Connection], LotRepository]
+    brews: Callable[[Connection], BrewRepository]
+    tips: Callable[[Connection], TipRepository]
+    clock: Clock
+    product_lookup: Callable[[], ProductLookup]
