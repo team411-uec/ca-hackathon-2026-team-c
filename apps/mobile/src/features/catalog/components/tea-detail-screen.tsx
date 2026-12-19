@@ -22,9 +22,13 @@ export function TeaDetailScreen() {
 
   useEffect(() => {
     if (!notFound) return;
-    Alert.alert('見つかりません', 'この茶葉の情報は見つかりませんでした', [
-      { text: '戻る', onPress: () => router.back() },
-    ]);
+    // Android でダイアログの外を押して閉じると空の画面に残るので、「戻る」でしか閉じられないようにする
+    Alert.alert(
+      '見つかりません',
+      'この茶葉の情報は見つかりませんでした',
+      [{ text: '戻る', onPress: () => router.back() }],
+      { cancelable: false },
+    );
   }, [notFound, router]);
 
   return (

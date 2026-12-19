@@ -4,8 +4,9 @@ import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { $api } from '@/api/client';
-import { toApiErrorKind } from '@/api/errors';
+import { ApiError, toApiErrorKind } from '@/api/errors';
 import { CountStepper } from '@/components/ui/count-stepper';
+import { DateSelectRow } from '@/components/ui/date-select-row';
 import { FormSelectRow, FormTextRow } from '@/components/ui/form-row';
 import { InfoField } from '@/components/ui/info-field';
 import { KeyboardToolbar } from '@/components/ui/keyboard-toolbar';
@@ -38,6 +39,11 @@ const TOOLBAR_CUP = 'amount-grams-per-cup';
 
 /** 在庫を足せなかった理由（docs/frontend.md の「エラーと AI が使えないときの分岐」） */
 function createErrorMessage(error: unknown) {
+  // 在庫の API の業務上の 422 は detail が文字列で返り、toApiErrorKind では invalid に分けられない。
+  // 待っても直らないので、入力の誤りと同じ案内にする
+  if (error instanceof ApiError && error.status === 422) {
+    return '入力を確かめて、もう一度試してください';
+  }
   switch (toApiErrorKind(error)) {
     case 'network':
       return '通信できるところで、もう一度試してください';
@@ -92,8 +98,9 @@ export function AmountScreen() {
       { body: toNewLotRequest(teaId, input) },
       {
         onSuccess: () => {
-          flow.reset();
+          // 先に画面を閉じる。reset を先に呼ぶと、閉じる前の一瞬だけ茶葉が消えて「茶葉が選ばれていません」が出る
           router.dismissTo('/stock');
+          flow.reset();
         },
         onError: (error) => Alert.alert('登録できませんでした', createErrorMessage(error)),
       },
@@ -133,7 +140,18 @@ export function AmountScreen() {
           <QueryState isLoading={tea.isLoading} error={tea.error} onRetry={tea.refetch} />
         ) : (
           <>
-            <InfoField className="mt-3" label="選択した茶葉" value={tea.data.name} emphasized />
+            {/* カメラの JAN 照合で茶葉が決まったときは、認識した茶葉だと分かるようにして、誤認識なら戻れると伝える */}
+            <InfoField
+              className="mt-3"
+              label={flow.state.recognizedTeaName ? '認識した茶葉' : '選択した茶葉'}
+              value={tea.data.name}
+              emphasized
+            />
+            {flow.state.recognizedTeaName && (
+              <Text className="mt-1 font-mincho text-note text-muted">
+                違う茶葉のときは、「‹ 戻る」で撮り直してください
+              </Text>
+            )}
             <View className="mt-3 h-px bg-divider" />
             <InfoField
               className="mt-3"
@@ -191,9 +209,16 @@ export function AmountScreen() {
               </>
             )}
 
-            {/* TODO: Figma の「開封日（任意）」は、日付を選ぶ部品がまだなので出していない。在庫の編集（#37）と合わせて作る */}
+            <DateSelectRow
+              className="mt-3 border-t"
+              label="開封日（任意）"
+              value={input.openedOn}
+              onChange={(openedOn) => set('openedOn', openedOn)}
+              // 開封日は先の日付にならない
+              maximumDate={new Date()}
+            />
             <FormSelectRow
-              className="mt-3 border-t border-divider"
+              className="border-b border-divider"
               label="保存容器（任意）"
               value={container ? containerLabel(container) : undefined}
               placeholder="未設定"

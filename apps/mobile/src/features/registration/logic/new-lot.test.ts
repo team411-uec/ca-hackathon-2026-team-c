@@ -71,6 +71,13 @@ describe('validateLotInput', () => {
     }
   });
 
+  it('桁が多すぎて無限大になる数は、内容量・1杯分とも受けない', () => {
+    const huge = '9'.repeat(400);
+    expect(validateLotInput({ ...leaf, totalG: huge }).totalG).toBeTruthy();
+    expect(validateLotInput({ ...leaf, gramsPerCup: huge }).gramsPerCup).toBeTruthy();
+    expect(remainingGramsPreview(huge, 60)).toBeNull();
+  });
+
   it('リーフの1杯分が空・0・数でないときはエラー', () => {
     for (const gramsPerCup of ['', '0', 'x']) {
       expect(validateLotInput({ ...leaf, gramsPerCup }).gramsPerCup).toBeTruthy();
@@ -110,6 +117,20 @@ describe('toNewLotRequest', () => {
     expect(
       toNewLotRequest('tea-1', { ...teabag, container: 'box', openedOn: '2026-12-01' }),
     ).toEqual({ tea_id: 'tea-1', count: 8, container: 'box', opened_on: '2026-12-01' });
+  });
+
+  it('リーフでも、入れた開封日を送る', () => {
+    expect(toNewLotRequest('tea-1', { ...leaf, openedOn: '2026-11-30' })).toEqual({
+      tea_id: 'tea-1',
+      total_g: 60,
+      remaining_ratio: 0.6,
+      grams_per_cup: 2.5,
+      opened_on: '2026-11-30',
+    });
+  });
+
+  it('開封日を未設定に戻したら（null）、opened_on を送らない', () => {
+    expect(toNewLotRequest('tea-1', { ...teabag, openedOn: null })).not.toHaveProperty('opened_on');
   });
 
   it('割合の丸め誤差を出さない（35% → 0.35）', () => {

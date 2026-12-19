@@ -58,12 +58,12 @@ export function initialLotInput(tea: TeaForLot): LotInput {
   };
 }
 
-/** 正の数になる文字列だけ数にする。それ以外は null */
+/** 正の有限の数になる文字列だけ数にする。それ以外は null（桁が多すぎて無限大になる数も受けない） */
 function toPositive(text: string): number | null {
   const trimmed = text.trim();
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
   const value = Number(trimmed);
-  return value > 0 ? value : null;
+  return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 /** 内容量 × 残りの割合（g）。内容量が正の数でなければ null */
