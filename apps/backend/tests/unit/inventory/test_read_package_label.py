@@ -1,4 +1,5 @@
 import json
+from unittest.mock import AsyncMock
 
 import pytest
 from hypothesis import given
@@ -64,3 +65,22 @@ async def test_preserves_printed_package_count(package_count):
     draft = await read_package_label((b"front-photo",), vision_reader=reader)
 
     assert draft.pieces_per_package == package_count
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        '```json\n{"name": "アールグレイ", "form": "teabag"}\n```',
+        '```\n{"name": "アールグレイ", "form": "teabag"}\n```',
+        '  {"name": "アールグレイ", "form": "teabag"}\n',
+    ],
+)
+async def test_reads_json_wrapped_in_code_fence(response):
+    # モデルが JSON をコードブロックで囲んだり前後に空白を付けたりしても、中を読む（#17）。
+    reader = AsyncMock()
+    reader.read.return_value = response
+
+    draft = await read_package_label((b"front-photo",), vision_reader=reader)
+
+    assert draft.name == "アールグレイ"
+    assert draft.form == "teabag"
