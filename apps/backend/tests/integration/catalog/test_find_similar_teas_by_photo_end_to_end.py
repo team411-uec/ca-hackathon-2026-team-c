@@ -7,19 +7,23 @@
 import io
 import uuid
 from collections.abc import AsyncIterator
+from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 from pgvector import Vector
 from pgvector.psycopg import register_vector_async
 from PIL import Image
 from psycopg import AsyncConnection
 
+from server.main import configure_registration, create_app
 from server.modules.catalog.adapters.outbound.pg_similar_tea_finder import PgSimilarTeaFinder
 from server.modules.catalog.adapters.outbound.siglip_image_embedder import SiglipImageEmbedder
 from server.modules.catalog.adapters.outbound.siglip_onnx_infer import load_siglip_vision_infer
 from server.modules.catalog.application.find_similar_teas_by_photo import (
     find_similar_teas_by_photo,
 )
+from server.shared.db import get_db
 
 pytestmark = [pytest.mark.integration, pytest.mark.model]
 
@@ -78,3 +82,30 @@ async def test_finds_the_tea_whose_registered_photo_matches(connection: AsyncCon
 
     assert result
     assert result[0].tea_id == str(tea_a)
+
+    # 登録 API でも認証後に実際の画像埋め込みと類似検索を使う。
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: connection
+    authenticate = AsyncMock(return_value=str(user_id))
+    configure_registration(
+        app,
+        authenticate=authenticate,
+        embedder=embedder,
+        save_photo=AsyncMock(return_value="https://storage.example.test/photo"),
+        lookup_product=AsyncMock(),
+        allow_photo_read=AsyncMock(return_value=True),
+        read_photo=AsyncMock(return_value={"name": "下書き"}),
+    )
+    async with httpx.AsyncClient(
+        base_url="http://testserver", transport=httpx.ASGITransport(app=app)
+    ) as client:
+        response = await client.post(
+            "/v1/registrations/analyze",
+            headers={"Authorization": "Bearer test-token"},
+            files={"photo": ("photo.png", photo_a, "image/png")},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["similar_teas"][0]["tea_id"] == str(tea_a)
+    assert response.json()["draft"] == {"name": "下書き"}
+    authenticate.assert_awaited_once_with("test-token")
