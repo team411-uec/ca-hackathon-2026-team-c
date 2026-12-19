@@ -116,3 +116,36 @@ async def test_embed_raises_sakura_ai_error_on_api_error() -> None:
 
     with pytest.raises(SakuraAIError):
         await client.embed("説明文", model="multilingual-e5-large")
+
+
+# 応答を待つ時間に上限を付ける。openai SDK の既定（10分）のままだと、
+# AI が応答しないときにリクエストが長く止まり、手入力への切り替えが遅れる（issue #17）
+async def test_chat_waits_at_most_one_minute_for_a_response() -> None:
+    captured = {}
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        captured["timeout"] = request.extensions["timeout"]
+        return _chat_response("ok")
+
+    client = _client(handler)
+
+    await client.chat([{"role": "user", "content": "hi"}], model="qwen3-vl")
+
+    assert 0 < captured["timeout"]["read"] <= 60
+
+
+# 時間切れになったら、ほかの技術的な失敗と同じく SakuraAIError を送出する。
+# ユーザーが待っているので、SDK の自動の再試行はせず1回で諦める（issue #17）
+async def test_chat_raises_sakura_ai_error_on_timeout_without_retrying() -> None:
+    calls = []
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        calls.append(request)
+        raise httpx2.ReadTimeout("timed out", request=request)
+
+    client = _client(handler)
+
+    with pytest.raises(SakuraAIError):
+        await client.chat([{"role": "user", "content": "hi"}], model="qwen3-vl")
+
+    assert len(calls) == 1

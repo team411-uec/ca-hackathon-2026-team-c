@@ -25,6 +25,9 @@ module.exports = {
   rule: '#A6998C',
   // 劣化注意のスタンプ（Figma の 落ち着いた赤茶の印章）
   rust: '#6E4029',
+  // 在庫一覧で残り杯数を直接補正するボタンの枠と文字
+  stockControl: '#946E4A',
+  stockCount: '#3D3026',
   // 泡の影（黒の 15%）とつやの光（白の 45%）
   bubbleShadow: '#00000026',
   bubbleShine: '#FFFFFF73',

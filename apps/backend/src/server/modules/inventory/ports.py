@@ -3,9 +3,10 @@
 ポートは typing.Protocol で書く。外部サービスの名前ではなく、「何をしてほしいか」で名前を付ける。
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
@@ -19,7 +20,37 @@ from server.modules.inventory.domain.brew import (
     Tip,
 )
 from server.modules.inventory.domain.lot import Lot, NewLot
+from server.modules.inventory.domain.registration import NewTeaFromDraft
 from server.shared.db import Connection
+
+
+@dataclass(frozen=True)
+class ProductInfo:
+    """JAN コードで見つかった商品情報。取得できなかった項目は None。"""
+
+    name: str
+    manufacturer: str | None
+    total_grams: Decimal | None
+    package_count: int | None
+
+
+class ProductLookup(Protocol):
+    """JAN コードで商品情報を検索するポート。"""
+
+    async def lookup(self, jan_code: str) -> ProductInfo | None:
+        """JAN コードに一致する商品を検索する。
+
+        Parameters
+        ----------
+        jan_code : str
+            先頭のゼロを含む JAN コード。
+
+        Returns
+        -------
+        ProductInfo | None
+            一致した商品情報。一致する商品がなければ None。
+        """
+        ...
 
 
 class LotRepository(Protocol):
@@ -56,6 +87,12 @@ class LotRepository(Protocol):
         ...
 
 
+class VisionReader(Protocol):
+    """写真と指示文を受け取り、画像認識モデルの応答を返す。"""
+
+    async def read(self, photos: Sequence[bytes], *, prompt: str) -> str: ...
+
+
 @dataclass(frozen=True)
 class InventoryAdapters:
     """出口のアダプタの一式。ポートを足したら、ここにフィールドを足して main.py で組み立てる。
@@ -69,6 +106,8 @@ class InventoryAdapters:
     brews: Callable[[Connection], BrewRepository]
     tips: Callable[[Connection], TipRepository]
     clock: Clock
+    shared_teas: Callable[[Connection], SharedTeaRegistrar]
+    product_lookup: ProductLookup | None = None
 
 
 class BrewRepository(Protocol):
@@ -92,6 +131,18 @@ class BrewRepository(Protocol):
 
     async def save_cancellation(self, cancellation: Cancellation) -> datetime:
         """在庫の残量を戻し、記録に canceled_at を入れる。入れた日時を返す。"""
+        ...
+
+
+class SharedTeaRegistrar(Protocol):
+    """カメラ登録の確定で、新しい共有の茶葉を作ってほしい（書き込むのは catalog）。"""
+
+    async def register(self, user_id: UUID, tea: NewTeaFromDraft) -> UUID:
+        """共有の茶葉を作って ID を返す。
+
+        users の行がなければ RegistrationOwnerNotFound、JAN が登録済みの共有の茶葉と
+        同じなら RegistrationJanCodeTaken を送出する。
+        """
         ...
 
 

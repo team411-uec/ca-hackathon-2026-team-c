@@ -1,6 +1,8 @@
 """茶葉（teas の1行）の型と、見える範囲の判定（docs/spec.md の「茶葉を探す・手入力で登録」）。"""
 
-from dataclasses import dataclass
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, fields
 from uuid import UUID
 
 
@@ -84,6 +86,10 @@ class TeaOwnerNotFound(Exception):
     """
 
 
+class TeaJanCodeTaken(Exception):
+    """共有の茶葉に、同じ JAN コードの茶葉がもうある（共有の茶葉の JAN は重複できない）。"""
+
+
 def is_visible_to(owner_user_id: UUID | None, viewer_id: UUID) -> bool:
     """茶葉が閲覧者に見えるかを返す。
 
@@ -100,3 +106,58 @@ def is_visible_to(owner_user_id: UUID | None, viewer_id: UUID) -> bool:
         共有の茶葉か、閲覧者本人の専用茶葉なら True。
     """
     return owner_user_id is None or owner_user_id == viewer_id
+
+
+@dataclass(frozen=True)
+class FieldEdit:
+    """tea_edits の1行にあたる、1項目の編集。値は文字列（空なら None）で持つ。"""
+
+    field_name: str
+    old_value: str | None
+    new_value: str | None
+
+
+def field_text(value: object) -> str | None:
+    """茶葉の項目の値を、tea_edits に残す文字列にする。
+
+    None は None、真偽値は true・false、配列は JSON、ほかは str() にする。
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        return json.dumps(list(value), ensure_ascii=False)
+    return str(value)
+
+
+def _comparable(value: object) -> object:
+    return list(value) if isinstance(value, tuple) else value
+
+
+def draft_edits(draft: Mapping[str, object], confirmed: NewTea) -> list[FieldEdit]:
+    """カメラ登録の確認画面で、下書きから直した項目を編集として取り出す。
+
+    Parameters
+    ----------
+    draft : Mapping[str, object]
+        analyze が返した下書き。茶葉にない項目名は無視する。
+    confirmed : NewTea
+        確認画面で確定した値。
+
+    Returns
+    -------
+    list[FieldEdit]
+        下書きと確定した値が違う項目の編集。順番は NewTea の項目の順。
+        下書きに出てこない項目は含めない。
+    """
+    edits = []
+    for tea_field in fields(NewTea):
+        name = tea_field.name
+        if name not in draft:
+            continue
+        old = _comparable(draft[name])
+        new = _comparable(getattr(confirmed, name))
+        if old != new:
+            edits.append(FieldEdit(name, field_text(old), field_text(new)))
+    return edits

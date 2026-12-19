@@ -14,6 +14,7 @@
 | [api.md](api.md) | FastAPI のエンドポイント一覧 | フロント・バック |
 | [screens.md](screens.md) | 画面一覧と画面遷移 | フロント・デザイン |
 | [deploy-oci.md](deploy-oci.md) | 本番の API を OCI の VM に置く手順（VM の作成、ファイアウォール、Docker、HTTPS、定期実行） | インフラ |
+| [demo.md](demo.md) | デモ用のアプリを EAS Build で作って端末に入れる手順、事前に登録する茶葉、デモのシナリオ | 全員 |
 | [quality.md](quality.md) | テストの書き方と進め方、品質チェック（Claude Code のフック・CI・型・lint） | バックエンド |
 
 ## 設計案で仕様書に足したもの

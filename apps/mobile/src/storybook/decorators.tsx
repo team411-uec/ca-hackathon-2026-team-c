@@ -1,5 +1,6 @@
 import type { Decorator } from '@storybook/react-native';
 import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   useFonts,
   ZenOldMincho_400Regular,
@@ -16,10 +17,13 @@ function Fonts({ children }: { children: ReactNode }) {
 /** 端末とブラウザの両方の Storybook で、すべての story に付ける装飾 */
 export const decorators: Decorator[] = [
   (Story) => (
-    <Fonts>
-      <View className="flex-1 bg-cream p-4">
-        <Story />
-      </View>
-    </Fonts>
+    // アプリでは Expo Router が SafeAreaProvider を付けるが、Storybook にはないので、ここで付ける
+    <SafeAreaProvider>
+      <Fonts>
+        <View className="flex-1 bg-cream p-4">
+          <Story />
+        </View>
+      </Fonts>
+    </SafeAreaProvider>
   ),
 ];

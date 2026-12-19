@@ -133,6 +133,29 @@ export interface paths {
         patch: operations["update_lot_endpoint_v1_lots__lot_id__patch"];
         trace?: never;
     };
+    "/v1/registrations/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Registration Endpoint
+         * @description 選んだ茶葉、または新しい共有の茶葉に在庫を作る。
+         *
+         *     見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401、
+         *     新しい茶葉の JAN が登録済みの共有の茶葉と同じなら 409。
+         */
+        post: operations["confirm_registration_endpoint_v1_registrations_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recommendations": {
         parameters: {
             query?: never;
@@ -510,6 +533,51 @@ export interface components {
              * @enum {string}
              */
             milk: "with_milk" | "no_milk";
+        };
+        /**
+         * RegistrationConfirmBody
+         * @description POST /registrations/confirm の本文。
+         *
+         *     既存の茶葉の tea_id か、新しい茶葉の new_tea の、ちょうど一方を送る。
+         *     在庫の項目は POST /lots と同じ。
+         */
+        RegistrationConfirmBody: {
+            /** Tea Id */
+            tea_id?: string | null;
+            new_tea?: components["schemas"]["NewTeaRequest"] | null;
+            /**
+             * Ai Draft
+             * @description analyze が返した下書き（直した項目を編集として残す）
+             */
+            ai_draft?: {
+                [key: string]: string | number | boolean | string[] | null;
+            };
+            /**
+             * Count
+             * @description ティーバッグの個数
+             */
+            count?: number | null;
+            /**
+             * Total G
+             * @description リーフの全体量(g)
+             */
+            total_g?: number | string | null;
+            /**
+             * Remaining Ratio
+             * @description リーフの残りの割合（0〜1）
+             */
+            remaining_ratio?: number | string | null;
+            /**
+             * Grams Per Cup
+             * @description 1杯分の使用量(g)
+             */
+            grams_per_cup?: number | string | null;
+            /** Container */
+            container?: ("can" | "zip_bag" | "clip_bag" | "box" | "sachet") | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Opened On */
+            opened_on?: string | null;
         };
         /**
          * SuggestionResponse
@@ -942,6 +1010,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["server__modules__inventory__adapters__inbound__http__LotResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_registration_endpoint_v1_registrations_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationConfirmBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

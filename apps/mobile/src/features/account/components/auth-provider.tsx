@@ -5,7 +5,7 @@ import { supabase, type Session } from '@/lib/supabase';
 
 import { AuthContext } from '../hooks/use-auth';
 import { useMe } from '../hooks/use-me';
-import { resolveAuthStatus } from '../logic/auth-status';
+import { hasUserChanged, resolveAccount, resolveAuthStatus } from '../logic/auth-status';
 
 /** セッションを持ち、なければ自動で匿名ログインする。ログイン状態を Context で配る */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -23,7 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       // ユーザーが変わったら（ログアウト・別のアカウントでログイン）、前のユーザーのデータを消す。
       // 新しいユーザーの GET /me を始める前に消すため、セッションを入れ替える前に行う
-      if (next?.user.id !== lastUserId.current) {
+      if (hasUserChanged(lastUserId.current, next?.user.id)) {
         lastUserId.current = next?.user.id;
         queryClient.clear();
       }
@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = {
     status: resolveAuthStatus({ hasSession: session !== null, me: me.data }),
     session,
+    account: resolveAccount(session?.user),
     error: signInError ?? me.error,
     retry,
   };
