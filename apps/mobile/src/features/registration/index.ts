@@ -1,3 +1,4 @@
+export { CameraScreen } from './components/camera-screen';
 export { AddScreen } from './components/add-screen';
 export { AmountScreen } from './components/amount-screen';
 export { CandidatesScreen } from './components/candidates-screen';
