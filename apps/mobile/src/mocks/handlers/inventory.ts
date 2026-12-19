@@ -13,6 +13,7 @@ const tips = [
 const randomTip = (n: number) => ({ id: `tip-${n}`, body: tips[n % tips.length] });
 
 let count = 0;
+let tipCalls = 0;
 const canceled = new Set<string>();
 
 export const inventoryHandlers: RequestHandler[] = [
@@ -72,6 +73,14 @@ export const inventoryHandlers: RequestHandler[] = [
       },
       tip: randomTip(count),
     });
+  }),
+
+  http.get('/v1/tips/random', ({ response }) => {
+    tipCalls += 1;
+    // 4回に1回は 404（承認済みの Tips が1件もない）にして、入れ替えの失敗の表示を確かめられるようにする
+    if (tipCalls % 4 === 0) return response.untyped(new Response(null, { status: 404 }));
+    count += 1;
+    return response(200).json(randomTip(count));
   }),
 
   http.delete('/v1/brews/{brew_id}', ({ params, response }) => {

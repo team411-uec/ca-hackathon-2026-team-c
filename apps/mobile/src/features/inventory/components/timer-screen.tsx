@@ -3,15 +3,29 @@ import { useCallback, useRef } from 'react';
 import { Alert, BackHandler, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { toApiErrorKind } from '@/api/errors';
+import { type ApiErrorKind, toApiErrorKind } from '@/api/errors';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TextCard } from '@/components/ui/text-card';
+import { UnderlineButton } from '@/components/ui/underline-button';
 
 import { useCountdown } from '../hooks/use-countdown';
 import { useCancelBrew } from '../hooks/use-stock';
+import { useTip } from '../hooks/use-tip';
 import type { TimerParams } from '../logic/brew-timer-params';
 import { SteepComplete } from './steep-complete';
 import { TimerCard } from './timer-card';
+
+/** Tips を入れ替えられなかった理由（docs/frontend.md の「エラーと AI が使えないときの分岐」） */
+function swapErrorMessage(kind: ApiErrorKind) {
+  switch (kind) {
+    case 'network':
+      return '通信できるところで、もう一度試してください';
+    case 'not_found':
+      return 'ほかの Tips が見つかりませんでした';
+    default:
+      return 'いまは入れ替えられません。あとでもう一度試してください';
+  }
+}
 
 /** 抽出タイマーと蒸らし完了（Figma の蒸らしタイマー画面・蒸らし完了画面） */
 export function TimerScreen() {
@@ -21,6 +35,12 @@ export function TimerScreen() {
   const total = Number(params.steepSeconds) || 0;
   const { remaining, pausedRemainingMs, endsAt, paused, done, togglePause } = useCountdown(total);
   const cancelBrew = useCancelBrew();
+  const tip = useTip(params.tip);
+
+  const swapTip = () =>
+    tip.swap((error) =>
+      Alert.alert('入れ替えられませんでした', swapErrorMessage(toApiErrorKind(error))),
+    );
 
   // 全画面を閉じて、開いたときのストックに戻る
   const backToStock = () => router.dismissTo('/stock');
@@ -94,7 +114,17 @@ export function TimerScreen() {
       </View>
 
       <TextCard className="mt-10" title="Tips">
-        <Text className="font-mincho text-body text-ink">{params.tip}</Text>
+        {tip.tip ? (
+          <View className="gap-3">
+            <Text className="font-mincho text-body text-ink">{tip.tip}</Text>
+            <View className="flex-row justify-end">
+              <UnderlineButton title="ほかの Tips" onPress={swapTip} isLoading={tip.isPending} />
+            </View>
+          </View>
+        ) : (
+          // 承認済みの Tips が1件もないと、淹れたときの応答の tip は null になる（docs/api.md）。入れ替えても 404 なので押させない
+          <Text className="font-mincho text-body text-ink">Tips はまだありません</Text>
+        )}
       </TextCard>
       <TextCard className="mt-6" title="お茶の情報一覧" headingSize="medium">
         <Text className="font-mincho text-body text-ink">{params.teaSummary}</Text>
