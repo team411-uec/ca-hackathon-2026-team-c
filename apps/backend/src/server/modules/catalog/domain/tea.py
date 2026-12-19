@@ -25,6 +25,9 @@ class NewTea:
     liquor_color: str | None = None
     mouthfeel: str | None = None
     rarity: int | None = None
+    body: int | None = None
+    astringency: int | None = None
+    sweetness: int | None = None
     seasonal_flush: str | None = None
     has_tips: bool | None = None
     caffeine_mg: float | None = None
@@ -56,6 +59,9 @@ class Tea:
     liquor_color: str | None = None
     mouthfeel: str | None = None
     rarity: int | None = None
+    body: int | None = None
+    astringency: int | None = None
+    sweetness: int | None = None
     seasonal_flush: str | None = None
     has_tips: bool | None = None
     caffeine_mg: float | None = None

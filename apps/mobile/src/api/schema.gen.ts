@@ -155,6 +155,30 @@ export interface paths {
         patch: operations["update_lot_endpoint_v1_lots__lot_id__patch"];
         trace?: never;
     };
+    "/v1/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recommendations
+         * @description 今日のおすすめ。lat・lon は受け取るが、仮の版では使わない。
+         */
+        get: operations["get_recommendations_v1_recommendations_get"];
+        put?: never;
+        /**
+         * Post Recommendations
+         * @description 条件を加えて提案し直す。同じ日の2回目は 429。
+         */
+        post: operations["post_recommendations_v1_recommendations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -375,6 +399,8 @@ export interface components {
         /**
          * LotPatchBody
          * @description PATCH /lots/{lot_id} の本文。送った項目だけを変える。
+         *
+         *     container・opened_on は null を送ると未設定に戻す。ほかの項目の null は 422 にする。
          */
         LotPatchBody: {
             /**
@@ -451,6 +477,12 @@ export interface components {
             mouthfeel?: string | null;
             /** Rarity */
             rarity?: number | null;
+            /** Body */
+            body?: number | null;
+            /** Astringency */
+            astringency?: number | null;
+            /** Sweetness */
+            sweetness?: number | null;
             /** Seasonal Flush */
             seasonal_flush?: string | null;
             /** Has Tips */
@@ -496,6 +528,55 @@ export interface components {
             updated_at: string;
         };
         /**
+         * RecommendationsResponse
+         * @description おすすめの候補と、その日まだ提案し直せるか。
+         */
+        RecommendationsResponse: {
+            /** Items */
+            items: components["schemas"]["SuggestionResponse"][];
+            /** Can Refresh */
+            can_refresh: boolean;
+        };
+        /**
+         * RefreshRequest
+         * @description POST /recommendations の本文。提案し直すときの条件。
+         */
+        RefreshRequest: {
+            /**
+             * Mood
+             * @enum {string}
+             */
+            mood: "refreshing" | "relaxing" | "energizing" | "leisurely" | "elegant" | "adventurous";
+            /**
+             * Temperature
+             * @enum {string}
+             */
+            temperature: "hot" | "iced";
+            /**
+             * Milk
+             * @enum {string}
+             */
+            milk: "with_milk" | "no_milk";
+        };
+        /**
+         * SuggestionResponse
+         * @description おすすめの候補1件。在庫にない候補は tea_id が null で、name は種類名。
+         */
+        SuggestionResponse: {
+            /** Tea Id */
+            tea_id: string | null;
+            /** Name */
+            name: string;
+            /** In Stock */
+            in_stock: boolean;
+            /** Reason */
+            reason: string;
+            /** Drink */
+            drink: string;
+            /** Brew */
+            brew: string;
+        };
+        /**
          * TeaResponse
          * @description 茶葉1件（teas の値だけ。自分用メモ・出どころは重ねない）。owner_user_id が null なら共有。
          */
@@ -538,6 +619,12 @@ export interface components {
             mouthfeel: string | null;
             /** Rarity */
             rarity: number | null;
+            /** Body */
+            body: number | null;
+            /** Astringency */
+            astringency: number | null;
+            /** Sweetness */
+            sweetness: number | null;
             /** Seasonal Flush */
             seasonal_flush: string | null;
             /** Has Tips */
@@ -942,6 +1029,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["server__modules__inventory__adapters__inbound__http__LotResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recommendations_v1_recommendations_get: {
+        parameters: {
+            query?: {
+                lat?: number | null;
+                lon?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_recommendations_v1_recommendations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationsResponse"];
                 };
             };
             /** @description Validation Error */

@@ -24,6 +24,10 @@ describe('toApiErrorKind', () => {
     expect(toApiErrorKind(new ApiError(404, null))).toBe('not_found');
   });
 
+  it('409 は、今の状態とぶつかったとして conflict にする', () => {
+    expect(toApiErrorKind(new ApiError(409, { detail: '在庫が足りません' }))).toBe('conflict');
+  });
+
   it('それ以外のステータスは unknown にする', () => {
     expect(toApiErrorKind(new ApiError(500, null))).toBe('unknown');
   });

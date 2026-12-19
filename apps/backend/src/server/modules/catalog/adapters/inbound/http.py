@@ -51,6 +51,9 @@ class TeaResponse(BaseModel):
     liquor_color: str | None
     mouthfeel: str | None
     rarity: int | None
+    body: int | None
+    astringency: int | None
+    sweetness: int | None
     seasonal_flush: str | None
     has_tips: bool | None
     caffeine_mg: float | None
@@ -89,6 +92,9 @@ class NewTeaRequest(BaseModel):
     liquor_color: str | None = None
     mouthfeel: str | None = None
     rarity: Annotated[int, Field(ge=1, le=3)] | None = None
+    body: Annotated[int, Field(ge=1, le=3)] | None = None
+    astringency: Annotated[int, Field(ge=1, le=3)] | None = None
+    sweetness: Annotated[int, Field(ge=1, le=3)] | None = None
     seasonal_flush: str | None = None
     has_tips: bool | None = None
     caffeine_mg: Annotated[float, Field(ge=0, allow_inf_nan=False)] | None = None

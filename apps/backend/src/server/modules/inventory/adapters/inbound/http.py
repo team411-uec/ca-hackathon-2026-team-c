@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from server.modules.inventory.application.add_lot import add_lot
 from server.modules.inventory.application.delete_lot import delete_lot
@@ -63,7 +63,10 @@ class LotCreateBody(BaseModel):
 
 
 class LotPatchBody(BaseModel):
-    """PATCH /lots/{lot_id} の本文。送った項目だけを変える。"""
+    """PATCH /lots/{lot_id} の本文。送った項目だけを変える。
+
+    container・opened_on は null を送ると未設定に戻す。ほかの項目の null は 422 にする。
+    """
 
     count: int | None = Field(
         default=None, ge=0, le=PG_INT_MAX, description="ティーバッグの残りの個数"
@@ -75,6 +78,14 @@ class LotPatchBody(BaseModel):
     container: Container | None = None
     opened_on: date | None = None
     finished: bool | None = Field(default=None, description="飲み切ったら true（false は不可）")
+
+    @field_validator("count", "remaining_ratio", "grams_per_cup", "finished", mode="before")
+    @classmethod
+    def _reject_null(cls, value: object) -> object:
+        """消せない項目に null が送られたら拒否する。送らなかった項目はここを通らない。"""
+        if value is None:
+            raise ValueError("this field cannot be null")
+        return value
 
 
 class LotResponse(BaseModel):
@@ -168,7 +179,12 @@ async def update_lot_endpoint(
     adapters: Adapters,
 ) -> LotResponse:
     """自分の在庫を変更する。finished: true で飲み切り（行は残る）。"""
-    patch = LotPatch(**body.model_dump())
+    sent = body.model_fields_set
+    patch = LotPatch(
+        **body.model_dump(),
+        clear_container="container" in sent and body.container is None,
+        clear_opened_on="opened_on" in sent and body.opened_on is None,
+    )
     try:
         lot = await update_lot(user_id, lot_id, patch, adapters.lots(connection))
     except LotNotFound:
