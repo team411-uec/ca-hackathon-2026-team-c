@@ -9,6 +9,9 @@ export type TeaForLot = {
   pieces_per_package: number | null;
 };
 
+/** ティーバッグの個数の上限。画面の増減の部品と、送る前の検査で同じ値を使う */
+export const MAX_COUNT = 9999;
+
 /** 保存容器（inventory_lots.container）。logic/ は inventory を import できないので、同じ値を手で書く */
 export type LotContainer = 'can' | 'zip_bag' | 'clip_bag' | 'box' | 'sachet';
 
@@ -77,8 +80,8 @@ export function validateLotInput(input: LotInput): LotInputErrors {
     if (toPositive(input.gramsPerCup) === null) {
       errors.gramsPerCup = '1杯分の使用量は0より大きい数で入れてください';
     }
-  } else if (!Number.isInteger(input.count) || input.count < 1) {
-    errors.count = '個数は1以上にしてください';
+  } else if (!Number.isInteger(input.count) || input.count < 1 || input.count > MAX_COUNT) {
+    errors.count = `個数は1以上${MAX_COUNT}以下にしてください`;
   }
   return errors;
 }

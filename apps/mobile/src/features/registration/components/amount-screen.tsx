@@ -25,6 +25,7 @@ import { useRegistrationFlow } from '../hooks/use-registration-flow';
 import { useSelectedTeaId } from '../hooks/use-selected-tea-id';
 import {
   initialLotInput,
+  MAX_COUNT,
   remainingGramsPreview,
   toNewLotRequest,
   validateLotInput,
@@ -181,7 +182,7 @@ export function AmountScreen() {
                   label="個数"
                   unit="個"
                   min={1}
-                  max={9999}
+                  max={MAX_COUNT}
                   boxed
                   value={input.count}
                   onChange={(count) => set('count', count)}

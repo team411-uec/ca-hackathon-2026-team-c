@@ -1,5 +1,6 @@
 import {
   initialLotInput,
+  MAX_COUNT,
   remainingGramsPreview,
   toNewLotRequest,
   validateLotInput,
@@ -79,6 +80,11 @@ describe('validateLotInput', () => {
   it('ティーバッグは1個以上ならエラーなし、0個はエラー', () => {
     expect(validateLotInput(teabag)).toEqual({});
     expect(validateLotInput({ ...teabag, count: 0 }).count).toBeTruthy();
+  });
+
+  it('ティーバッグの個数が上限（MAX_COUNT）を超えたらエラー、上限ちょうどはエラーなし', () => {
+    expect(validateLotInput({ ...teabag, count: MAX_COUNT })).toEqual({});
+    expect(validateLotInput({ ...teabag, count: MAX_COUNT + 1 }).count).toBeTruthy();
   });
 
   it('ティーバッグでは、g の欄が空でもエラーにしない', () => {
