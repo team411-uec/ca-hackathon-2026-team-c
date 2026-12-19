@@ -3,6 +3,7 @@ import json
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+
 from server.modules.inventory.application.read_package_label import read_package_label
 
 

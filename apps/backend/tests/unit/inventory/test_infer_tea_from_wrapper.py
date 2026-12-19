@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock
 
 from hypothesis import given
 from hypothesis import strategies as st
+
 from server.modules.inventory.application.infer_tea_from_wrapper import infer_tea_from_wrapper
 
 
