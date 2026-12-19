@@ -85,6 +85,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teas/{tea_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate Tea Endpoint
+         * @description 見える茶葉に星（1〜3）とメモを保存する。
+         *
+         *     存在しない茶葉と他人の専用茶葉は区別せず 404 にする。
+         *     public.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、
+         *     GET /v1/me と同じく 401 を返す。
+         */
+        put: operations["rate_tea_endpoint_v1_teas__tea_id__rating_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/lots": {
         parameters: {
             query?: never;
@@ -481,6 +505,31 @@ export interface components {
             description?: string | null;
         };
         /**
+         * RatingRequest
+         * @description PUT /teas/{tea_id}/rating の本文。知らない項目は 422 にする。
+         */
+        RatingRequest: {
+            /** Stars */
+            stars: number;
+            /** Memo */
+            memo?: string | null;
+        };
+        /**
+         * RatingResponse
+         * @description 保存した星評価。
+         */
+        RatingResponse: {
+            /** Stars */
+            stars: number;
+            /** Memo */
+            memo: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * RecommendationsResponse
          * @description おすすめの候補と、その日まだ提案し直せるか。
          */
@@ -830,6 +879,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_tea_endpoint_v1_teas__tea_id__rating_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tea_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingResponse"];
                 };
             };
             /** @description Validation Error */

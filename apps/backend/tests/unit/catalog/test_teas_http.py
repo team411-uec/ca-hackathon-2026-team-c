@@ -21,7 +21,13 @@ from server.main import create_app
 from server.modules.catalog.ports import CatalogAdapters
 from server.shared.auth import get_current_user_id
 from server.shared.db import Connection, get_db
-from tests.fakes.catalog import FakeTeaRepository, OwnerMissingTeaRepository, make_tea
+from tests.fakes.catalog import (
+    FakeRatingRepository,
+    FakeTeaRepository,
+    OwnerMissingRatingRepository,
+    OwnerMissingTeaRepository,
+    make_tea,
+)
 
 ME = UUID("11111111-1111-4111-8111-111111111111")
 OTHER = UUID("22222222-2222-4222-8222-222222222222")
@@ -33,6 +39,7 @@ class TeasApi:
 
     client: TestClient
     repository: FakeTeaRepository
+    ratings: FakeRatingRepository
     current_user: dict[str, UUID]
 
     def login_as(self, user_id: UUID) -> None:
@@ -45,9 +52,14 @@ def teas_api() -> Iterator[TeasApi]:
     """DB・認証・catalog のアダプタを偽物に差し替えたアプリを作る。最初は ME でログインしている。"""
     test_app = create_app()
     repository = FakeTeaRepository()
-    # CatalogAdapters に teas（接続を受け取って TeaRepository を返す関数）を足す予定。
+    ratings = FakeRatingRepository()
+    # CatalogAdapters に teas・ratings
+    # （接続を受け取ってそれぞれの repository を返す関数）を足す予定。
     # 未実装のうちは型検査で落ちないよう、キーワード引数を辞書で渡す。
-    adapter_fields: dict[str, Any] = {"teas": lambda _connection: repository}
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: repository,
+        "ratings": lambda _connection: ratings,
+    }
     test_app.state.catalog = CatalogAdapters(**adapter_fields)
     current_user = {"id": ME}
 
@@ -61,7 +73,9 @@ def teas_api() -> Iterator[TeasApi]:
         test_app,
         backend_options={"loop_factory": asyncio.SelectorEventLoop},
     ) as client:
-        yield TeasApi(client=client, repository=repository, current_user=current_user)
+        yield TeasApi(
+            client=client, repository=repository, ratings=ratings, current_user=current_user
+        )
 
 
 @pytest.fixture
@@ -69,7 +83,10 @@ def anonymous_client() -> Iterator[TestClient]:
     """認証を差し替えない（Authorization ヘッダーがなければ 401 になる）アプリ。"""
     test_app = create_app()
     repository = FakeTeaRepository()
-    adapter_fields: dict[str, Any] = {"teas": lambda _connection: repository}
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: repository,
+        "ratings": lambda _connection: FakeRatingRepository(),
+    }
     test_app.state.catalog = CatalogAdapters(**adapter_fields)
 
     async def fake_get_db() -> AsyncIterator[Connection]:
@@ -309,7 +326,10 @@ def test_create_before_me_creates_users_row_is_401(teas_api: TeasApi) -> None:
     # 外部キー違反の 500 ではなく、GET /v1/me と同じ 401（Bearer）を返し、茶葉は残らない。
     repository = OwnerMissingTeaRepository()
     app = cast(FastAPI, teas_api.client.app)
-    adapter_fields: dict[str, Any] = {"teas": lambda _connection: repository}
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: repository,
+        "ratings": lambda _connection: teas_api.ratings,
+    }
     app.state.catalog = CatalogAdapters(**adapter_fields)
 
     response = _create(teas_api, {"name": "祖母のブレンド", "form": "leaf"})
@@ -536,3 +556,107 @@ def test_search_rejects_nul_character_in_query(teas_api: TeasApi) -> None:
 
     assert response.status_code == 422
     assert teas_api.repository.search_calls == []
+
+
+# ---------------------------------------------------------------------------
+# PUT /v1/teas/{tea_id}/rating
+# ---------------------------------------------------------------------------
+
+
+def test_rate_tea_saves_stars_and_memo(teas_api: TeasApi) -> None:
+    # 星とメモを保存し、保存した値を返す（issue #40）。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(
+        f"/v1/teas/{tea.id}/rating", json={"stars": 3, "memo": "おいしい"}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["stars"], body["memo"]) == (3, "おいしい")
+    assert teas_api.ratings.upsert_calls == [(ME, tea.id, 3, "おいしい")]
+
+
+def test_rate_tea_allows_omitting_memo(teas_api: TeasApi) -> None:
+    # メモは省略できる。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": 1})
+
+    assert response.status_code == 200
+    assert response.json()["memo"] is None
+
+
+@pytest.mark.parametrize("stars", [0, 4])
+def test_rate_tea_rejects_stars_out_of_range(teas_api: TeasApi, stars: int) -> None:
+    # 星は1〜3の範囲外なら422にする（完了条件）。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": stars})
+
+    assert response.status_code == 422
+    assert teas_api.ratings.upsert_calls == []
+
+
+@pytest.mark.parametrize("stars", [True, "2", 2.0])
+def test_rate_tea_rejects_non_strict_int_stars(teas_api: TeasApi, stars: object) -> None:
+    # stars は真偽値・文字列・小数を数値として受け付けない（緩く丸め込まない）。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": stars})
+
+    assert response.status_code == 422
+    assert teas_api.ratings.upsert_calls == []
+
+
+def test_rate_tea_rejects_unknown_fields(teas_api: TeasApi) -> None:
+    # 知らない項目は黙って無視せず422にする。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": 2, "unknown": "x"})
+
+    assert response.status_code == 422
+    assert teas_api.ratings.upsert_calls == []
+
+
+def test_rate_tea_of_unknown_tea_is_404(teas_api: TeasApi) -> None:
+    # 存在しない茶葉には404を返す。
+    response = teas_api.client.put(f"/v1/teas/{uuid4()}/rating", json={"stars": 2})
+
+    assert response.status_code == 404
+    assert teas_api.ratings.upsert_calls == []
+
+
+def test_rate_tea_of_others_private_tea_is_404(teas_api: TeasApi) -> None:
+    # 他人の専用茶葉には404を返す（存在しない茶葉と区別しない）。
+    tea = make_tea(name="他人のブレンド", owner_user_id=OTHER)
+    teas_api.repository.add(tea)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": 2})
+
+    assert response.status_code == 404
+    assert teas_api.ratings.upsert_calls == []
+
+
+def test_rate_tea_before_me_creates_users_row_is_401(teas_api: TeasApi) -> None:
+    # GET /v1/me を呼ぶ前で public.users の行がないユーザーが評価しようとしたときは、
+    # 外部キー違反の 500 ではなく、GET /v1/me と同じ 401（Bearer）を返す。
+    tea = make_tea(name="キーマン", owner_user_id=None)
+    teas_api.repository.add(tea)
+    ratings = OwnerMissingRatingRepository()
+    app = cast(FastAPI, teas_api.client.app)
+    adapter_fields: dict[str, Any] = {
+        "teas": lambda _connection: teas_api.repository,
+        "ratings": lambda _connection: ratings,
+    }
+    app.state.catalog = CatalogAdapters(**adapter_fields)
+
+    response = teas_api.client.put(f"/v1/teas/{tea.id}/rating", json={"stars": 2})
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"

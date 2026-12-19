@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
+from server.modules.catalog.domain.rating import Rating
 from server.modules.catalog.domain.similar_tea import SimilarTea
 from server.modules.catalog.domain.tea import NewTea, Tea
 from server.shared.db import Connection
@@ -50,6 +51,14 @@ class TeaRepository(Protocol):
         ...
 
 
+class RatingRepository(Protocol):
+    """ユーザー・茶葉ごとに星評価を保存・上書きしてほしい。"""
+
+    async def upsert(self, user_id: UUID, tea_id: UUID, *, stars: int, memo: str | None) -> Rating:
+        """ユーザー・茶葉ごとに1件になるよう保存し、保存した評価を返す。"""
+        ...
+
+
 @dataclass(frozen=True)
 class CatalogAdapters:
     """出口のアダプタの一式。ポートを足したら、ここにフィールドを足して main.py で組み立てる。
@@ -60,3 +69,4 @@ class CatalogAdapters:
     """
 
     teas: Callable[[Connection], TeaRepository]
+    ratings: Callable[[Connection], RatingRepository]

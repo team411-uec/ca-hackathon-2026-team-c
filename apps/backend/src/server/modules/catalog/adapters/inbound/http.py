@@ -1,15 +1,18 @@
 """catalog の HTTP の入口（api.md の「茶葉」）。"""
 
 import dataclasses
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 from server.modules.catalog.application.create_private_tea import create_private_tea
+from server.modules.catalog.application.rate_tea import rate_tea
 from server.modules.catalog.application.search_teas import search_teas
 from server.modules.catalog.application.show_tea import show_tea
+from server.modules.catalog.domain.rating import Rating
 from server.modules.catalog.domain.tea import NewTea, Tea, TeaNotFound, TeaOwnerNotFound
 from server.modules.catalog.ports import CatalogAdapters
 from server.shared.auth import get_current_user_id
@@ -166,6 +169,36 @@ async def create_tea_endpoint(
     return TeaResponse.of(tea)
 
 
+class RatingRequest(BaseModel):
+    """PUT /teas/{tea_id}/rating の本文。知らない項目は 422 にする。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    stars: Annotated[StrictInt, Field(ge=1, le=3)]
+    memo: str | None = None
+
+    @field_validator("memo")
+    @classmethod
+    def _reject_nul(cls, value: str | None) -> str | None:
+        """メモに NUL があれば拒否する（PostgreSQL の text には保存できないため）。"""
+        if value is not None and "\x00" in value:
+            raise ValueError("text must not contain NUL characters")
+        return value
+
+
+class RatingResponse(BaseModel):
+    """保存した星評価。"""
+
+    stars: int
+    memo: str | None
+    updated_at: datetime
+
+    @classmethod
+    def of(cls, rating: Rating) -> RatingResponse:
+        """ドメインの Rating から作る。"""
+        return cls(stars=rating.stars, memo=rating.memo, updated_at=rating.updated_at)
+
+
 @router.get("/teas/{tea_id}", response_model=TeaResponse)
 async def show_tea_endpoint(
     tea_id: UUID,
@@ -179,3 +212,37 @@ async def show_tea_endpoint(
     except TeaNotFound:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tea not found") from None
     return TeaResponse.of(tea)
+
+
+@router.put("/teas/{tea_id}/rating", response_model=RatingResponse)
+async def rate_tea_endpoint(
+    tea_id: UUID,
+    body: RatingRequest,
+    user_id: CurrentUserId,
+    connection: Db,
+    adapters: Adapters,
+) -> RatingResponse:
+    """見える茶葉に星（1〜3）とメモを保存する。
+
+    存在しない茶葉と他人の専用茶葉は区別せず 404 にする。
+    public.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、
+    GET /v1/me と同じく 401 を返す。
+    """
+    try:
+        rating = await rate_tea(
+            user_id,
+            tea_id,
+            stars=body.stars,
+            memo=body.memo,
+            teas=adapters.teas(connection),
+            ratings=adapters.ratings(connection),
+        )
+    except TeaNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tea not found") from None
+    except TeaOwnerNotFound:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
+    return RatingResponse.of(rating)
