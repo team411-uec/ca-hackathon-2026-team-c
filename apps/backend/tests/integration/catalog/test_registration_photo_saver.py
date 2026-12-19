@@ -1,7 +1,10 @@
 """ローカル Supabase Storage で写真の保存と署名付き URL を確認する。"""
 
 import io
+import json
 import os
+import subprocess
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
@@ -11,16 +14,40 @@ from PIL import Image
 pytestmark = pytest.mark.integration
 
 
-async def test_registration_photo_saver_returns_a_downloadable_signed_url():
+@pytest.fixture
+def local_storage_credentials() -> tuple[httpx.URL, str]:
+    url = os.environ.get("SUPABASE_URL", "http://127.0.0.1:54321")
+    service_role_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not service_role_key:
+        try:
+            status = subprocess.run(
+                ["pnpm", "exec", "supabase", "--workdir", "packages", "status", "-o", "json"],
+                cwd=Path(__file__).resolve().parents[5],
+                capture_output=True,
+                check=True,
+                timeout=15,
+            )
+            local = json.loads(status.stdout)
+            url = local["API_URL"]
+            service_role_key = local["SERVICE_ROLE_KEY"]
+        except OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError:
+            pytest.fail("Could not read local Supabase credentials. Check Supabase and Docker.")
+
+    base_url = httpx.URL(url)
+    if base_url.host not in {"127.0.0.1", "localhost", "::1"}:
+        pytest.fail("SUPABASE_URL must point to a local Supabase instance")
+    if not isinstance(service_role_key, str) or not service_role_key:
+        pytest.fail("Local Supabase did not provide a service role key")
+    return base_url, service_role_key
+
+
+async def test_registration_photo_saver_returns_a_downloadable_signed_url(
+    local_storage_credentials: tuple[httpx.URL, str],
+):
     # 実際に写真を保存し、署名付き URL だけで同じバイト列を取得できる。
     from server.main import build_registration_photo_saver
 
-    base_url = httpx.URL(os.environ.get("SUPABASE_URL", "http://127.0.0.1:54321"))
-    if base_url.host not in {"127.0.0.1", "localhost", "::1"}:
-        pytest.fail("SUPABASE_URL must point to a local Supabase instance")
-    service_role_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
-    if not service_role_key:
-        pytest.fail("Set SUPABASE_SERVICE_ROLE_KEY for the local Supabase instance")
+    base_url, service_role_key = local_storage_credentials
 
     with io.BytesIO() as buffer:
         Image.new("RGB", (16, 16), "brown").save(buffer, format="PNG")
