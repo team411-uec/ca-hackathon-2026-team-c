@@ -44,6 +44,47 @@ export const inventoryHandlers: RequestHandler[] = [
     ),
   ),
 
+  http.post('/v1/lots', async ({ request, response }) => {
+    const body = await request.json();
+    const tea = findMockTea(body.tea_id);
+    if (!tea) return response.untyped(new Response(null, { status: 404 }));
+    const leaf = tea.form === 'leaf';
+    // 形状と合わない入力は 422（本物と同じ）
+    const leafFields = [body.total_g, body.remaining_ratio, body.grams_per_cup];
+    const invalid = leaf
+      ? body.count != null || leafFields.some((v) => v == null)
+      : leafFields.some((v) => v != null) || body.count == null;
+    if (invalid)
+      return response.untyped(
+        new Response(JSON.stringify({ detail: [] }), {
+          status: 422,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+    count += 1;
+    const totalG = leaf ? Number(body.total_g) : null;
+    const remainingG = leaf ? Number(body.total_g) * Number(body.remaining_ratio) : null;
+    return response(201).json({
+      id: `lot-created-${count}`,
+      tea_id: tea.id,
+      tea_name: tea.name,
+      form: tea.form,
+      total_g: totalG,
+      remaining_g: remainingG,
+      grams_per_cup: leaf ? Number(body.grams_per_cup) : null,
+      remaining_cups: leaf ? Math.floor((remainingG as number) / Number(body.grams_per_cup)) : null,
+      total_count: leaf ? null : (body.count ?? null),
+      remaining_count: leaf ? null : (body.count ?? null),
+      container: body.container ?? null,
+      purchased_on: body.purchased_on ?? null,
+      opened_on: body.opened_on ?? null,
+      finished: false,
+      created_at: new Date().toISOString(),
+      expected_empty_on: null,
+      deterioration_warning: null,
+    });
+  }),
+
   http.post('/v1/teas/{tea_id}/brews', async ({ params, request, response }) => {
     const { cups } = await request.json();
     const tea = findMockTea(params.tea_id);
