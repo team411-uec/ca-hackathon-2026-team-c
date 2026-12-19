@@ -431,6 +431,12 @@ export interface components {
             mouthfeel?: string | null;
             /** Rarity */
             rarity?: number | null;
+            /** Body */
+            body?: number | null;
+            /** Astringency */
+            astringency?: number | null;
+            /** Sweetness */
+            sweetness?: number | null;
             /** Seasonal Flush */
             seasonal_flush?: string | null;
             /** Has Tips */
@@ -493,6 +499,12 @@ export interface components {
             mouthfeel: string | null;
             /** Rarity */
             rarity: number | null;
+            /** Body */
+            body: number | null;
+            /** Astringency */
+            astringency: number | null;
+            /** Sweetness */
+            sweetness: number | null;
             /** Seasonal Flush */
             seasonal_flush: string | null;
             /** Has Tips */
