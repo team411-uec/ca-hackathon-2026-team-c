@@ -134,6 +134,9 @@ CI には抜け道を作らない。どうしても急ぐときは、リポジ�
   - 動くのは、PR を出したとき・開き直したとき・push したとき・タイトルや説明やマージ先のブランチを変えたとき
   - main にマージしたあとには動かない
   - コンフリクトがある PR では、push しても動かない
+- CI の backend のジョブは、アプリの API の型が最新かも確かめる
+  - `apps/backend/scripts/export_openapi.py` と `apps/mobile` の `pnpm gen:api` を流し直し、`apps/mobile/src/api/` の `openapi.json`・`schema.gen.ts` が変わったら失敗にする（API を変えたのに書き出し直し忘れたとき）
+  - backend のジョブが動く PR（`apps/backend/**` か、この2つのファイルを変えた PR）だけで確かめる
 
 ## 型と lint の設定
 

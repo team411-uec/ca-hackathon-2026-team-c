@@ -11,6 +11,8 @@ const targets = {
   teaEdited: ['/v1/teas/{tea_id}', '/v1/teas/{tea_id}/edits'],
   // 星評価をしたとき
   rated: ['/v1/teas/{tea_id}'],
+  // 手入力で新しい茶葉を作ったとき（茶葉を探す画面の検索結果に出す）
+  teaCreated: ['/v1/teas'],
   // 好みを保存したとき
   preferencesSaved: ['/v1/me'],
 } as const;
