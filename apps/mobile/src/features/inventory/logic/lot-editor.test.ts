@@ -1,10 +1,4 @@
-import {
-  remainingGrams,
-  adjustRemaining,
-  showWarning,
-  remainingDisplay,
-  validOpenedDate,
-} from './lot-editor';
+import { remainingGrams, showWarning, remainingDisplay, validOpenedDate } from './lot-editor';
 
 describe('remainingDisplay', () => {
   it('リーフは残量gと1杯分から杯数を出す', () => {
@@ -36,27 +30,6 @@ describe('showWarning', () => {
     expect(showWarning(false, '2026-01-01', 'can')).toBe(false);
     expect(showWarning(true, '2026-01-01', 'can')).toBe(true);
   });
-});
-
-describe('adjustRemaining', () => {
-  const leaf = { kind: 'leaf', totalGrams: 30, gramsPerCup: 3, remainingPercent: 75 } as const;
-  it('リーフは端数を保って1杯ずつ補正し、内容量を超えない', () => {
-    expect(adjustRemaining(leaf, -1)).toEqual({ ...leaf, remainingPercent: 65 });
-    expect(adjustRemaining(leaf, 1)).toEqual({ ...leaf, remainingPercent: 85 });
-    expect(adjustRemaining({ ...leaf, remainingPercent: 95 }, 1)).toEqual({
-      ...leaf,
-      remainingPercent: 100,
-    });
-  });
-  it('個数を1個ずつ補正し、ゼロを下回らない', () => {
-    expect(adjustRemaining({ kind: 'bag', count: 0 }, -1)).toEqual({ kind: 'bag', count: 0 });
-    expect(adjustRemaining({ kind: 'bag', count: 8 }, 1)).toEqual({ kind: 'bag', count: 9 });
-  });
-});
-
-it('残り杯数を7杯から直接4杯に補正すると3杯分減る', () => {
-  const amount = { kind: 'leaf', totalGrams: 30, gramsPerCup: 3, remainingPercent: 70 } as const;
-  expect(adjustRemaining(amount, -3)).toEqual({ ...amount, remainingPercent: 40 });
 });
 
 describe('remainingGrams', () => {

@@ -271,6 +271,30 @@ def test_apply_lot_patch_changes_container_and_opened_on_only() -> None:
     assert updated.id == lot.id
 
 
+# 保存容器・開封日を消す指定をすると未設定（None）に戻り、ほかの項目はそのまま残る。
+def test_apply_lot_patch_clears_container_and_opened_on() -> None:
+    from server.modules.inventory.domain.lot import LotPatch, apply_lot_patch
+
+    lot = replace(_leaf_lot(), opened_on=date(2026, 12, 10))
+    updated = apply_lot_patch(lot, LotPatch(clear_container=True, clear_opened_on=True))
+
+    assert updated.container is None
+    assert updated.opened_on is None
+    assert updated.remaining_g == lot.remaining_g
+    assert updated.grams_per_cup == lot.grams_per_cup
+
+
+# 保存容器だけを消す指定をしたら、開封日は残る。
+def test_apply_lot_patch_clears_container_only() -> None:
+    from server.modules.inventory.domain.lot import LotPatch, apply_lot_patch
+
+    lot = replace(_leaf_lot(), opened_on=date(2026, 12, 10))
+    updated = apply_lot_patch(lot, LotPatch(clear_container=True))
+
+    assert updated.container is None
+    assert updated.opened_on == date(2026, 12, 10)
+
+
 # ティーバッグの個数を変えると、残りの個数がその値になる。
 def test_apply_lot_patch_sets_teabag_remaining_count() -> None:
     from server.modules.inventory.domain.lot import LotPatch, apply_lot_patch

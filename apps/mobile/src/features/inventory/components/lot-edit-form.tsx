@@ -28,10 +28,23 @@ type Props = {
 };
 
 /** 個数は直接入力と1個ずつの補正に対応する。 */
-function BagAmount({ count, onChange }: { count: number; onChange: (count: number) => void }) {
+function BagAmount({
+  count,
+  onChange,
+  onEmptyChange,
+}: {
+  count: number;
+  onChange: (count: number) => void;
+  /** 欄が空のとき true。空のまま保存すると0個になってしまうので、親が保存を止める */
+  onEmptyChange: (empty: boolean) => void;
+}) {
   const [empty, setEmpty] = useState(false);
+  const updateEmpty = (next: boolean) => {
+    setEmpty(next);
+    onEmptyChange(next);
+  };
   const adjust = (delta: number) => {
-    setEmpty(false);
+    updateEmpty(false);
     onChange(count + delta);
   };
   return (
@@ -39,7 +52,9 @@ function BagAmount({ count, onChange }: { count: number; onChange: (count: numbe
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="残り個数を減らす"
+        hitSlop={4}
         className="size-10 rounded-full border border-stockControl items-center justify-center"
+        accessibilityState={{ disabled: count === 0 }}
         disabled={count === 0}
         onPress={() => adjust(-1)}
       >
@@ -54,10 +69,9 @@ function BagAmount({ count, onChange }: { count: number; onChange: (count: numbe
           maxLength={4}
           selectTextOnFocus
           value={empty ? '' : String(count)}
-          onBlur={() => setEmpty(false)}
           onChangeText={(value) => {
             if (/^\d*$/.test(value)) {
-              setEmpty(!value);
+              updateEmpty(!value);
               onChange(Number(value));
             }
           }}
@@ -67,7 +81,9 @@ function BagAmount({ count, onChange }: { count: number; onChange: (count: numbe
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="残り個数を増やす"
+        hitSlop={4}
         className="size-10 rounded-full border border-stockControl items-center justify-center"
+        accessibilityState={{ disabled: count >= 9999 }}
         disabled={count >= 9999}
         onPress={() => adjust(1)}
       >
@@ -91,6 +107,7 @@ export function LotEditForm({
     initialValues.amount.kind === 'leaf' ? String(initialValues.amount.gramsPerCup) : '',
   );
   const [showContainers, setShowContainers] = useState(initialContainersOpen);
+  const [bagEmpty, setBagEmpty] = useState(false);
   const gramValue = Number(grams);
   const gramValid =
     values.amount.kind === 'bag' ||
@@ -124,7 +141,13 @@ export function LotEditForm({
               <BagAmount
                 count={values.amount.count}
                 onChange={(count) => setValues({ ...values, amount: { kind: 'bag', count } })}
+                onEmptyChange={setBagEmpty}
               />
+              {bagEmpty && (
+                <Text accessibilityRole="alert" className="font-mincho text-note text-rust">
+                  個数を入力してください
+                </Text>
+              )}
             </>
           ) : (
             <>
@@ -205,7 +228,7 @@ export function LotEditForm({
         <View className="flex-row justify-end mt-3">
           <UnderlineButton
             title={isSaving ? '保存中…' : '保存する'}
-            disabled={isSaving || !gramValid || !dateValid}
+            disabled={isSaving || !gramValid || !dateValid || bagEmpty}
             onPress={() => onSave({ ...values, amount: displayAmount })}
           />
         </View>

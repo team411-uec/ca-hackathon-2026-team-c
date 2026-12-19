@@ -6,6 +6,8 @@ export {
   CONTAINERS,
   ContainerPicker,
   containerLabel,
+  isContainer,
 } from './components/container-picker';
+export { useLots } from './hooks/use-stock';
 export { StockInfo } from './components/stock-info';
 export { RemainingRatioSlider } from './components/remaining-ratio-slider';

@@ -1,17 +1,10 @@
-import { useSyncExternalStore } from 'react';
+import { remainingDisplay, showWarning, type LotEditValues } from './logic/lot-editor';
+import type { StockItem } from './types';
 
-import type { StockItem } from './components/stock-list';
-import {
-  adjustRemaining,
-  remainingDisplay,
-  showWarning,
-  type LotEditValues,
-} from './logic/lot-editor';
-
+/** Storybook 用の見本。本物の画面は API の応答（lot-mapper.ts）から作るので、アプリでは使わない */
 type PreviewLot = StockItem & { editValues: LotEditValues };
 
-/** API が実装されるまでのデザイン確認専用のサンプル。在庫の永続保存は行わない。 */
-const initial: PreviewLot[] = [
+export const previewItems: PreviewLot[] = [
   {
     id: 'sample',
     teaId: 'sample',
@@ -46,24 +39,8 @@ const initial: PreviewLot[] = [
   },
 ];
 
-export const previewItems = initial;
-
-export function adjustedLot(lot: PreviewLot, delta: number): PreviewLot {
-  const amount = adjustRemaining(lot.editValues.amount, delta);
-  return {
-    ...lot,
-    remainingCups: remainingDisplay(amount),
-    editValues: { ...lot.editValues, amount },
-  };
-}
-
-export function adjustPreviewLot(id: string, delta: number) {
-  items = items.map((lot) => (lot.id === id ? adjustedLot(lot, delta) : lot));
-  listeners.forEach((listener) => listener());
-}
-
 export const previewBag: PreviewLot = {
-  ...initial[0],
+  ...previewItems[0],
   id: 'sample-bag',
   teaId: 'sample-bag',
   name: 'アールグレイ（ティーバッグ）',
@@ -72,26 +49,11 @@ export const previewBag: PreviewLot = {
   remainingCups: 8,
   editValues: { amount: { kind: 'bag', count: 8 }, openedDate: '', storage: null },
 };
-let items: PreviewLot[] = process.env.EXPO_PUBLIC_API_MOCK === '1' ? [...initial, previewBag] : [];
 
-const listeners = new Set<() => void>();
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-function snapshot() {
-  return items;
-}
-export function usePreviewLots() {
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
-}
-
-/** モックと画面遷移のストーリーで同じ保存処理を使う。劣化フラグはサンプルの値だけを参照する。 */
+/** 編集画面で保存したあとの見本。劣化の注意は、見本の元の値だけを見る */
 export function editedLot(lot: PreviewLot, values: LotEditValues): PreviewLot {
   const { amount, openedDate, storage } = values;
-  const warning = initial.find((entry) => entry.id === lot.id)?.deteriorated ?? false;
+  const warning = previewItems.find((entry) => entry.id === lot.id)?.deteriorated ?? false;
   return {
     ...lot,
     editValues: values,
@@ -100,9 +62,4 @@ export function editedLot(lot: PreviewLot, values: LotEditValues): PreviewLot {
     unit: amount.kind === 'bag' ? '個' : '杯',
     deteriorated: showWarning(warning, openedDate, storage),
   };
-}
-
-export function updatePreviewLot(lotId: string, values: LotEditValues) {
-  items = items.map((lot) => (lot.id === lotId ? editedLot(lot, values) : lot));
-  listeners.forEach((listener) => listener());
 }

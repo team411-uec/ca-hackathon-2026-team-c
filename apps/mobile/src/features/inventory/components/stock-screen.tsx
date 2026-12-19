@@ -1,37 +1,45 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Alert } from 'react-native';
 
-import { UnderlineButton } from '@/components/ui/underline-button';
+import { toApiErrorKind } from '@/api/errors';
+import { QueryState } from '@/components/ui/query-state';
 
-import { StockList } from './stock-list';
-import { useLots } from '../hooks/use-lots';
+import { useLots, useStartBrew } from '../hooks/use-stock';
 import { toStockItem } from '../lot-mapper';
+import { StockList } from './stock-list';
 
 export function StockScreen() {
   const lots = useLots();
-
-  if (lots.isError) {
-    return (
-      <View className="flex-1 bg-cream px-6 pt-20 gap-6">
-        <Text className="font-mincho text-body text-ink">在庫を取得できませんでした。</Text>
-        <UnderlineButton
-          title="再試行"
-          onPress={() => {
-            void lots.refetch();
-          }}
-        />
-      </View>
-    );
-  }
+  const brew = useStartBrew();
 
   return (
     <StockList
       lots={(lots.data ?? []).map(toStockItem)}
-      emptyMessage={lots.isPending ? '読み込み中…' : 'まだ紅茶がありません。'}
+      // 読み込み中・失敗は、一覧の空のときの文の代わりに出す
+      emptyMessage={lots.data ? 'まだ紅茶がありません。' : ''}
+      isBrewing={brew.isPending}
+      onBrew={(teaId, cups, steepSeconds) =>
+        brew.start({ teaId, cups, steepSeconds }, (error) =>
+          toApiErrorKind(error) === 'conflict'
+            ? // 409 は在庫が足りないときと、1杯分の量が分からないときの2つ（docs/frontend.md）
+              Alert.alert(
+                '淹れられませんでした',
+                '在庫が足りないか、1杯分の量が決まっていません。在庫の編集で確かめてください',
+              )
+            : Alert.alert('淹れられませんでした', '通信できるところで、もう一度試してください'),
+        )
+      }
       onSearch={() => router.push('/stock/add/search')}
       onAdd={() => router.push('/stock/add')}
       onSelect={(lotId) => router.push({ pathname: '/stock/[lotId]', params: { lotId } })}
       onDetails={(teaId) => router.push({ pathname: '/teas/[teaId]', params: { teaId } })}
+      status={
+        <QueryState
+          isLoading={lots.isLoading}
+          error={lots.error}
+          onRetry={() => void lots.refetch()}
+        />
+      }
     />
   );
 }

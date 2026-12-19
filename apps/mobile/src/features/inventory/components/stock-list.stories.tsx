@@ -1,30 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
-import { fn } from 'storybook/test';
 import { useState } from 'react';
+import { fn } from 'storybook/test';
+
+import { editedLot, previewBag, previewItems } from '../preview-data';
 import { LotEditForm } from './lot-edit-form';
 import { StockList } from './stock-list';
 import { StockStoryFrame } from './stock-story-frame';
-import { adjustedLot, editedLot, previewItems, previewBag } from '../preview-data';
-
-function PreviewList(props: React.ComponentProps<typeof StockList>) {
-  const [lots, setLots] = useState(previewItems);
-  return (
-    <StockList
-      {...props}
-      lots={props.lots.map((item) => lots.find((lot) => lot.id === item.id) ?? item)}
-      onAdjust={(id, delta) => {
-        props.onAdjust?.(id, delta);
-        setLots((current) => current.map((lot) => (lot.id === id ? adjustedLot(lot, delta) : lot)));
-      }}
-    />
-  );
-}
 
 const meta = {
   component: StockList,
   args: {
     lots: previewItems,
-    onAdjust: fn(),
     onSearch: fn(),
     onAdd: fn(),
     onSelect: fn(),
@@ -33,7 +19,7 @@ const meta = {
   },
   render: (args) => (
     <StockStoryFrame>
-      <PreviewList {...args} />
+      <StockList {...args} />
     </StockStoryFrame>
   ),
 } satisfies Meta<typeof StockList>;
@@ -42,6 +28,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Expanded: Story = { args: { initialExpandedId: 'sample' } };
+/** 劣化注意のスタンプが付いたカードを開いたところ */
+export const ExpandedStale: Story = { args: { initialExpandedId: 'sample-2' } };
+export const Brewing: Story = { args: { initialExpandedId: 'sample', isBrewing: true } };
 export const Empty: Story = { args: { lots: [] } };
 
 function EditFlow() {
@@ -63,16 +52,7 @@ function EditFlow() {
           }}
         />
       ) : (
-        <StockList
-          {...meta.args}
-          lots={lots}
-          onSelect={setEditingId}
-          onAdjust={(id, delta) =>
-            setLots((current) =>
-              current.map((lot) => (lot.id === id ? adjustedLot(lot, delta) : lot)),
-            )
-          }
-        />
+        <StockList {...meta.args} lots={lots} onSelect={setEditingId} />
       )}
     </StockStoryFrame>
   );

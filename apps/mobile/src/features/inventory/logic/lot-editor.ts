@@ -32,12 +32,3 @@ export function validOpenedDate(value: string): boolean {
 export function showWarning(flag: boolean, openedDate: string, storage: Container | null) {
   return flag && Boolean(openedDate && storage);
 }
-
-/** 一覧での杯数・個数の補正。リーフの1杯未満の端数は保持する。 */
-export function adjustRemaining(amount: LotAmount, delta: number): LotAmount {
-  if (amount.kind === 'bag')
-    return { ...amount, count: Math.min(9999, Math.max(0, amount.count + delta)) };
-  if (amount.totalGrams <= 0 || amount.gramsPerCup <= 0) return amount;
-  const percent = amount.remainingPercent + (delta * 100 * amount.gramsPerCup) / amount.totalGrams;
-  return { ...amount, remainingPercent: Math.min(100, Math.max(0, percent)) };
-}

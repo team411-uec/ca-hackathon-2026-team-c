@@ -1,8 +1,8 @@
 import type { components } from '@/api/schema.gen';
 
 import { CONTAINERS } from './components/container-picker';
-import type { StockItem } from './components/stock-list';
 import type { LotEditValues } from './logic/lot-editor';
+import type { StockItem } from './types';
 
 type Lot =
   components['schemas']['server__modules__inventory__adapters__inbound__http__LotResponse'];
@@ -20,6 +20,8 @@ export function toStockItem(lot: Lot): StockItem {
     capacity: lot.total_count ?? remaining,
     unit: isBag ? '個' : '杯',
     deteriorated: Boolean(lot.deterioration_warning),
+    // TODO: GET /v1/lots の応答に茶葉の蒸らし時間が入ったら、それを使う。
+    // 今は初期値の180秒を出し、押したあとの記録（POST /teas/{tea_id}/brews）の応答の秒数をタイマーに使う
     steepSeconds: 180,
   };
 }

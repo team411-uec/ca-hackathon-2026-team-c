@@ -5,7 +5,8 @@ import { ApiError } from '@/api/errors';
 import { UnderlineButton } from '@/components/ui/underline-button';
 
 import { LotEditForm } from './lot-edit-form';
-import { useLots, useUpdateLot } from '../hooks/use-lots';
+import { useUpdateLot } from '../hooks/use-update-lot';
+import { useLots } from '../hooks/use-stock';
 import { toEditValues, toLotPatch } from '../lot-mapper';
 
 export function LotEditScreen() {
