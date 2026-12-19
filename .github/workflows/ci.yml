@@ -127,12 +127,17 @@ jobs:
       - run: uv run ty check
       # モジュールの依存のルール（docs/backend.md）
       - run: uv run lint-imports
-      # 統合テスト（integration）のために、ローカルの Supabase を DB だけ起動する。マイグレーションもここで当たる
+      # DB と Storage の統合テスト用にローカル Supabase を起動する。
       - run: pnpm install --frozen-lockfile
         working-directory: .
-      - name: Start Supabase (DB only)
+      - name: Start Supabase for integration tests
         working-directory: .
-        run: pnpm exec supabase --workdir packages start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        shell: bash
+        run: |
+          pnpm exec supabase --workdir packages start -x edge-runtime >/dev/null
+          storage_key=$(pnpm exec supabase --workdir packages status -o json | jq -er '.SERVICE_ROLE_KEY | select(length > 0)')
+          echo "::add-mask::$storage_key"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$storage_key" >> "$GITHUB_ENV"
       # DB につながらないと統合テストは黙ってスキップされ、終了コードは 0 のままになる。
       # なので、スキップが1件でもあれば失敗にする
       - name: Test

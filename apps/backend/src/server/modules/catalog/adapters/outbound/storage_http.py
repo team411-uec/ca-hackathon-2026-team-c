@@ -7,6 +7,25 @@ if TYPE_CHECKING:
     from httpx import AsyncClient
 
 
+def _image_content_type(data: bytes) -> str:
+    """非公開バケットが受け付ける画像形式をヘッダーから判別する。"""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[4:8] == b"ftyp":
+        box_size = int.from_bytes(data[:4], "big")
+        brands = (
+            data[offset : offset + 4] for offset in range(16, min(box_size, len(data)) - 3, 4)
+        )
+        heic_brands = {b"heic", b"heix", b"hevc", b"hevx"}
+        if data[8:12] in heic_brands or any(brand in heic_brands for brand in brands):
+            return "image/heic"
+    return "application/octet-stream"
+
+
 async def upload(*, http: AsyncClient, bucket: str, object_key: str, data: bytes) -> None:
     """指定されたバケットとキーに写真をアップロードする。
 
@@ -31,7 +50,7 @@ async def upload(*, http: AsyncClient, bucket: str, object_key: str, data: bytes
     response = await http.post(
         f"/storage/v1/object/{bucket_path}/{object_path}",
         content=data,
-        headers={"Content-Type": "application/octet-stream"},
+        headers={"Content-Type": _image_content_type(data)},
     )
     response.raise_for_status()
 

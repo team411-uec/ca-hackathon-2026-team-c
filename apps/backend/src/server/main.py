@@ -6,6 +6,7 @@
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from functools import partial
+from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, FastAPI
 
@@ -13,16 +14,40 @@ from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
 from server.modules.catalog.adapters.outbound.find_tea_by_jan import find_tea_by_jan
+from server.modules.catalog.adapters.outbound.image_storage import ImageStorage
 from server.modules.catalog.adapters.outbound.pg_similar_tea_finder import PgSimilarTeaFinder
+from server.modules.catalog.adapters.outbound.storage_http_client import StorageHttpClient
 from server.modules.catalog.api import find_similar_teas_by_photo
 from server.modules.catalog.ports import CatalogAdapters, ImageEmbedder
 from server.modules.inventory.adapters.inbound import http as inventory_http
-from server.modules.inventory.ports import FindSimilarTeas, InventoryAdapters
+from server.modules.inventory.ports import FindSimilarTeas, InventoryAdapters, SavePhoto
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
 from server.shared.db import Connection, Db, close_pool
 
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+
 health = APIRouter(tags=["health"])
+
+
+def build_registration_photo_saver(*, http: AsyncClient, expires_in_seconds: int) -> SavePhoto:
+    """写真登録に渡す、画像保存と署名付き URL 発行の処理を組み立てる。
+
+    Parameters
+    ----------
+    http : AsyncClient
+        Storage の接続先と認証が設定済みの HTTP クライアント。
+    expires_in_seconds : int
+        署名付き URL の有効期間（秒）。
+
+    Returns
+    -------
+    SavePhoto
+        写真と利用者 ID を受け取り、署名付き URL を返す非同期関数。
+    """
+    client = StorageHttpClient(http=http, expires_in_seconds=expires_in_seconds)
+    return ImageStorage(client=client).save_photo
 
 
 def build_registration_jan_search(
