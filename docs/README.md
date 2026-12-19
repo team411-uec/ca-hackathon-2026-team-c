@@ -13,6 +13,7 @@
 | [sequences.md](sequences.md) | 機能ごとの処理の流れ（写真登録・淹れる・おすすめ・編集・通知） | 全員 |
 | [api.md](api.md) | FastAPI のエンドポイント一覧 | フロント・バック |
 | [screens.md](screens.md) | 画面一覧と画面遷移 | フロント・デザイン |
+| [deploy-oci.md](deploy-oci.md) | 本番の API を OCI の VM に置く手順（VM の作成、ファイアウォール、Docker、HTTPS、定期実行） | インフラ |
 | [quality.md](quality.md) | テストの書き方と進め方、品質チェック（Claude Code のフック・CI・型・lint） | バックエンド |
 
 ## 設計案で仕様書に足したもの
@@ -21,4 +22,4 @@
 
 - `users.is_admin`：tips を承認する管理者を表す列
 - `ai_usage` と `recommendation_cache`：AI Engine の無償枠対策（回数制限とキャッシュ）のためのテーブル
-- 在庫切れのプッシュ通知を毎日送るための定期実行（Cloudflare の Cron Trigger から FastAPI を呼ぶ）
+- 在庫切れのプッシュ通知を毎日送るための定期実行（VM の systemd timer から FastAPI を呼ぶ）

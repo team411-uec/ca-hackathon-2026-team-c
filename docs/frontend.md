@@ -74,7 +74,7 @@ apps/mobile/
 | --- | --- | --- | --- |
 | account | 好みの登録、設定、メールアドレスの登録、メールアドレスでログイン | `/me`、`/me/preferences`、`/me/push-token` | account |
 | registration | 新規追加、候補の選択、下書きの確認・修正、個数・残りの割合の入力、茶葉を探す、手入力で新しい茶葉 | `/registrations/*`、`GET /teas?q=`、`POST /teas`、`POST /teas/search-by-image`、`POST /lots` | inventory・catalog |
-| catalog | 茶葉の詳細、茶葉情報の編集、編集履歴、星評価 | `/teas/{tea_id}/*`（`brews` を除く） | catalog |
+| catalog | 茶葉の詳細、茶葉情報の編集、星評価（編集履歴は MVP 外） | `/teas/{tea_id}/*`（`brews` を除く） | catalog |
 | inventory | ストック、在庫の編集、抽出タイマー | `/lots/*`、`/teas/{tea_id}/brews`、`/brews/*`、`/tips/random` | inventory |
 | recommendation | ホーム、気分を選ぶ | `/recommendations` | recommendation |
 
@@ -106,19 +106,24 @@ src/app/
   index.tsx                      # 「/」で開いたときにホームのタブへ送る
   onboarding.tsx                 # 好みが未登録
   login.tsx                      # メールアドレスでログイン
+  timer.tsx                      # 抽出タイマー（全画面）
   (tabs)/
     _layout.tsx                  # NativeTabs（ホーム・ストック・設定）
     home/        _layout.tsx（Stack）, index.tsx, mood.tsx
-    stock/       _layout.tsx, index.tsx, [lotId].tsx, timer.tsx
+    stock/       _layout.tsx, index.tsx, [lotId].tsx
       add/       _layout.tsx（登録の流れの状態を持つ）, index.tsx, candidates.tsx, draft.tsx,
                  amount.tsx, search.tsx, manual.tsx
     settings/    _layout.tsx, index.tsx, preferences.tsx, email.tsx
   teas/[teaId]/
-    index.tsx, edit.tsx, history.tsx, rate.tsx
+    index.tsx, edit.tsx, rate.tsx   # history.tsx は MVP 外
 ```
 
 - タブごとに Stack を持ち、タブの中の画面遷移はその Stack で行う
-  - 抽出タイマーと新規追加は、Figma でストックのタブを出したままなので、ストックの Stack に置く
+  - 新規追加・茶葉を探すは、ストックの Stack に置く（ストック上部の検索ボタンからも `stock/add/search` へ移る）
+- 抽出タイマー（`timer.tsx`）は、タブの外のルートの Stack に全画面（`fullScreenModal`）で置く
+  - 蒸らし中にタブを押して画面が閉じないように、タブバーを出さない。閉じるのは「取り消し」と、蒸らし完了の「ストックへ戻る」だけにする
+  - iOS のスワイプは `gestureEnabled: false` で止める。Android の戻るボタンは止められないので、画面で受け取り、蒸らし中は取り消すかを聞き、蒸らし完了ならストックへ戻る
+  - 蒸らし完了のあとは、星評価（`docs/screens.md` の timer → rate）へ進む。星評価の API（#40）ができるまでは、蒸らし完了からストックへ戻る
 - 茶葉の詳細（`teas/[teaId]/`）は、タブの外のルートの Stack に置く
   - ホーム・ストック・茶葉を探すのどこからでも開くため
 - 気分を選ぶ3ステップは1つのルート（`home/mood.tsx`）にし、ステップは画面の state で持つ
@@ -155,7 +160,7 @@ NativeTabs には `Tabs.Protected` のような仕組みがないので、タブ
 - サーバーのデータ（在庫・茶葉・おすすめ・自分の情報）: TanStack Query で持つ
   - クエリのキーは openapi-react-query が API のパスから作るものをそのまま使う
 - ログインのセッション: supabase-js が持つ。アプリでは Context で配る
-- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/stock/add/_layout.tsx` に置いた Context で持つ
+- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/stock/add/_layout.tsx` に置いた Context で持つ。茶葉の詳細の「ストックに追加」からは、茶葉の id を `teaId` で渡して `stock/add/amount` へ直接入る。登録で使う茶葉は `useSelectedTeaId()`（ルートの `teaId`、なければ流れの状態の `selectedTeaId`）で読む
   - 登録を確定したとき、または流れを抜けたときに消える
 - それ以外: 各コンポーネントの state で持つ
 
@@ -169,6 +174,7 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
 - 登録を確定したとき・在庫を追加・編集・削除したとき: `GET /lots`、`GET /teas/{tea_id}`
 - 茶葉情報を直したとき・戻したとき・自分用メモを保存したとき: `GET /teas/{tea_id}`、`GET /teas/{tea_id}/edits`
 - 星評価をしたとき: `GET /teas/{tea_id}`
+- 手入力で新しい茶葉を作ったとき: `GET /teas`
 - 好みを保存したとき: `GET /me`
 
 クエリのキーは feature ではなく API のパスで決まるので、どの feature の更新でも、相手の feature の中身を import せずに作り直せる。
@@ -191,10 +197,11 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
 ### 型の作り方
 
 - バックエンドの OpenAPI を `apps/mobile/src/api/openapi.json` に書き出してコミットする
-  - 書き出すコマンドはバックエンドに足す（未作成）
+  - `apps/backend` で `uv run python scripts/export_openapi.py` を実行する（DB には接続しない）
   - API を変えた人が、同じ PR で書き出し直す
 - `apps/mobile` で `pnpm gen:api` を実行し、openapi-typescript で `schema.gen.ts` を作る
 - 型が合わなくなったら、`pnpm exec tsc --noEmit` のエラーで見つける
+- 書き出し直し忘れは、CI の backend のジョブで落ちる（`docs/quality.md`）
 
 ファイルにしてコミットするのは、アプリを書く人がバックエンドを起動しなくても型を作れて、API の変更が PR の差分に出るからだ。
 
@@ -215,6 +222,9 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
   - `not_shareable`（`PATCH /teas/{tea_id}` の 422）: 自分用メモとして保存するよう案内する
   - `invalid`（入力の検証での 422）: 「入力を確かめてください」と表示する
   - `not_found`（404）: 「見つかりません」と表示して前の画面に戻る
+  - `conflict`（409）: 今の状態とぶつかった
+    - 淹れるとき: 在庫が足りないときと、1杯分の量が分からないときの2つがある。どちらかを `detail` の英文で分けず、「在庫が足りないか、1杯分の量が決まっていません」と両方を案内して、在庫の編集へ誘う
+    - 取り消すとき: もう取り消してあるとみなして画面を閉じる
   - `network`（通信できない）: もう一度試すボタンを出す
   - `unknown`（それ以外）: 汎用のエラー表示を出す
 - 全ユーザー合計の月の上限による `ai_disabled: true` は 200 で返るので、エラーではなく応答の値として、使う画面で分岐する

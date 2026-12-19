@@ -1,4 +1,9 @@
 import '../global.css';
+import {
+  useFonts,
+  ZenOldMincho_400Regular,
+  ZenOldMincho_700Bold,
+} from '@expo-google-fonts/zen-old-mincho';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -23,11 +28,19 @@ export default function RootLayout() {
 /** ログイン状態で見せる画面を切り替える（docs/frontend.md の「ログイン状態による振り分け」） */
 function RootNavigator() {
   const { status, error, retry } = useAuth();
-  const showsSplash = status === 'loading' && !error;
+  const [fontsLoaded, fontsError] = useFonts({
+    ZenOldMincho_400Regular,
+    ZenOldMincho_700Bold,
+  });
+
+  const fontsReady = fontsLoaded || fontsError !== null;
+  const showsSplash = !fontsReady || (status === 'loading' && !error);
 
   useEffect(() => {
     if (!showsSplash) SplashScreen.hide();
   }, [showsSplash]);
+
+  if (!fontsReady) return null;
 
   if (status === 'loading') {
     return error ? <AuthErrorScreen onRetry={retry} /> : null;
@@ -38,10 +51,23 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="teas/[teaId]/index" options={{ title: '茶葉の詳細' }} />
+        <Stack.Screen
+          name="teas/[teaId]/index"
+          options={{ title: '茶葉の詳細', headerShown: false }}
+        />
         <Stack.Screen name="teas/[teaId]/edit" options={{ title: '茶葉情報の編集' }} />
         <Stack.Screen name="teas/[teaId]/history" options={{ title: '編集履歴' }} />
         <Stack.Screen name="teas/[teaId]/rate" options={{ title: '星評価' }} />
+        {/* 蒸らし中にタブで閉じないよう、タブの外に全画面で出す（docs/frontend.md） */}
+        <Stack.Screen
+          name="timer"
+          options={{
+            title: '抽出タイマー',
+            headerShown: false,
+            presentation: 'fullScreenModal',
+            gestureEnabled: false,
+          }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={status === 'needsPreferences'}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />

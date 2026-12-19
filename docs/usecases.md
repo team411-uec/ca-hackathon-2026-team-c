@@ -6,7 +6,7 @@
 
 - ユーザー：アプリを使う人。匿名ログインの人も含む
 - 管理者：tips を承認するチームメンバー（`users.is_admin`）
-- Cron Trigger：毎日1回、在庫切れの確認を始める
+- 定期実行（systemd timer）：毎日1回、在庫切れの確認を始める
 
 ## ユースケース図
 
@@ -84,7 +84,7 @@ flowchart LR
 flowchart LR
   user((ユーザー))
   admin((管理者))
-  cron((Cron Trigger))
+  cron((定期実行))
 
   subgraph app["紅茶管理アプリ"]
     login([匿名で使い始める])
@@ -111,15 +111,15 @@ flowchart LR
 | ユースケース | 画面（screens.md） | API（api.md） | 処理の流れ（sequences.md） |
 | --- | --- | --- | --- |
 | 写真から登録する | 新規追加 → 候補の選択 → 個数・残りの割合の入力 | `POST /registrations/analyze`、`POST /registrations/confirm` | 1-1〜1-4 |
-| 在庫を追加する | 新規追加（写真から登録と同じ）、または茶葉を探す → 個数・残りの割合の入力 | 写真から登録と同じ、または `POST /lots` | 1-1〜1-3 |
-| 手入力で登録する | 茶葉を探す → 手入力で新しい茶葉 → 個数・残りの割合の入力 | `GET /teas?q=`、`POST /teas`、`POST /lots` | なし（API を順に呼ぶ） |
-| 名前で茶葉を探す | 茶葉を探す | `GET /teas?q=` | なし |
-| 写真で茶葉を探す | 茶葉を探す | `POST /teas/search-by-image` | 2 |
+| 在庫を追加する | 新規追加（カメラで登録と同じ）、または茶葉を探す → 個数・残りの割合の入力 | カメラで登録と同じ、または `POST /lots` | 1-1〜1-3 |
+| 手入力で登録する | 新規追加（または茶葉を探す） → 手入力で新しい茶葉 → 個数・残りの割合の入力 | `GET /teas?q=`、`POST /teas`、`POST /lots` | なし（API を順に呼ぶ） |
+| 名前で茶葉を探す | ストックまたは新規追加 → 茶葉を探す | `GET /teas?q=` | なし |
+| 写真で茶葉を探す | ストックまたは新規追加 → 茶葉を探す | `POST /teas/search-by-image` | 2 |
 | 在庫を見る | ストック | `GET /lots` | なし |
 | 在庫を編集する | 在庫の編集 | `PATCH /lots/{lot_id}` | なし |
 | 自分用メモを保存する | 茶葉情報の編集 | `PUT /teas/{tea_id}/notes` | なし |
 | みんなの茶葉情報を直す | 茶葉情報の編集 | `PATCH /teas/{tea_id}` | 5-1 |
-| 編集を戻す | 編集履歴 | `POST /teas/{tea_id}/edits/{edit_id}/revert` | 5-2 |
+| 編集を戻す | （MVP外・将来） | `POST /teas/{tea_id}/edits/{edit_id}/revert` | 5-2 |
 | 紅茶を入れる | ストック → 抽出タイマー | `POST /teas/{tea_id}/brews`、`GET /tips/random` | 3-1 |
 | 蒸らし時間を調整する | 抽出タイマー | `PUT /teas/{tea_id}/notes` | なし |
 | 淹れた記録を取り消す | 抽出タイマー | `DELETE /brews/{brew_id}` | 3-2 |

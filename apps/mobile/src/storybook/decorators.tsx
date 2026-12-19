@@ -1,11 +1,25 @@
 import type { Decorator } from '@storybook/react-native';
 import { View } from 'react-native';
+import {
+  useFonts,
+  ZenOldMincho_400Regular,
+  ZenOldMincho_700Bold,
+} from '@expo-google-fonts/zen-old-mincho';
+import type { ReactNode } from 'react';
+
+function Fonts({ children }: { children: ReactNode }) {
+  const [loaded, error] = useFonts({ ZenOldMincho_400Regular, ZenOldMincho_700Bold });
+  if (!loaded && !error) return null; // 読み込み中は何も出さない
+  return children;
+}
 
 /** 端末とブラウザの両方の Storybook で、すべての story に付ける装飾 */
 export const decorators: Decorator[] = [
   (Story) => (
-    <View className="flex-1 bg-white p-4">
-      <Story />
-    </View>
+    <Fonts>
+      <View className="flex-1 bg-cream p-4">
+        <Story />
+      </View>
+    </Fonts>
   ),
 ];

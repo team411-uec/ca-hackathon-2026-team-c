@@ -18,7 +18,7 @@
 flowchart LR
   subgraph inbound["入口のアダプタ"]
     http["HTTP ルーター<br/>（Pydantic のスキーマ）"]
-    jobs["内部 API<br/>（Cron から呼ぶ）"]
+    jobs["内部 API<br/>（定期実行から呼ぶ）"]
   end
   subgraph inner["内側"]
     app["application<br/>ユースケースの関数"]
@@ -67,7 +67,7 @@ apps/backend/
     config.py                # 設定値（pydantic-settings）
     shared/                  # どのモジュールからも使うもの
       db.py                  # 接続プールとトランザクション
-      auth.py                # JWT の検証、ユーザーIDの取り出し（未作成）
+      auth.py                # JWT の署名・claim 検証、認証済みユーザーIDの取り出し
       ai_quota.py            # AI の回数上限（ai_usage）の確認と記録（未作成）
       ai_client.py           # AI Engine への接続（openai SDK。未作成）
     modules/
@@ -190,6 +190,22 @@ async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
   - 他のモジュールの `api.py` で書き込むときは、同じ接続を渡す
 - テストでは、`app.state.<モジュール名>` を偽物の一式に差し替える
 
+### account の users repository を差し替える
+
+`GET /me` のユースケースは `UserRepository` の `get_or_create_user(user_id)` だけを使います。今のPostgreSQL実装は `PgUserRepository` で、HTTP入口はリクエストの `Db` 接続から `adapters.users(connection)` を作ってユースケースへ渡します。
+
+repositoryを別実装に替えるときは、同じ `get_or_create_user(UUID) -> User` を実装し、`main.py` の組み立てを変更します。
+
+```python
+# 現在
+app.state.account = AccountAdapters(users=PgUserRepository)
+
+# 同じ Connection 契約を使う別実装に替える場合
+app.state.account = AccountAdapters(users=AlternativeUserRepository)
+```
+
+ユニットテストではDB接続の代わりに偽repositoryをユースケースへ渡せます。別のDB接続型へ変更する場合は、repositoryの差し替えだけでは足りません。`Db` の接続依存関数と `AccountAdapters.users` のfactory型も合わせて変更し、実DBの統合テストを追加します。現在のSQLは #10 の users migration に合わせてあり、初回作成と再呼び出し時の重複防止を `tests/integration/account/` で確認します。
+
 ユースケースに一式ではなく必要なポートだけを渡すのは、テストで用意する偽物を最小にし、関数の引数を見ればどの外部に触るかが分かるようにするためだ。DB のアダプタを接続ごとに作るのは、1つのリクエストの中の書き込みを、モジュールをまたいでも1つのトランザクションにまとめるためだ。
 
 ## 技術スタック
@@ -208,7 +224,7 @@ async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
 | AI Engine | openai の公式 SDK | `base_url` を AI Engine に向ける（OpenAI 互換） |
 | 画像埋め込み | SigLIP 2 を ONNX に書き出し、onnxruntime（CPU）で動かす | 本番のイメージに PyTorch を入れない |
 | 登録後の後処理 | FastAPI の BackgroundTasks | 情報の補完に使う |
-| 定期実行 | Cloudflare の Cron Trigger | 内部 API を呼ぶ |
+| 定期実行 | VM の systemd timer | 内部 API を呼ぶ（`deploy/systemd/`） |
 | テスト・静的チェック | pytest・Hypothesis・ruff・ty・import-linter | 詳しくは `quality.md` |
 
 使わないもの:
@@ -218,4 +234,4 @@ async def get_tea(tea_id: UUID, db: Db, adapters: Adapters) -> TeaResponse:
 - DI コンテナ
 - Celery・Redis などのキュー
 
-ORM を使わないのは、ヘキサゴナルの考え方と合わないうえに、利点がほとんど残らないからだ。SQLModel の売りは「DB のテーブル・API の入出力・ドメインのモデルを1つのクラスで兼ねられる」ことで、これらを分けるヘキサゴナルでは使う理由がなくなる。スキーマは Supabase のマイグレーションで管理していて、pgvector・部分ユニーク制約・`text[]` も使うので、ORM にスキーマを作らせる利点もない。クエリは30個前後で、pgvector の類似検索のような SQL らしいものが多いので、repository の中に SQL を手で書くほうが素直だ。psycopg はすでに依存に入っている。キューと DI コンテナは、この規模では BackgroundTasks・Cron Trigger と `main.py` での手組みで足りる。
+ORM を使わないのは、ヘキサゴナルの考え方と合わないうえに、利点がほとんど残らないからだ。SQLModel の売りは「DB のテーブル・API の入出力・ドメインのモデルを1つのクラスで兼ねられる」ことで、これらを分けるヘキサゴナルでは使う理由がなくなる。スキーマは Supabase のマイグレーションで管理していて、pgvector・部分ユニーク制約・`text[]` も使うので、ORM にスキーマを作らせる利点もない。クエリは30個前後で、pgvector の類似検索のような SQL らしいものが多いので、repository の中に SQL を手で書くほうが素直だ。psycopg はすでに依存に入っている。キューと DI コンテナは、この規模では BackgroundTasks・systemd timer と `main.py` での手組みで足りる。

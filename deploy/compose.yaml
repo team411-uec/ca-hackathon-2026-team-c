@@ -1,0 +1,43 @@
+# 本番の構成（OCI の VM で動かす。手順は docs/deploy-oci.md）
+# deploy/ で `docker compose up -d --build` する。値は同じ場所の .env から読む（.env.example をコピーする）
+
+services:
+  api:
+    build: ../apps/backend
+    env_file: .env
+    # 外には Caddy だけを出す。ホストからは定期実行（stock-alerts.sh）が 127.0.0.1:8000 で呼ぶ
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      # 実行用のイメージに curl はないので Python で確かめる
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?deploy/.env に API_DOMAIN を書く}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # 取った証明書を残し、作り直すたびに Let's Encrypt へ取りにいかないようにする
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
