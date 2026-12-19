@@ -4,6 +4,21 @@ from pathlib import Path
 from pydantic import AnyHttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
+
+class YahooSettings(BaseSettings):
+    """Yahoo!ショッピングの設定。Client ID がなければ JAN コード検索を使わない。"""
+
+    yahoo_client_id: SecretStr | None = None
+
+    model_config = SettingsConfigDict(
+        env_file=_ENV_FILE,
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+
 
 class Settings(BaseSettings):
     database_url: SecretStr
@@ -28,7 +43,7 @@ class Settings(BaseSettings):
         return f"{str(self.supabase_url).rstrip('/')}/auth/v1"
 
     model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[2] / ".env",
+        env_file=_ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
         hide_input_in_errors=True,

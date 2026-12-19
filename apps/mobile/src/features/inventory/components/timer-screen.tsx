@@ -35,7 +35,8 @@ export function TimerScreen() {
   const total = Number(params.steepSeconds) || 0;
   const { remaining, pausedRemainingMs, endsAt, paused, done, togglePause } = useCountdown(total);
   const cancelBrew = useCancelBrew();
-  const tip = useTip(params.tip);
+  // tip が空文字（承認済みの Tips がない）や空白だけのときは、Tips がないものとして扱う
+  const tip = useTip(params.tip?.trim() ?? '');
 
   const swapTip = () =>
     tip.swap((error) =>
@@ -58,14 +59,13 @@ export function TimerScreen() {
             { params: { path: { brew_id: params.brewId } } },
             {
               onSuccess: backToStock,
-              onError: (error) =>
-                // 409 は取り消し済みなので、取り消せたものとして戻る
-                toApiErrorKind(error) === 'conflict'
-                  ? backToStock()
-                  : Alert.alert(
-                      '取り消せませんでした',
-                      '通信できるところで、もう一度試してください',
-                    ),
+              onError: (error) => {
+                // 409 は取り消し済み、404 は記録がもうないので、どちらも取り消せたものとして戻る。
+                // ここで戻らないと、gestureEnabled: false と BackHandler のせいでタイマーから抜けられなくなる
+                const kind = toApiErrorKind(error);
+                if (kind === 'conflict' || kind === 'not_found') return backToStock();
+                Alert.alert('取り消せませんでした', '通信できるところで、もう一度試してください');
+              },
             },
           );
         },

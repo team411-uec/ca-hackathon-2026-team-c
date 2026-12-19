@@ -5,6 +5,7 @@ export type RegistrationFlowState = {
   photoUri?: string;
   janCode?: string;
   selectedTeaId?: string;
+  recognizedTeaName?: string;
 };
 
 export type RegistrationFlowValue = {

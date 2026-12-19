@@ -6,13 +6,15 @@
 import math
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 
+import httpx
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from server.config import get_settings
+from server.config import YahooSettings, get_settings
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.adapters.outbound.pg_user_repository import PgUserRepository
 from server.modules.account.ports import AccountAdapters
@@ -28,6 +30,7 @@ from server.modules.inventory.adapters.outbound.pg_brew_repository import PgBrew
 from server.modules.inventory.adapters.outbound.pg_lot_repository import PgLotRepository
 from server.modules.inventory.adapters.outbound.pg_tip_repository import PgTipRepository
 from server.modules.inventory.adapters.outbound.system_clock import SystemClock
+from server.modules.inventory.adapters.outbound.yahoo_product_lookup import YahooProductLookup
 from server.modules.inventory.ports import InventoryAdapters
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.adapters.outbound.pg_refresh_store import PgRefreshStore
@@ -79,9 +82,19 @@ async def check_database(connection: Db) -> dict[str, str]:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-    yield
-    await close_pool()
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    client_id = YahooSettings().yahoo_client_id
+    try:
+        async with httpx.AsyncClient() as client:
+            if client_id and client_id.get_secret_value():
+                # create_app で組み立てた在庫のアダプタに、商品検索だけを差し込む
+                app.state.inventory = replace(
+                    app.state.inventory,
+                    product_lookup=YahooProductLookup(client, client_id.get_secret_value()),
+                )
+            yield
+    finally:
+        await close_pool()
 
 
 def _finite_or_text(value: float) -> float | str:

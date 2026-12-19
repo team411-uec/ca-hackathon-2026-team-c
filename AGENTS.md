@@ -66,6 +66,7 @@
 | Expo / React Native のコードを書く | `apps/mobile/AGENTS.md`（Expo は版ごとに API が変わるので、必ず版に合ったドキュメントを確認する） |
 | バックエンドの環境構築・DB 接続 | `apps/backend/README.md`、`apps/backend/example.env` |
 | 本番の API をデプロイ・更新する（OCI の VM） | `docs/deploy-oci.md` → `deploy/`、`apps/backend/Dockerfile` |
+| デモ用のアプリをビルドする・デモを通す（EAS Build） | `docs/demo.md` → `apps/mobile/eas.json` |
 | DB 接続の取り方 | `apps/backend/src/server/shared/db.py`（引数に `Db` 型を書く） |
 | アダプタを組み立てる、ルーターを登録する | `apps/backend/src/server/main.py` |
 | 設定値の読み込み | `apps/backend/src/server/config.py` |

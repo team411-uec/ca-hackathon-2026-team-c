@@ -82,7 +82,8 @@ export function toTeaDetail(tea: TeaForDetail, lots: LotForDetail[]): TeaDetail 
 function toStock(lots: LotForDetail[]): TeaStock {
   const next = nextLot(lots);
   const leaf = next.form === 'leaf';
-  const remainingGrams = leaf ? sum(lots.map((l) => l.remaining_g)) : null;
+  const grams = leaf ? sum(lots.map((l) => l.remaining_g)) : null;
+  const remainingGrams = grams === null ? null : roundGrams(grams);
   const gramsPerCup = leaf ? next.grams_per_cup : null;
   return {
     form: leaf ? 'leaf' : 'teabag',
@@ -98,9 +99,20 @@ function toStock(lots: LotForDetail[]): TeaStock {
 
 /**
  * 次に減らす在庫。淹れるときの順（docs/api.md）に合わせる：
- * 開封済みを開封日の古い順に、なければ未開封を購入日（なければ登録日）の古い順に
+ * 開封済みを開封日の古い順に、なければ未開封を購入日（なければ登録日）の古い順に。
+ * 残量 0 の在庫からは減らせないので、残量がある在庫を先に選ぶ（バックエンドの brew_planning.py と同じ）
  */
 function nextLot(lots: LotForDetail[]): LotForDetail {
+  const left = lots.filter((l) => (remaining(l) ?? 0) > 0);
+  return byBrewOrder(left.length > 0 ? left : lots);
+}
+
+/** 在庫の残量。リーフはグラム、ティーバッグは個数 */
+function remaining(lot: LotForDetail): number | null {
+  return lot.form === 'leaf' ? lot.remaining_g : lot.remaining_count;
+}
+
+function byBrewOrder(lots: LotForDetail[]): LotForDetail {
   const opened = lots.filter((l) => l.opened_on !== null);
   if (opened.length > 0) return oldest(opened, (l) => l.opened_on!);
   return oldest(lots, (l) => l.purchased_on ?? l.created_at);
@@ -129,6 +141,11 @@ function leafCups(
 function sum(values: (number | null)[]): number | null {
   if (values.some((v) => v === null)) return null;
   return (values as number[]).reduce((a, b) => a + b, 0);
+}
+
+/** グラムの合計に出る小数の誤差（0.1 + 0.2 = 0.30000000000000004 など）を、0.01g 単位に丸めて消す */
+function roundGrams(grams: number): number {
+  return Math.round(grams * 100) / 100;
 }
 
 function toTasteLevel(value: number | null): TasteLevel | null {
