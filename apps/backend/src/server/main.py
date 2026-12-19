@@ -3,7 +3,7 @@
 出口のアダプタを作ってモジュールに渡すのは、このファイルだけ（docs/backend.md の「組み立て方」）。
 """
 
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from functools import partial
 from typing import TYPE_CHECKING
@@ -20,6 +20,7 @@ from server.modules.catalog.adapters.outbound.storage_http_client import Storage
 from server.modules.catalog.api import find_similar_teas_by_photo
 from server.modules.catalog.ports import CatalogAdapters, ImageEmbedder
 from server.modules.inventory.adapters.inbound import http as inventory_http
+from server.modules.inventory.application.analyze_registration import analyze_registration
 from server.modules.inventory.ports import FindSimilarTeas, InventoryAdapters, SavePhoto
 from server.modules.recommendation.adapters.inbound import http as recommendation_http
 from server.modules.recommendation.ports import RecommendationAdapters
@@ -95,6 +96,52 @@ def build_registration_photo_search(
     """
     finder = PgSimilarTeaFinder(db, user_id=user_id)
     return partial(find_similar_teas_by_photo, embedder=embedder, finder=finder)
+
+
+def build_registration_analyzer(
+    db: Connection,
+    *,
+    user_id: str,
+    embedder: ImageEmbedder,
+    save_photo: SavePhoto,
+    lookup_product: Callable[[str], Awaitable[Mapping[str, object] | None]],
+    allow_photo_read: Callable[[str], Awaitable[bool]],
+    read_photo: Callable[[bytes], Awaitable[Mapping[str, object] | None]],
+) -> inventory_http.RegistrationAnalyzer:
+    """利用者とリクエストの DB 接続を使って写真登録の解析を組み立てる。
+
+    Parameters
+    ----------
+    db : Connection
+        登録リクエストに割り当てた DB 接続。
+    user_id : str
+        認証済みの利用者 ID。
+    embedder : ImageEmbedder
+        類似検索用に画像をベクトル化する処理。
+    save_photo : SavePhoto
+        写真を保存して署名付き URL を返す処理。
+    lookup_product : Callable
+        JAN から商品情報を取得する処理。
+    allow_photo_read : Callable
+        利用者が写真の読み取りを実行できるか判定する処理。
+    read_photo : Callable
+        写真から検証済みの下書き項目を取得する処理。
+
+    Returns
+    -------
+    RegistrationAnalyzer
+        写真と任意の JAN を受け取る非同期の解析関数。
+    """
+    return partial(
+        analyze_registration,
+        user_id=user_id,
+        save_photo=save_photo,
+        find_tea_by_jan=build_registration_jan_search(db, user_id=user_id),
+        find_similar_teas=build_registration_photo_search(db, user_id=user_id, embedder=embedder),
+        lookup_product=lookup_product,
+        allow_photo_read=allow_photo_read,
+        read_photo=read_photo,
+    )
 
 
 @health.get("/health")
