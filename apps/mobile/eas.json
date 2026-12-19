@@ -1,0 +1,42 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "node": "24.24.0",
+      "pnpm": "12.29.0",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://co-chaba-api.hirasaka46.cc",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://dwqdgpmrrwflvzzdebzb.supabase.co",
+        "EXPO_PUBLIC_API_MOCK": "0"
+      }
+    },
+    "preview-simulator": {
+      "extends": "preview",
+      "ios": {
+        "simulator": true
+      }
+    },
+    "preview-mock": {
+      "distribution": "internal",
+      "environment": "preview",
+      "node": "24.24.0",
+      "pnpm": "12.29.0",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://co-chaba-api.hirasaka46.cc",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://dwqdgpmrrwflvzzdebzb.supabase.co",
+        "EXPO_PUBLIC_API_MOCK": "1"
+      }
+    }
+  }
+}
