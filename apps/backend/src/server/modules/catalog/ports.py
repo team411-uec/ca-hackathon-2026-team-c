@@ -9,7 +9,7 @@ from typing import Protocol
 from uuid import UUID
 
 from server.modules.catalog.domain.similar_tea import SimilarTea
-from server.modules.catalog.domain.tea import NewTea, Tea
+from server.modules.catalog.domain.tea import FieldEdit, NewTea, Tea
 from server.shared.db import Connection
 
 
@@ -47,6 +47,17 @@ class TeaRepository(Protocol):
 
     async def create_private(self, owner_user_id: UUID, draft: NewTea) -> Tea:
         """owner_user_id 専用の茶葉を作って返す。"""
+        ...
+
+
+class SharedTeaWriter(Protocol):
+    """カメラ登録の確定で、共有の茶葉と下書きから直した編集を書いてほしい。"""
+
+    async def create_shared(self, created_by: UUID, draft: NewTea, edits: list[FieldEdit]) -> Tea:
+        """共有の茶葉を作り、edits を created_by の編集として tea_edits に残して返す。
+
+        created_by の public.users の行がなければ TeaOwnerNotFound を送出する。
+        """
         ...
 
 

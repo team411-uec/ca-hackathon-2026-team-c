@@ -20,6 +20,7 @@ from server.modules.inventory.domain.brew import (
     Tip,
 )
 from server.modules.inventory.domain.lot import Lot, NewLot
+from server.modules.inventory.domain.registration import NewTeaFromDraft
 from server.shared.db import Connection
 
 
@@ -105,6 +106,7 @@ class InventoryAdapters:
     brews: Callable[[Connection], BrewRepository]
     tips: Callable[[Connection], TipRepository]
     clock: Clock
+    shared_teas: Callable[[Connection], SharedTeaRegistrar]
     product_lookup: ProductLookup | None = None
 
 
@@ -129,6 +131,17 @@ class BrewRepository(Protocol):
 
     async def save_cancellation(self, cancellation: Cancellation) -> datetime:
         """在庫の残量を戻し、記録に canceled_at を入れる。入れた日時を返す。"""
+        ...
+
+
+class SharedTeaRegistrar(Protocol):
+    """カメラ登録の確定で、新しい共有の茶葉を作ってほしい（書き込むのは catalog）。"""
+
+    async def register(self, user_id: UUID, tea: NewTeaFromDraft) -> UUID:
+        """共有の茶葉を作って ID を返す。
+
+        users の行がなければ RegistrationOwnerNotFound を送出する。
+        """
         ...
 
 

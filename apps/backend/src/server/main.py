@@ -23,6 +23,9 @@ from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepo
 from server.modules.catalog.ports import CatalogAdapters
 from server.modules.inventory.adapters.inbound import brew_http as inventory_brew_http
 from server.modules.inventory.adapters.inbound import http as inventory_http
+from server.modules.inventory.adapters.outbound.catalog_shared_tea_registrar import (
+    CatalogSharedTeaRegistrar,
+)
 from server.modules.inventory.adapters.outbound.pg_brew_repository import PgBrewRepository
 from server.modules.inventory.adapters.outbound.pg_lot_repository import PgLotRepository
 from server.modules.inventory.adapters.outbound.pg_tip_repository import PgTipRepository
@@ -95,6 +98,7 @@ def create_app() -> FastAPI:
         brews=PgBrewRepository,
         tips=PgTipRepository,
         clock=SystemClock(),
+        shared_teas=lambda connection: CatalogSharedTeaRegistrar(PgTeaRepository(connection)),
     )
     app.state.recommendation = RecommendationAdapters(
         stock=PgStockReader, refreshes=PgRefreshStore, clock=RecommendationClock()

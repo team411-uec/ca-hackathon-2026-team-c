@@ -9,9 +9,11 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from server.modules.catalog.api import NewTeaRequest
 from server.modules.inventory.application.add_lot import add_lot
+from server.modules.inventory.application.confirm_registration import confirm_registration
 from server.modules.inventory.application.delete_lot import delete_lot
 from server.modules.inventory.application.list_lots import list_lots
 from server.modules.inventory.application.update_lot import update_lot
@@ -23,6 +25,10 @@ from server.modules.inventory.domain.lot import (
     NewLotRequest,
     TeaNotFound,
     remaining_cups_of,
+)
+from server.modules.inventory.domain.registration import (
+    NewTeaFromDraft,
+    RegistrationOwnerNotFound,
 )
 from server.modules.inventory.ports import InventoryAdapters
 from server.shared.auth import get_current_user_id
@@ -204,3 +210,91 @@ async def delete_lot_endpoint(
     except LotNotFound:
         raise _not_found("Lot") from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---- 登録の確定（/registrations/confirm） ----
+
+DraftValue = str | int | float | bool | list[str] | None
+
+
+class RegistrationConfirmBody(BaseModel):
+    """POST /registrations/confirm の本文。
+
+    既存の茶葉の tea_id か、新しい茶葉の new_tea の、ちょうど一方を送る。
+    在庫の項目は POST /lots と同じ。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    tea_id: UUID | None = None
+    new_tea: NewTeaRequest | None = None
+    ai_draft: dict[str, DraftValue] = Field(
+        default_factory=dict, description="analyze が返した下書き（直した項目を編集として残す）"
+    )
+    count: int | None = Field(default=None, ge=1, le=PG_INT_MAX, description="ティーバッグの個数")
+    total_g: Decimal | None = Field(default=None, gt=0, description="リーフの全体量(g)")
+    remaining_ratio: Decimal | None = Field(
+        default=None, ge=0, le=1, description="リーフの残りの割合（0〜1）"
+    )
+    grams_per_cup: Decimal | None = Field(default=None, gt=0, description="1杯分の使用量(g)")
+    container: Container | None = None
+    purchased_on: date | None = None
+    opened_on: date | None = None
+
+    @field_validator("ai_draft")
+    @classmethod
+    def _reject_nul(cls, value: dict[str, DraftValue]) -> dict[str, DraftValue]:
+        """下書きの文字列に NUL があれば拒否する（tea_edits の text に保存できないため）。"""
+        texts: list[object] = [*value.keys()]
+        for item in value.values():
+            texts.extend(item if isinstance(item, list) else [item])
+        if any(isinstance(text, str) and "\x00" in text for text in texts):
+            raise ValueError("text must not contain NUL characters")
+        return value
+
+    @model_validator(mode="after")
+    def _exactly_one_tea(self) -> RegistrationConfirmBody:
+        if (self.tea_id is None) == (self.new_tea is None):
+            raise ValueError("send exactly one of tea_id and new_tea")
+        return self
+
+
+@router.post(
+    "/registrations/confirm", response_model=LotResponse, status_code=status.HTTP_201_CREATED
+)
+async def confirm_registration_endpoint(
+    body: RegistrationConfirmBody, user_id: CurrentUserId, connection: Db, adapters: Adapters
+) -> LotResponse:
+    """選んだ茶葉、または新しい共有の茶葉に在庫を作る。
+
+    見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401。
+    """
+    if body.new_tea is not None:
+        tea: UUID | NewTeaFromDraft = NewTeaFromDraft(
+            fields=body.new_tea.model_dump(), ai_draft=body.ai_draft
+        )
+    else:
+        assert body.tea_id is not None
+        tea = body.tea_id
+    lot_fields = body.model_dump(exclude={"tea_id", "new_tea", "ai_draft"})
+    # tea_id はユースケースが決めた茶葉に置き換える
+    request = NewLotRequest(tea_id=body.tea_id or UUID(int=0), **lot_fields)
+    try:
+        lot = await confirm_registration(
+            user_id,
+            tea,
+            request,
+            lots=adapters.lots(connection),
+            shared_teas=adapters.shared_teas(connection),
+        )
+    except TeaNotFound:
+        raise _not_found("Tea") from None
+    except InvalidLotInput as error:
+        raise _invalid(error) from None
+    except RegistrationOwnerNotFound:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
+    return _to_response(lot)

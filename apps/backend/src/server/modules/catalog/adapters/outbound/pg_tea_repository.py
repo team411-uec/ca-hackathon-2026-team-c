@@ -6,7 +6,7 @@ from uuid import UUID
 
 from psycopg.errors import ForeignKeyViolation
 
-from server.modules.catalog.domain.tea import NewTea, Tea, TeaOwnerNotFound
+from server.modules.catalog.domain.tea import FieldEdit, NewTea, Tea, TeaOwnerNotFound
 from server.shared.db import Connection
 
 # NewTea の項目と同じ順番の、teas の列
@@ -46,6 +46,13 @@ _INSERT = f"""
     insert into public.teas (owner_user_id, {", ".join(_DRAFT_COLUMNS)})
     values (%s, {", ".join("%s" for _ in _DRAFT_COLUMNS)})
     returning {_SELECT_COLUMNS}
+"""
+
+_USER_EXISTS = "select 1 from public.users where id = %s"
+
+_INSERT_EDIT = """
+    insert into public.tea_edits (tea_id, user_id, field_name, old_value, new_value)
+    values (%s, %s, %s, %s, %s)
 """
 
 _GET = f"select {_SELECT_COLUMNS} from public.teas where id = %(tea_id)s"
@@ -166,3 +173,33 @@ class PgTeaRepository:
         if row is None:  # pragma: no cover - insert ... returning は必ず1行返す
             raise RuntimeError("teas への insert が行を返さなかった")
         return _to_tea(row)
+
+    async def create_shared(self, created_by: UUID, draft: NewTea, edits: list[FieldEdit]) -> Tea:
+        """共有の茶葉（owner_user_id が NULL）を作り、edits を tea_edits に残して返す。
+
+        Raises
+        ------
+        TeaOwnerNotFound
+            created_by の public.users の行がない。編集がなくても確かめる。
+        """
+        cursor = await self._connection.execute(_USER_EXISTS, (created_by,))
+        if await cursor.fetchone() is None:
+            raise TeaOwnerNotFound
+        values = [
+            list(getattr(draft, column)) if column in _ARRAY_COLUMNS else getattr(draft, column)
+            for column in _DRAFT_COLUMNS
+        ]
+        cursor = await self._connection.execute(_INSERT, (None, *values))
+        row = await cursor.fetchone()
+        if row is None:  # pragma: no cover - insert ... returning は必ず1行返す
+            raise RuntimeError("teas への insert が行を返さなかった")
+        tea = _to_tea(row)
+        for edit in edits:
+            try:
+                await self._connection.execute(
+                    _INSERT_EDIT,
+                    (tea.id, created_by, edit.field_name, edit.old_value, edit.new_value),
+                )
+            except ForeignKeyViolation as error:  # pragma: no cover - 上で行を確かめている
+                raise TeaOwnerNotFound from error
+        return tea
