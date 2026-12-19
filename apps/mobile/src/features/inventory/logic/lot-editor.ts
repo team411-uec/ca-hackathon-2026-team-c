@@ -1,6 +1,6 @@
 import type { Container } from '../components/container-picker';
 
-/** API 接続前の画面入力用の型。サーバーのデータ型とは独立させる。 */
+/** 在庫の編集画面で扱う入力の型。サーバーの応答の形からは lot-mapper.ts で作る。 */
 export type LotAmount =
   | { kind: 'leaf'; totalGrams: number; remainingPercent: number; gramsPerCup: number }
   | { kind: 'bag'; count: number };

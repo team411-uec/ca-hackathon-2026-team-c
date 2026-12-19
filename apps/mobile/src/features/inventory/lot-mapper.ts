@@ -45,17 +45,30 @@ export function toEditValues(lot: Lot): LotEditValues {
   };
 }
 
-export function toLotPatch(values: LotEditValues): LotPatch {
+/**
+ * 編集の結果から、PATCH の本文を作る。送るのは、開いたときから変えた項目だけ。
+ * 送らなかった項目は変わらない（docs/api.md）。変えていない項目まで送ると、
+ * 内容量が未設定の在庫で残りの割合 0 を送って、残量を 0 にしてしまうため
+ */
+export function toLotPatch(values: LotEditValues, initial: LotEditValues): LotPatch {
   const { amount, storage, openedDate } = values;
+  const before = initial.amount;
+  const patch: LotPatch = {};
 
-  return {
-    container: storage,
-    opened_on: openedDate || null,
-    ...(amount.kind === 'bag'
-      ? { count: amount.count }
-      : {
-          remaining_ratio: amount.remainingPercent / 100,
-          grams_per_cup: amount.gramsPerCup,
-        }),
-  };
+  // 保存容器と開封日は、null を送ると未設定に戻る
+  if (storage !== initial.storage) patch.container = storage;
+  if (openedDate !== initial.openedDate) patch.opened_on = openedDate || null;
+
+  if (amount.kind === 'bag') {
+    if (before.kind !== 'bag' || amount.count !== before.count) patch.count = amount.count;
+  } else if (before.kind === 'leaf') {
+    if (amount.remainingPercent !== before.remainingPercent) {
+      patch.remaining_ratio = amount.remainingPercent / 100;
+    }
+    // 1杯分の使用量が未設定（0）のまま変えていなければ送らない。null や 0 は送れない
+    if (amount.gramsPerCup !== before.gramsPerCup && amount.gramsPerCup > 0) {
+      patch.grams_per_cup = amount.gramsPerCup;
+    }
+  }
+  return patch;
 }

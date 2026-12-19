@@ -103,18 +103,24 @@ export function LotEditForm({
   onCancel,
 }: Props) {
   const [values, setValues] = useState(initialValues);
+  // 1杯分の使用量が未設定（0）の在庫は、欄を空にして出す。空のまま保存しても、使用量は送らず未設定のまま
+  const gramsUnset = initialValues.amount.kind === 'leaf' && initialValues.amount.gramsPerCup === 0;
   const [grams, setGrams] = useState(
-    initialValues.amount.kind === 'leaf' ? String(initialValues.amount.gramsPerCup) : '',
+    initialValues.amount.kind === 'leaf' && !gramsUnset
+      ? String(initialValues.amount.gramsPerCup)
+      : '',
   );
   const [showContainers, setShowContainers] = useState(initialContainersOpen);
   const [bagEmpty, setBagEmpty] = useState(false);
   const gramValue = Number(grams);
+  const gramEmptyOk = gramsUnset && grams === '';
   const gramValid =
     values.amount.kind === 'bag' ||
+    gramEmptyOk ||
     (/^\d+(?:\.\d+)?$/.test(grams) && Number.isFinite(gramValue) && gramValue > 0);
   const dateValid = validOpenedDate(values.openedDate);
   const displayAmount =
-    values.amount.kind === 'leaf' && gramValid
+    values.amount.kind === 'leaf' && gramValid && !gramEmptyOk
       ? { ...values.amount, gramsPerCup: gramValue }
       : values.amount;
   return (
@@ -184,7 +190,7 @@ export function LotEditForm({
                 <View className="flex-1">
                   <Text className="font-mincho text-body text-muted">残り杯数</Text>
                   <Text className="font-mincho text-lead text-ink">
-                    {gramValid ? remainingDisplay(displayAmount) : '—'} 杯
+                    {gramValid && !gramEmptyOk ? remainingDisplay(displayAmount) : '—'} 杯
                   </Text>
                 </View>
               </View>

@@ -42,19 +42,24 @@ export function LotEditScreen() {
       </View>
     );
 
+  const initialValues = toEditValues(lot);
+
   return (
     <LotEditForm
       key={lot.id}
       teaName={lot.tea_name}
-      initialValues={toEditValues(lot)}
+      initialValues={initialValues}
       isSaving={update.isPending}
       onSave={(values) => {
         if (update.isPending) return;
+        const body = toLotPatch(values, initialValues);
+        // 何も変えていなければ、送らずに戻る
+        if (Object.keys(body).length === 0) return back();
 
         update.mutate(
           {
             params: { path: { lot_id: lot.id } },
-            body: toLotPatch(values),
+            body,
           },
           {
             onSuccess: back,
