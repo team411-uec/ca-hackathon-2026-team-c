@@ -160,7 +160,7 @@ NativeTabs には `Tabs.Protected` のような仕組みがないので、タブ
 - サーバーのデータ（在庫・茶葉・おすすめ・自分の情報）: TanStack Query で持つ
   - クエリのキーは openapi-react-query が API のパスから作るものをそのまま使う
 - ログインのセッション: supabase-js が持つ。アプリでは Context で配る
-- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/stock/add/_layout.tsx` に置いた Context で持つ
+- 登録の流れの途中の状態（analyze の結果、選んだ候補、直した下書き）: `(tabs)/stock/add/_layout.tsx` に置いた Context で持つ。茶葉の詳細の「ストックに追加」からは、茶葉の id を `teaId` で渡して `stock/add/amount` へ直接入り、レイアウトが選んだ茶葉の初期値にする
   - 登録を確定したとき、または流れを抜けたときに消える
 - それ以外: 各コンポーネントの state で持つ
 
@@ -174,6 +174,7 @@ Redux や Zustand を入れないのは、画面をまたいで持つ状態が�
 - 登録を確定したとき・在庫を追加・編集・削除したとき: `GET /lots`、`GET /teas/{tea_id}`
 - 茶葉情報を直したとき・戻したとき・自分用メモを保存したとき: `GET /teas/{tea_id}`、`GET /teas/{tea_id}/edits`
 - 星評価をしたとき: `GET /teas/{tea_id}`
+- 手入力で新しい茶葉を作ったとき: `GET /teas`
 - 好みを保存したとき: `GET /me`
 
 クエリのキーは feature ではなく API のパスで決まるので、どの feature の更新でも、相手の feature の中身を import せずに作り直せる。

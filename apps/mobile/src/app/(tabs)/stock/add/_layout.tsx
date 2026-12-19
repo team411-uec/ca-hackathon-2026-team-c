@@ -1,10 +1,12 @@
-import { Stack } from 'expo-router';
+import { Stack, useGlobalSearchParams } from 'expo-router';
 
 import { RegistrationFlowProvider } from '@/features/registration';
 
 export default function AddLayout() {
+  // 茶葉の詳細の「ストックに追加」からは、茶葉を決めたまま amount へ直接入る（teaId で渡す）
+  const { teaId } = useGlobalSearchParams<{ teaId?: string }>();
   return (
-    <RegistrationFlowProvider>
+    <RegistrationFlowProvider initialState={teaId ? { selectedTeaId: teaId } : undefined}>
       <Stack>
         <Stack.Screen name="index" options={{ title: '新規追加' }} />
         <Stack.Screen name="candidates" options={{ title: '候補の選択' }} />
