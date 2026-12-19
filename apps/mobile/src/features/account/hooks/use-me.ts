@@ -1,13 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
+import { $api } from '@/api/client';
 
-import type { Me } from '../logic/auth-status';
+import { toMe, type MeResponse } from '../logic/me';
 
-// TODO: GET /v1/me が openapi.json に入ったら、$api.useQuery('get', '/v1/me') に置き換える。
-// それまでは好みが登録済みとして扱う
-async function fetchMe(): Promise<Me> {
-  return { hasPreferences: true };
-}
-
+/** GET /me を呼び、好みが登録済みかを返す。セッションができてから呼ぶ */
 export function useMe(userId: string | undefined) {
-  return useQuery({ queryKey: ['me', userId], queryFn: fetchMe, enabled: userId !== undefined });
+  return $api.useQuery(
+    'get',
+    '/v1/me',
+    {},
+    // ユーザーが変わったときは auth-provider がキャッシュを消すので、キーにユーザーを入れなくてよい
+    { enabled: userId !== undefined, select: (data: MeResponse) => toMe(data) },
+  );
 }

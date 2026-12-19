@@ -54,14 +54,15 @@ class BrewDb:
         flavor_name: str | None = None,
         origin_country: str | None = None,
         origin_region: str | None = None,
+        leaf_g_per_cup: str | None = None,
     ) -> UUID:
         """茶葉を作る。owner が None なら共有の茶葉。"""
         tea_id = uuid4()
         self.connection.execute(
             """
             INSERT INTO teas (id, owner_user_id, name, form, brew_time_sec,
-                              flavor_name, origin_country, origin_region)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                              flavor_name, origin_country, origin_region, leaf_g_per_cup)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 tea_id,
@@ -72,6 +73,7 @@ class BrewDb:
                 flavor_name,
                 origin_country,
                 origin_region,
+                None if leaf_g_per_cup is None else Decimal(leaf_g_per_cup),
             ),
         )
         if owner is None:

@@ -4,7 +4,7 @@ import dataclasses
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from server.modules.catalog.application.create_private_tea import create_private_tea
@@ -14,6 +14,7 @@ from server.modules.catalog.domain.tea import NewTea, Tea, TeaNotFound, TeaOwner
 from server.modules.catalog.ports import CatalogAdapters
 from server.shared.auth import get_current_user_id
 from server.shared.db import Db
+from server.shared.limits import PG_INT_MAX
 
 
 def get_adapters(request: Request) -> CatalogAdapters:
@@ -47,6 +48,9 @@ class TeaResponse(BaseModel):
     liquor_color: str | None
     mouthfeel: str | None
     rarity: int | None
+    body: int | None
+    astringency: int | None
+    sweetness: int | None
     seasonal_flush: str | None
     has_tips: bool | None
     caffeine_mg: float | None
@@ -75,25 +79,40 @@ class NewTeaRequest(BaseModel):
     form: Literal["teabag", "leaf"]
     maker: str | None = None
     jan_code: Annotated[str, Field(pattern=r"^([0-9]{8}|[0-9]{13})$")] | None = None
-    net_weight_g: Annotated[float, Field(gt=0)] | None = None
-    pieces_per_package: Annotated[int, Field(gt=0)] | None = None
+    net_weight_g: Annotated[float, Field(gt=0, allow_inf_nan=False)] | None = None
+    pieces_per_package: Annotated[int, Field(gt=0, le=PG_INT_MAX)] | None = None
     flavor_type: Literal["flavoured", "scented", "none"] | None = None
     flavor_name: str | None = None
     origin_country: str | None = None
     origin_region: str | None = None
-    elevation_m: Annotated[int, Field(ge=0)] | None = None
+    elevation_m: Annotated[int, Field(ge=0, le=PG_INT_MAX)] | None = None
     liquor_color: str | None = None
     mouthfeel: str | None = None
     rarity: Annotated[int, Field(ge=1, le=3)] | None = None
+    body: Annotated[int, Field(ge=1, le=3)] | None = None
+    astringency: Annotated[int, Field(ge=1, le=3)] | None = None
+    sweetness: Annotated[int, Field(ge=1, le=3)] | None = None
     seasonal_flush: str | None = None
     has_tips: bool | None = None
-    caffeine_mg: Annotated[float, Field(ge=0)] | None = None
+    caffeine_mg: Annotated[float, Field(ge=0, allow_inf_nan=False)] | None = None
     brew_temp_c: Annotated[int, Field(ge=0, le=100)] | None = None
-    brew_time_sec: Annotated[int, Field(gt=0)] | None = None
-    leaf_g_per_cup: Annotated[float, Field(gt=0)] | None = None
+    brew_time_sec: Annotated[int, Field(gt=0, le=PG_INT_MAX)] | None = None
+    leaf_g_per_cup: Annotated[float, Field(gt=0, allow_inf_nan=False)] | None = None
     recommended_styles: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     description: str | None = None
+
+    @field_validator("*")
+    @classmethod
+    def _reject_nul(cls, value: object) -> object:
+        """文字列（配列の要素を含む）に NUL があれば拒否する。
+
+        PostgreSQL の text には NUL を保存できず、DB で 500 になるため。
+        """
+        texts = value if isinstance(value, list) else [value]
+        if any(isinstance(text, str) and "\x00" in text for text in texts):
+            raise ValueError("text must not contain NUL characters")
+        return value
 
     @field_validator("name")
     @classmethod
@@ -117,7 +136,7 @@ async def search_teas_endpoint(
     user_id: CurrentUserId,
     connection: Db,
     adapters: Adapters,
-    q: str | None = None,
+    q: Annotated[str | None, Query(pattern=r"^[^\x00]*$")] = None,
 ) -> list[TeaResponse]:
     """共有の茶葉と自分専用の茶葉を、名前・メーカー・タグで探す。q がなければ全件を名前順で返す。"""
     found = await search_teas(user_id, q, teas=adapters.teas(connection))

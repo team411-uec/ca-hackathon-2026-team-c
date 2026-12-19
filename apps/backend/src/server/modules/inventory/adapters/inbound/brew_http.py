@@ -25,6 +25,7 @@ from server.modules.inventory.domain.brew import (
 )
 from server.shared.auth import get_current_user_id
 from server.shared.db import Db
+from server.shared.limits import PG_INT_MAX
 
 CurrentUserId = Annotated[UUID, Depends(get_current_user_id)]
 
@@ -39,7 +40,7 @@ def _number(value: Decimal | None) -> float | None:
 class BrewRequest(BaseModel):
     """POST /teas/{tea_id}/brews の本文。"""
 
-    cups: Annotated[StrictInt, Field(ge=1)]
+    cups: Annotated[StrictInt, Field(ge=1, le=PG_INT_MAX)]
 
 
 class BrewRecordResponse(BaseModel):

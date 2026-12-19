@@ -363,7 +363,11 @@ def test_add_leaf_lot_boundaries(
 
 
 # 境界値: ティーバッグの個数は 1 以上だけを受ける（0 個の在庫は追加しない）。
-@pytest.mark.parametrize(("count", "expected_status"), [(-1, 422), (0, 422), (1, 201)])
+# 個数の上限は DB の int 列に入る最大値（2**31 - 1）。超えたら 500 ではなく 422（#124）
+@pytest.mark.parametrize(
+    ("count", "expected_status"),
+    [(-1, 422), (0, 422), (1, 201), (2**31 - 1, 201), (2**31, 422)],
+)
 def test_add_teabag_lot_count_boundaries(api: LotsApi, count: int, expected_status: int) -> None:
     response = api.client.post("/v1/lots", json={**TEABAG_BODY, "count": count})
 
@@ -440,6 +444,71 @@ def test_patch_teabag_count_container_and_opened_on(api: LotsApi) -> None:
     assert saved.opened_on == date(2026, 12, 10)
 
 
+# 保存容器・開封日に null を送ると未設定に戻す（編集画面で消した値を保存できるように）。
+def test_patch_null_clears_container_and_opened_on(api: LotsApi) -> None:
+    lot_id = UUID(int=18)
+    api.repository.put_lot(USER_A, _leaf_lot(lot_id))
+
+    response = api.client.patch(f"/v1/lots/{lot_id}", json={"container": None, "opened_on": None})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["container"] is None
+    assert body["opened_on"] is None
+    saved = api.repository.lots[lot_id][1]
+    assert saved.container is None
+    assert saved.opened_on is None
+    assert saved.remaining_g == Decimal("30")
+
+
+# null を送った項目だけを消し、送らなかった項目は変えない。
+def test_patch_null_clears_only_sent_field(api: LotsApi) -> None:
+    lot_id = UUID(int=19)
+    api.repository.put_lot(USER_A, _leaf_lot(lot_id))
+
+    response = api.client.patch(f"/v1/lots/{lot_id}", json={"opened_on": None})
+
+    assert response.status_code == 200
+    saved = api.repository.lots[lot_id][1]
+    assert saved.opened_on is None
+    assert saved.container == "can"
+
+
+# 保存容器・開封日を送らなければ、どちらも変えない。
+def test_patch_without_container_and_opened_on_keeps_them(api: LotsApi) -> None:
+    lot_id = UUID(int=20)
+    api.repository.put_lot(USER_A, _leaf_lot(lot_id))
+
+    response = api.client.patch(f"/v1/lots/{lot_id}", json={"remaining_ratio": 0.5})
+
+    assert response.status_code == 200
+    saved = api.repository.lots[lot_id][1]
+    assert saved.container == "can"
+    assert saved.opened_on == date(2026, 11, 2)
+
+
+# 消せない項目（個数・残りの割合・1杯分の使用量・finished）に null を送ったら 422。
+# 在庫は変えない。
+@pytest.mark.parametrize(
+    ("form", "field_name"),
+    [
+        ("teabag", "count"),
+        ("leaf", "remaining_ratio"),
+        ("leaf", "grams_per_cup"),
+        ("leaf", "finished"),
+    ],
+)
+def test_patch_null_on_required_field_is_422(api: LotsApi, form: str, field_name: str) -> None:
+    lot_id = UUID(int=21)
+    lot = _leaf_lot(lot_id) if form == "leaf" else _teabag_lot(lot_id)
+    api.repository.put_lot(USER_A, lot)
+
+    response = api.client.patch(f"/v1/lots/{lot_id}", json={field_name: None})
+
+    assert response.status_code == 422
+    assert api.repository.lots[lot_id][1] == lot
+
+
 # 他人の在庫・存在しない在庫の変更は 404 にし、他人の在庫は変えない。
 @pytest.mark.parametrize("target", ["others", "missing"])
 def test_patch_lot_of_other_user_or_missing_is_404(api: LotsApi, target: str) -> None:
@@ -478,7 +547,10 @@ def test_patch_leaf_boundaries(
 
 
 # 境界値: ティーバッグの個数は 0 以上を受ける（使い切った状態を手で直せるように 0 は許す）。
-@pytest.mark.parametrize(("count", "expected_status"), [(-1, 422), (0, 200), (1, 200)])
+@pytest.mark.parametrize(
+    ("count", "expected_status"),
+    [(-1, 422), (0, 200), (1, 200), (2**31 - 1, 200), (2**31, 422)],
+)
 def test_patch_teabag_count_boundaries(api: LotsApi, count: int, expected_status: int) -> None:
     lot_id = UUID(int=16)
     api.repository.put_lot(USER_A, _teabag_lot(lot_id))

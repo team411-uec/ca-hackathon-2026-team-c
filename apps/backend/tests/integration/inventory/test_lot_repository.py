@@ -370,6 +370,28 @@ async def test_update_writes_changed_values(connection: Connection) -> None:
     assert row[10] is True
 
 
+# 保存容器・開封日を None にして更新すると、DB の値も NULL になる。
+async def test_update_writes_null_container_and_opened_on(connection: Connection) -> None:
+    user_id = await _insert_user(connection)
+    tea_id = await _insert_tea(connection, form="leaf")
+    lot_id = await _insert_leaf_lot(connection, user_id, tea_id)
+    repository = _repository(connection)
+    lot = await repository.get(user_id, lot_id)
+    assert lot is not None
+    await repository.update(
+        user_id, replace(lot, container="clip_bag", opened_on=date(2026, 12, 10))
+    )
+
+    updated = await repository.update(user_id, replace(lot, container=None, opened_on=None))
+
+    assert updated is not None
+    assert updated.container is None
+    assert updated.opened_on is None
+    row = await _lot_row(connection, lot_id)
+    assert row[7] is None
+    assert row[9] is None
+
+
 # ティーバッグの全体の個数と残りの個数を更新できる。
 async def test_update_writes_teabag_counts(connection: Connection) -> None:
     user_id = await _insert_user(connection)

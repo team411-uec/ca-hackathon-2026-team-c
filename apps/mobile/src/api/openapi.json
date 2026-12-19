@@ -76,7 +76,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -383,6 +384,126 @@
         }
       }
     },
+    "/v1/recommendations": {
+      "get": {
+        "tags": [
+          "recommendation"
+        ],
+        "summary": "Get Recommendations",
+        "description": "今日のおすすめ。lat・lon は受け取るが、仮の版では使わない。",
+        "operationId": "get_recommendations_v1_recommendations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "recommendation"
+        ],
+        "summary": "Post Recommendations",
+        "description": "条件を加えて提案し直す。同じ日の2回目は 429。",
+        "operationId": "post_recommendations_v1_recommendations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me": {
       "get": {
         "tags": [
@@ -608,6 +729,7 @@
         "properties": {
           "cups": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Cups"
           }
@@ -805,6 +927,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 2147483647.0,
                 "minimum": 1.0
               },
               {
@@ -919,6 +1042,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 2147483647.0,
                 "minimum": 0.0
               },
               {
@@ -1006,7 +1130,7 @@
         },
         "type": "object",
         "title": "LotPatchBody",
-        "description": "PATCH /lots/{lot_id} の本文。送った項目だけを変える。"
+        "description": "PATCH /lots/{lot_id} の本文。送った項目だけを変える。\n\ncontainer・opened_on は null を送ると未設定に戻す。ほかの項目の null は 422 にする。"
       },
       "MeResponse": {
         "properties": {
@@ -1076,6 +1200,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 2147483647.0,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -1137,6 +1262,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 2147483647.0,
                 "minimum": 0.0
               },
               {
@@ -1179,6 +1305,45 @@
               }
             ],
             "title": "Rarity"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "astringency": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Astringency"
+          },
+          "sweetness": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sweetness"
           },
           "seasonal_flush": {
             "anyOf": [
@@ -1231,6 +1396,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 2147483647.0,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -1285,6 +1451,116 @@
         ],
         "title": "NewTeaRequest",
         "description": "POST /teas の本文。範囲は docs/er.md・マイグレーションの CHECK 制約に合わせる。\n\n所有者はサーバーが決めるので受け取らない。知らない項目は 422 にする。"
+      },
+      "RecommendationsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_refresh": {
+            "type": "boolean",
+            "title": "Can Refresh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "can_refresh"
+        ],
+        "title": "RecommendationsResponse",
+        "description": "おすすめの候補と、その日まだ提案し直せるか。"
+      },
+      "RefreshRequest": {
+        "properties": {
+          "mood": {
+            "type": "string",
+            "enum": [
+              "refreshing",
+              "relaxing",
+              "energizing",
+              "leisurely",
+              "elegant",
+              "adventurous"
+            ],
+            "title": "Mood"
+          },
+          "temperature": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "iced"
+            ],
+            "title": "Temperature"
+          },
+          "milk": {
+            "type": "string",
+            "enum": [
+              "with_milk",
+              "no_milk"
+            ],
+            "title": "Milk"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mood",
+          "temperature",
+          "milk"
+        ],
+        "title": "RefreshRequest",
+        "description": "POST /recommendations の本文。提案し直すときの条件。"
+      },
+      "SuggestionResponse": {
+        "properties": {
+          "tea_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tea Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "in_stock": {
+            "type": "boolean",
+            "title": "In Stock"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "drink": {
+            "type": "string",
+            "title": "Drink"
+          },
+          "brew": {
+            "type": "string",
+            "title": "Brew"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tea_id",
+          "name",
+          "in_stock",
+          "reason",
+          "drink",
+          "brew"
+        ],
+        "title": "SuggestionResponse",
+        "description": "おすすめの候補1件。在庫にない候補は tea_id が null で、name は種類名。"
       },
       "TeaResponse": {
         "properties": {
@@ -1454,6 +1730,39 @@
             ],
             "title": "Rarity"
           },
+          "body": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "astringency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Astringency"
+          },
+          "sweetness": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sweetness"
+          },
           "seasonal_flush": {
             "anyOf": [
               {
@@ -1564,6 +1873,9 @@
           "liquor_color",
           "mouthfeel",
           "rarity",
+          "body",
+          "astringency",
+          "sweetness",
           "seasonal_flush",
           "has_tips",
           "caffeine_mg",

@@ -52,6 +52,7 @@ def anonymous_client() -> Iterator[TestClient]:
     [
         pytest.param({"cups": 0}, id="0杯（下限1の1つ下）"),
         pytest.param({"cups": -1}, id="負の杯数"),
+        pytest.param({"cups": 2**31}, id="DBのintに入らない杯数（#124）"),
         pytest.param({"cups": 1.5}, id="小数の杯数"),
         pytest.param({"cups": "two"}, id="数でない杯数"),
         pytest.param({"cups": None}, id="杯数がnull"),

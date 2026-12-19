@@ -5,6 +5,7 @@ export type ApiErrorKind =
   | 'not_shareable'
   | 'invalid'
   | 'not_found'
+  | 'conflict'
   | 'network'
   | 'unknown';
 
@@ -33,6 +34,8 @@ export function toApiErrorKind(error: unknown): ApiErrorKind {
         return isValidationBody(error.body) ? 'invalid' : 'not_shareable';
       case 404:
         return 'not_found';
+      case 409:
+        return 'conflict';
       default:
         return 'unknown';
     }

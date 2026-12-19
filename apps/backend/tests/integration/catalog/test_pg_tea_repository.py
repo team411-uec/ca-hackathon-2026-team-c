@@ -90,6 +90,9 @@ def test_create_private_saves_row_owned_by_user(database_url: str) -> None:
         flavor_type="none",
         elevation_m=0,
         rarity=3,
+        body=2,
+        astringency=1,
+        sweetness=3,
         has_tips=True,
         caffeine_mg=0.0,
         brew_temp_c=100,
@@ -119,6 +122,7 @@ def test_create_private_saves_row_owned_by_user(database_url: str) -> None:
         )
         assert (tea.net_weight_g, tea.pieces_per_package, tea.flavor_type) == (50.0, None, "none")
         assert (tea.elevation_m, tea.rarity, tea.has_tips, tea.caffeine_mg) == (0, 3, True, 0.0)
+        assert (tea.body, tea.astringency, tea.sweetness) == (2, 1, 3)
         assert (tea.brew_temp_c, tea.brew_time_sec, tea.leaf_g_per_cup) == (100, 180, 2.5)
         assert tea.recommended_styles == ("straight",)
         assert tea.tags == ("ブレンド", "自家製")
