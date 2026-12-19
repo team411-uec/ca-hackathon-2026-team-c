@@ -6,7 +6,9 @@ export default function AddLayout() {
   return (
     <RegistrationFlowProvider>
       <Stack>
-        <Stack.Screen name="index" options={{ title: '新規追加' }} />
+        {/* ScreenHeader を自分で出す画面は、Stack の見出しを消す（二重になるため） */}
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="camera" options={{ headerShown: false }} />
         <Stack.Screen name="candidates" options={{ title: '候補の選択' }} />
         <Stack.Screen name="draft" options={{ title: '下書きの確認' }} />
         <Stack.Screen name="amount" options={{ title: '個数・残りの割合' }} />

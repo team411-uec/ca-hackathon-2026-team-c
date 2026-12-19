@@ -162,4 +162,70 @@ describe('toTeaDetail', () => {
       gramsPerCup: 3,
     });
   });
+  it('残量 0 の在庫が混ざっていれば、残量がある在庫を次に減らす在庫にする（バックエンドの brew_planning.py とそろえる）', () => {
+    const empty: LotForDetail = {
+      ...leafLot,
+      remaining_g: 0,
+      remaining_cups: 0,
+      grams_per_cup: 5,
+      opened_on: '2026-11-01',
+      container: 'zip_bag',
+    };
+    expect(toTeaDetail(tea, [empty, leafLot]).stock).toMatchObject({
+      remainingCount: 12,
+      remainingGrams: 36,
+      gramsPerCup: 3,
+      openedOn: '2026-12-01',
+      container: 'can',
+    });
+  });
+
+  it('ティーバッグでも、残り 0 個の在庫より残りがある在庫を次に減らす在庫にする', () => {
+    const teabag: LotForDetail = {
+      ...leafLot,
+      form: 'teabag',
+      remaining_g: null,
+      grams_per_cup: null,
+      remaining_cups: null,
+      remaining_count: 8,
+    };
+    const empty = { ...teabag, remaining_count: 0, opened_on: '2026-11-01', container: 'box' };
+    expect(toTeaDetail(tea, [empty, teabag]).stock).toMatchObject({
+      remainingCount: 8,
+      openedOn: '2026-12-01',
+      container: 'can',
+    });
+  });
+
+  it('どの在庫も残量 0 なら、いつもの順で次に減らす在庫を選ぶ', () => {
+    const empty: LotForDetail = { ...leafLot, remaining_g: 0, remaining_cups: 0 };
+    const older = { ...empty, opened_on: '2026-11-01', container: 'zip_bag' };
+    expect(toTeaDetail(tea, [empty, older]).stock).toMatchObject({
+      remainingGrams: 0,
+      openedOn: '2026-11-01',
+      container: 'zip_bag',
+    });
+  });
+
+  it('グラムを合計するときの小数の誤差を丸める', () => {
+    const a: LotForDetail = { ...leafLot, remaining_g: 0.1, remaining_cups: null };
+    const b: LotForDetail = { ...a, remaining_g: 0.2, opened_on: null };
+    // 0.1 + 0.2 は 0.30000000000000004 になるので、丸めて 0.3 にする
+    expect(toTeaDetail(tea, [a, b]).stock).toMatchObject({ remainingGrams: 0.3 });
+  });
+
+  it('丸めたグラムの合計から杯数を出す（誤差で1杯少なくならない）', () => {
+    const a: LotForDetail = {
+      ...leafLot,
+      remaining_g: 0.7,
+      grams_per_cup: 0.1,
+      remaining_cups: null,
+    };
+    const b: LotForDetail = { ...a, remaining_g: 0.2, opened_on: null };
+    // 0.7 + 0.2 = 0.8999999999999999 のまま割ると 8 杯になる
+    expect(toTeaDetail(tea, [a, b]).stock).toMatchObject({
+      remainingGrams: 0.9,
+      remainingCount: 9,
+    });
+  });
 });

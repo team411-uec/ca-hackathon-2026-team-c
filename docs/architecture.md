@@ -195,7 +195,7 @@ docs/
 | --- | --- |
 | FastAPI＋SigLIP 2 | OCI の Always Free の VM（VM.Standard.A1.Flex・ARM64）で、`apps/backend/Dockerfile` のイメージを Docker Compose で動かす。前に Caddy を置く。SigLIP 2 のモデルはイメージに含めて、起動時のダウンロードを避ける |
 | DB・Storage・Auth | Supabase のプロジェクト。スキーマは `packages/supabase/migrations` で管理 |
-| アプリ | 開発中は Expo Go または開発ビルド。デモ用は EAS Build |
+| アプリ | 開発中は Expo Go または開発ビルド。デモ用は EAS Build（手順は `demo.md`） |
 
 VM は常に起動しているので、スリープからの起動待ちはありません。手順は `deploy-oci.md` にまとめています。
 
