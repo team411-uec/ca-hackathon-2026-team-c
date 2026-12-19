@@ -55,9 +55,16 @@ function RootNavigator() {
           name="teas/[teaId]/index"
           options={{ title: '茶葉の詳細', headerShown: false }}
         />
-        <Stack.Screen name="teas/[teaId]/edit" options={{ title: '茶葉情報の編集' }} />
-        <Stack.Screen name="teas/[teaId]/history" options={{ title: '編集履歴' }} />
-        <Stack.Screen name="teas/[teaId]/rate" options={{ title: '星評価' }} />
+        {/* 見出しと「戻る」は、画面の中の ScreenHeader が出す */}
+        <Stack.Screen
+          name="teas/[teaId]/edit"
+          options={{ title: '茶葉情報の編集', headerShown: false }}
+        />
+        <Stack.Screen
+          name="teas/[teaId]/history"
+          options={{ title: '編集履歴', headerShown: false }}
+        />
+        <Stack.Screen name="teas/[teaId]/rate" options={{ title: '星評価', headerShown: false }} />
         {/* 蒸らし中にタブで閉じないよう、タブの外に全画面で出す（docs/frontend.md） */}
         <Stack.Screen
           name="timer"

@@ -31,7 +31,7 @@ const tea: TeaDetailData = {
 
 const meta = {
   component: TeaDetail,
-  args: { tea, onPressEdit: fn(), onPressBack: fn(), onPressAddStock: fn() },
+  args: { tea, onPressEdit: fn(), onPressRate: fn(), onPressBack: fn(), onPressAddStock: fn() },
 } satisfies Meta<typeof TeaDetail>;
 
 export default meta;

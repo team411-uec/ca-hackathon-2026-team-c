@@ -97,7 +97,14 @@ export function TimerScreen() {
 
       <View className="mt-5 px-6">
         {done ? (
-          <SteepComplete teaName={params.teaName} total={total} onBackToStock={backToStock} />
+          <SteepComplete
+            teaName={params.teaName}
+            total={total}
+            onBackToStock={backToStock}
+            onRate={() =>
+              router.push({ pathname: '/teas/[teaId]/rate', params: { teaId: params.teaId } })
+            }
+          />
         ) : (
           <TimerCard
             teaName={params.teaName}

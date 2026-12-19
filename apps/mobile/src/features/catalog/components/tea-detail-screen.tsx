@@ -47,6 +47,13 @@ export function TeaDetailScreen() {
         <TeaDetail
           tea={tea.data}
           onPressEdit={() => router.push({ pathname: '/teas/[teaId]/edit', params: { teaId } })}
+          onPressRate={() => router.push({ pathname: '/teas/[teaId]/rate', params: { teaId } })}
+          // 編集履歴は MVP 外（docs/spec.md）。仮の画面は、偽の API のときだけ開ける
+          onPressHistory={
+            process.env.EXPO_PUBLIC_API_MOCK === '1'
+              ? () => router.push({ pathname: '/teas/[teaId]/history', params: { teaId } })
+              : undefined
+          }
           onPressBack={() => router.back()}
           // この茶葉のまま、個数・残りの割合の入力へ進む。茶葉は teaId で渡し、登録の流れの状態に入る
           onPressAddStock={() => router.push({ pathname: '/stock/add/amount', params: { teaId } })}

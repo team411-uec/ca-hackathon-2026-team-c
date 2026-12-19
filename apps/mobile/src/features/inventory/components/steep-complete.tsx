@@ -9,6 +9,8 @@ type SteepCompleteProps = {
   /** 蒸らした時間（秒） */
   total: number;
   onBackToStock: () => void;
+  /** 「評価する」を押したとき（ないとき非表示） */
+  onRate?: () => void;
   className?: string;
 };
 
@@ -17,6 +19,7 @@ export function SteepComplete({
   teaName,
   total,
   onBackToStock,
+  onRate,
   className = '',
 }: SteepCompleteProps) {
   return (
@@ -25,7 +28,8 @@ export function SteepComplete({
       <Text className="mt-5 text-center font-mincho text-option text-ink">
         茶葉を取り出してください
       </Text>
-      <View className="mt-3 flex-row justify-center">
+      <View className="mt-3 flex-row justify-center gap-6">
+        {onRate && <UnderlineButton title="評価する" onPress={onRate} />}
         <UnderlineButton title="ストックに戻る" onPress={onBackToStock} />
       </View>
     </View>
