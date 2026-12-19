@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
 from functools import partial
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException, status
 from httpx import AsyncClient
 from pydantic import SecretStr
 
@@ -176,15 +176,46 @@ def build_registration_analyzer(
     )
 
 
+async def save_registration_photo(app: FastAPI, photo: bytes, *, user_id: str) -> str:
+    """起動時に登録した写真保存処理で画像を保存し、署名付き URL を返す。
+
+    Parameters
+    ----------
+    app : FastAPI
+        写真保存処理を保持するアプリ。
+    photo : bytes
+        保存する写真データ。
+    user_id : str
+        認証済みの利用者 ID。
+
+    Returns
+    -------
+    str
+        保存した写真の署名付き URL。
+
+    Raises
+    ------
+    HTTPException
+        写真保存処理が利用できない場合。
+    """
+    save_photo: SavePhoto | None = getattr(app.state, "registration_save_photo", None)
+    if save_photo is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Registration photo storage is unavailable",
+        )
+    return await save_photo(photo, user_id=user_id)
+
+
 def configure_registration(
     app: FastAPI,
     *,
     authenticate: Callable[[str], Awaitable[str | None]],
     embedder: ImageEmbedder,
-    save_photo: SavePhoto,
     lookup_product: Callable[[str], Awaitable[Mapping[str, object] | None]],
     allow_photo_read: Callable[[str], Awaitable[bool]],
     read_photo: Callable[[bytes], Awaitable[Mapping[str, object] | None]],
+    save_photo: SavePhoto | None = None,
 ) -> None:
     """写真登録ルートが使う認証と解析の依存先を登録する。
 
@@ -196,15 +227,17 @@ def configure_registration(
         Bearer トークンを検証して利用者 ID または None を返す処理。
     embedder : ImageEmbedder
         類似検索用に画像をベクトル化する処理。
-    save_photo : SavePhoto
-        写真を保存して署名付き URL を返す処理。
     lookup_product : Callable
         JAN から商品情報を取得する処理。
     allow_photo_read : Callable
         利用者が写真の読み取りを実行できるか判定する処理。
     read_photo : Callable
         写真から検証済みの下書き項目を取得する処理。
+    save_photo : SavePhoto or None
+        写真を保存する処理。省略時は起動時に登録した処理を使う。
     """
+    if save_photo is None:
+        save_photo = partial(save_registration_photo, app)
     app.state.inventory = InventoryAdapters(
         authenticate_registration=authenticate,
         registration_analyzer_factory=partial(

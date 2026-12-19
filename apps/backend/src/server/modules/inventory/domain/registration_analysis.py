@@ -23,3 +23,4 @@ class RegistrationAnalysis:
     matched_tea_id: str | None = None
     similar_teas: Sequence[SimilarTeaCandidate] = ()
     draft: Mapping[str, object] | None = None
+    ai_disabled: bool = False

@@ -38,7 +38,7 @@ async def analyze_registration(
     lookup_product : Callable
         JAN から新規登録の下書きに使える商品情報を取得する処理。
     allow_photo_read : Callable
-        利用者が写真の読み取りを実行できるか判定する処理。
+        利用者が写真の読み取りを実行できるか判定する処理。月の上限では False を返す。
     read_photo : Callable
         画像を読み取り、検証済みの下書き項目を返す処理。
     jan_code : str or None
@@ -69,9 +69,12 @@ async def analyze_registration(
         required_fields.append("pieces_per_package")
 
     needs_photo_read = any(draft.get(field) in (None, "") for field in required_fields)
-    if needs_photo_read and await allow_photo_read(user_id):
+    ai_disabled = needs_photo_read and not await allow_photo_read(user_id)
+    if needs_photo_read and not ai_disabled:
         for field, value in (await read_photo(photo) or {}).items():
             if draft.get(field) in (None, "") and value not in (None, ""):
                 draft[field] = value
 
-    return RegistrationAnalysis(photo_url=photo_url, similar_teas=tuple(similar_teas), draft=draft)
+    return RegistrationAnalysis(
+        photo_url=photo_url, similar_teas=tuple(similar_teas), draft=draft, ai_disabled=ai_disabled
+    )

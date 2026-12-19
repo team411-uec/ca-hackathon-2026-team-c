@@ -92,9 +92,12 @@ async def analyze_registration_endpoint(
         写真 URL、一致した茶葉 ID、類似候補と新規登録用の下書き。
     """
     result = await analyze(photo=await photo.read(), jan_code=jan_code)
-    return {
+    response: dict[str, object] = {
         "photo_url": result.photo_url,
         "matched_tea_id": result.matched_tea_id,
         "similar_teas": [{"tea_id": tea.tea_id, "score": tea.score} for tea in result.similar_teas],
         "draft": result.draft,
     }
+    if result.ai_disabled:
+        response["ai_disabled"] = True
+    return response
