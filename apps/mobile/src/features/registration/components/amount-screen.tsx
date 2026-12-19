@@ -140,7 +140,18 @@ export function AmountScreen() {
           <QueryState isLoading={tea.isLoading} error={tea.error} onRetry={tea.refetch} />
         ) : (
           <>
-            <InfoField className="mt-3" label="選択した茶葉" value={tea.data.name} emphasized />
+            {/* カメラの JAN 照合で茶葉が決まったときは、認識した茶葉だと分かるようにして、誤認識なら戻れると伝える */}
+            <InfoField
+              className="mt-3"
+              label={flow.state.recognizedTeaName ? '認識した茶葉' : '選択した茶葉'}
+              value={tea.data.name}
+              emphasized
+            />
+            {flow.state.recognizedTeaName && (
+              <Text className="mt-1 font-mincho text-note text-muted">
+                違う茶葉のときは、「‹ 戻る」で撮り直してください
+              </Text>
+            )}
             <View className="mt-3 h-px bg-divider" />
             <InfoField
               className="mt-3"
