@@ -76,17 +76,20 @@ export const inventoryHandlers: RequestHandler[] = [
     const tea = findMockTea(body.tea_id);
     if (!tea) return response.untyped(new Response(null, { status: 404 }));
     const leaf = tea.form === 'leaf';
-    // 形状と合わない入力は 422（本物と同じ）
+    // 形状と合わない入力は 422（本物と同じ。本物の業務上の 422 は detail が文字列）
     const leafFields = [body.total_g, body.remaining_ratio, body.grams_per_cup];
     const invalid = leaf
       ? body.count != null || leafFields.some((v) => v == null)
       : leafFields.some((v) => v != null) || body.count == null;
     if (invalid)
       return response.untyped(
-        new Response(JSON.stringify({ detail: [] }), {
-          status: 422,
-          headers: { 'content-type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({ detail: '形態に必要な値が欠けているか、形態と合わない値があります' }),
+          {
+            status: 422,
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
       );
     count += 1;
     const totalG = leaf ? Number(body.total_g) : null;

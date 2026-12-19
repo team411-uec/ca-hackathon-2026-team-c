@@ -4,7 +4,7 @@ import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { $api } from '@/api/client';
-import { toApiErrorKind } from '@/api/errors';
+import { ApiError, toApiErrorKind } from '@/api/errors';
 import { CountStepper } from '@/components/ui/count-stepper';
 import { FormSelectRow, FormTextRow } from '@/components/ui/form-row';
 import { InfoField } from '@/components/ui/info-field';
@@ -38,6 +38,11 @@ const TOOLBAR_CUP = 'amount-grams-per-cup';
 
 /** 在庫を足せなかった理由（docs/frontend.md の「エラーと AI が使えないときの分岐」） */
 function createErrorMessage(error: unknown) {
+  // 在庫の API の業務上の 422 は detail が文字列で返り、toApiErrorKind では invalid に分けられない。
+  // 待っても直らないので、入力の誤りと同じ案内にする
+  if (error instanceof ApiError && error.status === 422) {
+    return '入力を確かめて、もう一度試してください';
+  }
   switch (toApiErrorKind(error)) {
     case 'network':
       return '通信できるところで、もう一度試してください';
@@ -92,8 +97,9 @@ export function AmountScreen() {
       { body: toNewLotRequest(teaId, input) },
       {
         onSuccess: () => {
-          flow.reset();
+          // 先に画面を閉じる。reset を先に呼ぶと、閉じる前の一瞬だけ茶葉が消えて「茶葉が選ばれていません」が出る
           router.dismissTo('/stock');
+          flow.reset();
         },
         onError: (error) => Alert.alert('登録できませんでした', createErrorMessage(error)),
       },

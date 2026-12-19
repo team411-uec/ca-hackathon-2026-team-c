@@ -71,6 +71,13 @@ describe('validateLotInput', () => {
     }
   });
 
+  it('桁が多すぎて無限大になる数は、内容量・1杯分とも受けない', () => {
+    const huge = '9'.repeat(400);
+    expect(validateLotInput({ ...leaf, totalG: huge }).totalG).toBeTruthy();
+    expect(validateLotInput({ ...leaf, gramsPerCup: huge }).gramsPerCup).toBeTruthy();
+    expect(remainingGramsPreview(huge, 60)).toBeNull();
+  });
+
   it('リーフの1杯分が空・0・数でないときはエラー', () => {
     for (const gramsPerCup of ['', '0', 'x']) {
       expect(validateLotInput({ ...leaf, gramsPerCup }).gramsPerCup).toBeTruthy();
