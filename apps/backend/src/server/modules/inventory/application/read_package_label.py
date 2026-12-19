@@ -4,7 +4,10 @@ from dataclasses import asdict
 from decimal import Decimal, InvalidOperation
 
 from server.modules.inventory.domain.package_label import PackageLabelDraft
-from server.modules.inventory.domain.photo_reading import InvalidPhotoReadingResponse
+from server.modules.inventory.domain.photo_reading import (
+    InvalidPhotoReadingResponse,
+    unwrap_code_fence,
+)
 from server.modules.inventory.ports import VisionReader
 
 _PACKAGE_LABEL_PROMPT = """+写真に写っている茶葉のパッケージに印刷された情報を読み取ってください。
@@ -57,7 +60,7 @@ async def read_package_label(
 
 def _parse_package_label(response: str) -> PackageLabelDraft:
     try:
-        fields = json.loads(response, parse_float=Decimal)
+        fields = json.loads(unwrap_code_fence(response), parse_float=Decimal)
     except (ValueError, InvalidOperation) as error:
         raise InvalidPackageLabelResponse("Package label response is not valid JSON") from error
 

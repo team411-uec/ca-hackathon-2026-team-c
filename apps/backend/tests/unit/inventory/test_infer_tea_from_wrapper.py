@@ -1,6 +1,7 @@
 import json
 from unittest.mock import AsyncMock
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -56,3 +57,21 @@ async def test_leaves_omitted_fields_unknown(fields):
     assert draft.name == fields.get("name")
     assert draft.maker == fields.get("maker")
     assert draft.flavor_name == fields.get("flavor_name")
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        '```json\n{"maker": "紅茶店"}\n```',
+        '```\n{"maker": "紅茶店"}\n```',
+    ],
+)
+async def test_reads_json_wrapped_in_code_fence(response):
+    # モデルが JSON をコードブロックで囲んでも、中の JSON を読む（issue #17）。
+    reader = AsyncMock()
+    reader.read.return_value = response
+
+    draft = await infer_tea_from_wrapper(b"wrapper-photo", vision_reader=reader)
+
+    assert draft.maker == "紅茶店"
+    assert draft.name is None

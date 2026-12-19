@@ -1,6 +1,9 @@
 import json
 
-from server.modules.inventory.domain.photo_reading import InvalidPhotoReadingResponse
+from server.modules.inventory.domain.photo_reading import (
+    InvalidPhotoReadingResponse,
+    unwrap_code_fence,
+)
 from server.modules.inventory.domain.wrapper_tea import WrapperTeaDraft
 from server.modules.inventory.ports import VisionReader
 
@@ -46,7 +49,7 @@ async def infer_tea_from_wrapper(photo: bytes, *, vision_reader: VisionReader) -
 
 def _parse_wrapper_tea(response: str) -> WrapperTeaDraft:
     try:
-        fields = json.loads(response)
+        fields = json.loads(unwrap_code_fence(response))
     except ValueError as error:
         raise InvalidWrapperTeaResponse("Wrapper tea response is not valid JSON") from error
 
