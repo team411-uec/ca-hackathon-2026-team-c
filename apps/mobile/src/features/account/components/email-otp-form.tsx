@@ -91,8 +91,12 @@ export function EmailOtpForm({ flow, confirmBeforeSend, onVerified }: Props) {
       setError('メールアドレスを確かめてください');
       return;
     }
-    if (!resend && confirmBeforeSend && !(await confirmBeforeSend())) return;
+    // 確認の Alert を開く前に止める。止めないと、素早く2回押したときに確認が2つ開く
     busy.current = true;
+    if (!resend && confirmBeforeSend && !(await confirmBeforeSend())) {
+      busy.current = false;
+      return;
+    }
     setSending(true);
     setError(undefined);
     try {

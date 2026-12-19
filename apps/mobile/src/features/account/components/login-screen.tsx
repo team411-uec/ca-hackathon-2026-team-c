@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Alert, ScrollView, Text } from 'react-native';
 
 import { useLots } from '@/features/inventory';
@@ -24,14 +25,14 @@ function confirmGuestStockLoss() {
 
 /**
  * メールアドレスでログイン（docs/screens.md）。確かめられると別のユーザーのセッションに入れ替わり、
- * AuthProvider がキャッシュを消して loading に戻す。この画面はそのまま閉じる
+ * AuthProvider がキャッシュを消して loading に戻す。確かめられたら、この画面は閉じる
  */
 export function LoginScreen() {
-  const { account, status } = useAuth();
+  const router = useRouter();
+  const { account } = useAuth();
   const lots = useLots();
-  // 好みの登録の前は在庫の画面に入れないので、在庫はない
-  const lotCount = status === 'ready' ? lots.data?.length : 0;
-  const warns = shouldWarnGuestStockLoss(account, lotCount);
+  // 好みの登録の前でも数える。在庫の数が分からないときは確かめる側にそろえる
+  const warns = shouldWarnGuestStockLoss(account, lots.data?.length);
 
   return (
     <ScrollView
@@ -44,7 +45,14 @@ export function LoginScreen() {
       <Text className="font-mincho text-body text-muted">
         登録したメールアドレスに、6桁の確認コードを送ります
       </Text>
-      <EmailOtpForm flow="login" confirmBeforeSend={warns ? confirmGuestStockLoss : undefined} />
+      <EmailOtpForm
+        flow="login"
+        confirmBeforeSend={warns ? confirmGuestStockLoss : undefined}
+        // 別のユーザーになると振り分けで閉じるが、同じユーザーのままのときは閉じないので、ここで閉じる
+        onVerified={() => {
+          if (router.canGoBack()) router.back();
+        }}
+      />
     </ScrollView>
   );
 }
