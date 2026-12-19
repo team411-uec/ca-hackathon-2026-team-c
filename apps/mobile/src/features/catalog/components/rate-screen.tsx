@@ -17,14 +17,18 @@ import { useTea } from '../hooks/use-tea';
 export function RateScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { teaId = '' } = useLocalSearchParams<{ teaId: string }>();
+  const { teaId = '', from } = useLocalSearchParams<{ teaId: string; from?: string }>();
   const tea = useTea(teaId);
   const [rating, setRating] = useState(0);
   const [memo, setMemo] = useState('');
 
   const save = () => {
     Alert.alert('（仮）保存しました', '評価はまだサーバーに送っていません', [
-      { text: 'OK', onPress: () => router.back() },
+      {
+        text: 'OK',
+        // 蒸らし完了から来たときは、タイマーの全画面ごと閉じてストックに戻る（docs/screens.md: 星評価 → ストック）
+        onPress: () => (from === 'timer' ? router.dismissTo('/stock') : router.back()),
+      },
     ]);
   };
 

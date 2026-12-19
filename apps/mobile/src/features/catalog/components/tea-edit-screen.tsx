@@ -34,6 +34,8 @@ const TASTE_FIELDS: { field: 'body' | 'astringency' | 'sweetness'; label: string
 /**
  * 茶葉情報の編集（docs/screens.md）。項目ごとに「自分用メモ」か「みんなの茶葉情報」かを選ぶ。口当たり・感想は自分用メモだけ。
  * TODO(#43, #44): 仮の画面。PATCH /teas/{tea_id} と PUT /teas/{tea_id}/notes がマージされたら、保存をつなぐ（いまは送らずに戻る）
+ * TODO(#43): 自分専用の茶葉（手入力で作った茶葉）は、保存先を選ばせず、その茶葉に直接保存する（docs/spec.md）。GET /teas/{tea_id} で自分専用かが分かったら、2択を隠して全項目を「みんなの情報」扱いにする
+ * TODO(#44): 「口当たり・感想」の初期値は、いまは空欄。つなぐときは、GET の自分用メモを初期値にする（空で上書きしない）
  */
 export function TeaEditScreen() {
   const router = useRouter();

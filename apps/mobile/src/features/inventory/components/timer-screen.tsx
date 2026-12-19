@@ -102,7 +102,10 @@ export function TimerScreen() {
             total={total}
             onBackToStock={backToStock}
             onRate={() =>
-              router.push({ pathname: '/teas/[teaId]/rate', params: { teaId: params.teaId } })
+              router.push({
+                pathname: '/teas/[teaId]/rate',
+                params: { teaId: params.teaId, from: 'timer' },
+              })
             }
           />
         ) : (
