@@ -1,6 +1,8 @@
 """catalog の api.py の register_shared_tea の統合テスト（issue #28）。
 
 カメラ登録の確定（inventory）が、同じトランザクションで catalog に共有の茶葉を作らせる入口。
+api.py は出口のアダプタを使えない（import-linter の層の決まり）ので、書き込み先の repository は
+呼び出し元（本番では main.py）が同じ接続で作って渡す。
 ローカルの Supabase を共有しているので、テストごとに rollback して何も残さない。
 """
 
@@ -42,6 +44,7 @@ def _run_in_rolled_back_transaction(
 
 def test_register_shared_tea_saves_tea_and_edits_from_draft(database_url: str) -> None:
     # 確定した値で共有の茶葉を作り、下書きから直した項目だけを tea_edits に残して ID を返す。
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
     from server.modules.catalog.api import register_shared_tea
 
     user = uuid4()
@@ -52,7 +55,7 @@ def test_register_shared_tea_saves_tea_and_edits_from_draft(database_url: str) -
     async def scenario(connection: Connection) -> None:
         await _insert_user(connection, user)
 
-        tea_id = await register_shared_tea(connection, user, fields, ai_draft)
+        tea_id = await register_shared_tea(user, fields, ai_draft, teas=PgTeaRepository(connection))
         cursor = await connection.execute(
             "SELECT owner_user_id, name, maker, pieces_per_package FROM public.teas WHERE id = %s",
             (tea_id,),
@@ -72,17 +75,21 @@ def test_register_shared_tea_saves_tea_and_edits_from_draft(database_url: str) -
 
 def test_register_shared_tea_without_users_row_raises_owner_not_found(database_url: str) -> None:
     # public.users の行がなければ、catalog の api.py が公開する TeaOwnerNotFound を送出する。
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
     from server.modules.catalog.api import TeaOwnerNotFound, register_shared_tea
 
     async def scenario(connection: Connection) -> None:
         with pytest.raises(TeaOwnerNotFound):
-            await register_shared_tea(connection, uuid4(), {"name": "ウバ", "form": "leaf"}, {})
+            await register_shared_tea(
+                uuid4(), {"name": "ウバ", "form": "leaf"}, {}, teas=PgTeaRepository(connection)
+            )
 
     _run_in_rolled_back_transaction(database_url, scenario)
 
 
 def test_register_shared_tea_kept_draft_writes_no_history(database_url: str) -> None:
     # 下書きのまま確定したら、tea_edits には何も書かない。
+    from server.modules.catalog.adapters.outbound.pg_tea_repository import PgTeaRepository
     from server.modules.catalog.api import register_shared_tea
 
     user = uuid4()
@@ -91,7 +98,9 @@ def test_register_shared_tea_kept_draft_writes_no_history(database_url: str) -> 
     async def scenario(connection: Connection) -> None:
         await _insert_user(connection, user)
 
-        tea_id = await register_shared_tea(connection, user, fields, dict(fields))
+        tea_id = await register_shared_tea(
+            user, fields, dict(fields), teas=PgTeaRepository(connection)
+        )
         cursor = await connection.execute(
             "SELECT count(*) FROM public.tea_edits WHERE tea_id = %s", (tea_id,)
         )
