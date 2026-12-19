@@ -146,7 +146,8 @@ export interface paths {
          * Confirm Registration Endpoint
          * @description 選んだ茶葉、または新しい共有の茶葉に在庫を作る。
          *
-         *     見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401。
+         *     見えない茶葉は 404、形態と合わない在庫の入力は 422、users の行がなければ 401、
+         *     新しい茶葉の JAN が登録済みの共有の茶葉と同じなら 409。
          */
         post: operations["confirm_registration_endpoint_v1_registrations_confirm_post"];
         delete?: never;
