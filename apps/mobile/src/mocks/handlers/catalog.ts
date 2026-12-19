@@ -10,7 +10,7 @@ let count = 0;
 function toTeaResponse(tea: MockTea) {
   return {
     id: tea.id,
-    owner_user_id: null,
+    owner_user_id: tea.ownerUserId ?? null,
     name: tea.name,
     form: tea.form,
     maker: tea.maker,
@@ -48,8 +48,11 @@ export const catalogHandlers: RequestHandler[] = [
   }),
 
   http.get('/v1/teas', ({ request, response }) => {
-    const q = new URL(request.url).searchParams.get('q')?.trim() ?? '';
-    const hits = mockTeas.filter((tea) => `${tea.name} ${tea.maker ?? ''}`.includes(q));
+    // 本物と同じく、大文字・小文字を区別せず、名前・メーカーで探す（本物はタグでも探すが、偽の茶葉にはタグがない）
+    const q = (new URL(request.url).searchParams.get('q') ?? '').trim().toLowerCase();
+    const hits = mockTeas.filter((tea) =>
+      `${tea.name} ${tea.maker ?? ''}`.toLowerCase().includes(q),
+    );
     return response(200).json(hits.map(toTeaResponse));
   }),
 
@@ -67,9 +70,10 @@ export const catalogHandlers: RequestHandler[] = [
       body: body.body ?? null,
       astringency: body.astringency ?? null,
       sweetness: body.sweetness ?? null,
+      ownerUserId: 'mock-user',
     };
     // 手入力で作った茶葉も、探す・詳細・淹れるで使えるように、偽の茶葉の一覧に足す（偽の API が動いている間だけ残る）
     mockTeas.push(tea);
-    return response(201).json({ ...toTeaResponse(tea), owner_user_id: 'mock-user' });
+    return response(201).json(toTeaResponse(tea));
   }),
 ];

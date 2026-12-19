@@ -46,7 +46,6 @@ flowchart TD
   draft --> amount
   add -- 探す --> search
   add -- 手入力 --> manual[手入力で新しい茶葉<br/>自分専用]
-  search -- 在庫に追加 --> amount
   search -- 詳しく見る --> detail
   search -- 見つからない --> manual
   detail -- ストックに追加 --> amount
