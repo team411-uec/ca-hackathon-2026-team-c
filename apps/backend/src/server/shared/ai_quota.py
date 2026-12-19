@@ -120,7 +120,10 @@ class AiQuota:
     async def consume(self, user_id: UUID, feature: AiFeature, today: date) -> QuotaDecision:
         """もう1回使えるかを判定し、ALLOWED なら1回分を記録して返す。
 
-        同時に呼ばれると、読んでから記録するまでの間に上限を1回ほど超えることがある。
+        記録はリクエストのトランザクションが commit されたときに確定する。AI の失敗を
+        例外にすると rollback で記録も消えるので、アダプタは失敗を戻り値で返す（backend.md）。
+        1日の上限は、保存先が同じ人・同じ機能・同じ日の判定を1本ずつにして守る。
+        月の上限は全ユーザーの合計なので、同時に AI を呼んでいる本数ぶん超えることがある。
         上限を無償枠の9割にしている余裕で吸収する。
         """
         start, end = month_bounds(today)

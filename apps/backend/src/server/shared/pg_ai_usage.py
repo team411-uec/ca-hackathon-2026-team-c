@@ -14,7 +14,17 @@ class PgAiUsageStore:
         self._connection = connection
 
     async def count_today(self, user_id: UUID, feature: str, day: date) -> int:
-        """その人がその日にその機能を使った回数を返す。記録がなければ 0。"""
+        """その人がその日にその機能を使った回数を返す。記録がなければ 0。
+
+        同じ人・同じ機能・同じ日の判定が同時に走らないよう、トランザクションが終わるまで
+        ロックを取ってから読む。記録はリクエストのトランザクションの commit で確定するので、
+        ロックがないと、AI の応答を待つ間に来た別のリクエストが増える前の回数を読み、
+        1日の上限を同時に送った本数ぶん超えてしまう。
+        """
+        await self._connection.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+            (f"ai_usage:{user_id}:{feature}:{day.isoformat()}",),
+        )
         cursor = await self._connection.execute(
             """
             SELECT count FROM public.ai_usage
