@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { $api } from '@/api/client';
 import { ApiError, toApiErrorKind } from '@/api/errors';
 import { CountStepper } from '@/components/ui/count-stepper';
+import { DateSelectRow } from '@/components/ui/date-select-row';
 import { FormSelectRow, FormTextRow } from '@/components/ui/form-row';
 import { InfoField } from '@/components/ui/info-field';
 import { KeyboardToolbar } from '@/components/ui/keyboard-toolbar';
@@ -197,9 +198,16 @@ export function AmountScreen() {
               </>
             )}
 
-            {/* TODO: Figma の「開封日（任意）」は、日付を選ぶ部品がまだなので出していない。在庫の編集（#37）と合わせて作る */}
+            <DateSelectRow
+              className="mt-3 border-t"
+              label="開封日（任意）"
+              value={input.openedOn}
+              onChange={(openedOn) => set('openedOn', openedOn)}
+              // 開封日は先の日付にならない
+              maximumDate={new Date()}
+            />
             <FormSelectRow
-              className="mt-3 border-t border-divider"
+              className="border-b border-divider"
               label="保存容器（任意）"
               value={container ? containerLabel(container) : undefined}
               placeholder="未設定"
