@@ -125,11 +125,18 @@ CI には抜け道を作らない。どうしても急ぐときは、リポジ�
 | AI が作業を終える前 | ○ | ○ | ○ | ○（test フェーズでは失敗を求める） |
 | コミット前（lefthook pre-commit） | ○（直して取り込む） | × | × | × |
 | push 前（lefthook pre-push） | × | ○ | ○ | ○ |
-| CI（PR・main） | ○ | ○ | ○ | ○（Hypothesis の試行回数を増やす。Supabase を起動して統合テストも流し、スキップがあれば失敗にする） |
+| CI（PR） | ○ | ○ | ○ | ○（Hypothesis の試行回数を増やす。Supabase を起動して統合テストも流し、スキップがあれば失敗にする） |
 
 - Hypothesis の試行回数は、手元で 50 回、CI で 300 回
   - `HYPOTHESIS_PROFILE=ci` で切り替える（`tests/conftest.py`）
 - テストが 0 件のときは、どこでも失敗扱いにする
+- CI は PR でだけ動く
+  - 動くのは、PR を出したとき・開き直したとき・push したとき・タイトルや説明やマージ先のブランチを変えたとき
+  - main にマージしたあとには動かない
+  - コンフリクトがある PR では、push しても動かない
+- CI の backend のジョブは、アプリの API の型が最新かも確かめる
+  - `apps/backend/scripts/export_openapi.py` と `apps/mobile` の `pnpm gen:api` を流し直し、`apps/mobile/src/api/` の `openapi.json`・`schema.gen.ts` が変わったら失敗にする（API を変えたのに書き出し直し忘れたとき）
+  - backend のジョブが動く PR（`apps/backend/**` か、この2つのファイルを変えた PR）だけで確かめる
 
 ## 型と lint の設定
 

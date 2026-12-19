@@ -1,0 +1,13 @@
+# 在庫切れのプッシュ通知を送る。team-c-stock-alerts.timer から起動する
+# リポジトリを /opt/team-c に置く前提（docs/deploy-oci.md）
+[Unit]
+Description=team-c: 在庫切れのプッシュ通知を送る
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/team-c/deploy/.env
+ExecStart=/opt/team-c/deploy/stock-alerts.sh
+# トークンを読むだけなので、使い捨ての権限のないユーザーで動かす
+DynamicUser=yes

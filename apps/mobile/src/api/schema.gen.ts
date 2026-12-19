@@ -38,10 +38,591 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Teas Endpoint
+         * @description 共有の茶葉と自分専用の茶葉を、名前・メーカー・タグで探す。q がなければ全件を名前順で返す。
+         */
+        get: operations["search_teas_endpoint_v1_teas_get"];
+        put?: never;
+        /**
+         * Create Tea Endpoint
+         * @description 手入力で自分専用の茶葉を作る。
+         *
+         *     public.users の行がまだない（GET /v1/me を呼ぶ前の）ユーザーには、
+         *     GET /v1/me と同じく 401 を返す。
+         */
+        post: operations["create_tea_endpoint_v1_teas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teas/{tea_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Tea Endpoint
+         * @description 茶葉の詳細。存在しない茶葉と他人の専用茶葉は区別せず 404 にする。
+         */
+        get: operations["show_tea_endpoint_v1_teas__tea_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Lots Endpoint
+         * @description 自分の飲み切っていない在庫の一覧を返す。
+         */
+        get: operations["list_lots_endpoint_v1_lots_get"];
+        put?: never;
+        /**
+         * Add Lot Endpoint
+         * @description 見える茶葉に在庫を追加する。見えない茶葉は 404、形態と合わない入力は 422。
+         */
+        post: operations["add_lot_endpoint_v1_lots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lots/{lot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Lot Endpoint
+         * @description 誤登録の在庫の行を消す。淹れた記録は残る。
+         */
+        delete: operations["delete_lot_endpoint_v1_lots__lot_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Lot Endpoint
+         * @description 自分の在庫を変更する。finished: true で飲み切り（行は残る）。
+         */
+        patch: operations["update_lot_endpoint_v1_lots__lot_id__patch"];
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Me Endpoint
+         * @description 認証済みユーザーの行を用意し、ユーザーIDを返す。
+         */
+        get: operations["get_me_endpoint_v1_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teas/{tea_id}/brews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Brew
+         * @description 杯数分の淹れた記録を追加して在庫を減らし、蒸らし時間・茶葉情報・tips を返す。
+         */
+        post: operations["post_brew_v1_teas__tea_id__brews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/brews/{brew_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Brew
+         * @description 淹れた記録を取り消して、減らした量を在庫に戻す。
+         */
+        delete: operations["delete_brew_v1_brews__brew_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tips/random": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tip
+         * @description 承認済みの tips を1件返す。承認済みが1件もなければ 404。
+         */
+        get: operations["get_tip_v1_tips_random_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        /**
+         * BrewRecordResponse
+         * @description 追加した淹れた記録。量はリーフなら g（consumed_g）、ティーバッグなら個数。
+         */
+        BrewRecordResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tea Id
+             * Format: uuid
+             */
+            tea_id: string;
+            /** Cups */
+            cups: number;
+            /**
+             * Brewed At
+             * Format: date-time
+             */
+            brewed_at: string;
+            /** Consumed G */
+            consumed_g: number | null;
+            /** Consumed Count */
+            consumed_count: number | null;
+        };
+        /**
+         * BrewRequest
+         * @description POST /teas/{tea_id}/brews の本文。
+         */
+        BrewRequest: {
+            /** Cups */
+            cups: number;
+        };
+        /**
+         * BrewResponse
+         * @description POST /teas/{tea_id}/brews の結果。lots は減らした在庫だけを、減らす順に入れる。
+         */
+        BrewResponse: {
+            brew: components["schemas"]["BrewRecordResponse"];
+            /** Lots */
+            lots: components["schemas"]["server__modules__inventory__adapters__inbound__brew_http__LotResponse"][];
+            /** Brew Time Sec */
+            brew_time_sec: number | null;
+            tea: components["schemas"]["BrewTeaResponse"];
+            tip: components["schemas"]["TipResponse"] | null;
+        };
+        /**
+         * BrewTeaResponse
+         * @description タイマーの下に出す茶葉の情報。
+         */
+        BrewTeaResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Maker */
+            maker: string | null;
+            /** Form */
+            form: string;
+            /** Flavor Name */
+            flavor_name: string | null;
+            /** Origin Country */
+            origin_country: string | null;
+            /** Origin Region */
+            origin_region: string | null;
+            /** Description */
+            description: string | null;
+        };
+        /**
+         * CancelResponse
+         * @description DELETE /brews/{brew_id} の結果。lots は戻したあとの在庫（在庫が消えていれば空）。
+         */
+        CancelResponse: {
+            /**
+             * Brew Id
+             * Format: uuid
+             */
+            brew_id: string;
+            /**
+             * Canceled At
+             * Format: date-time
+             */
+            canceled_at: string;
+            /** Lots */
+            lots: components["schemas"]["server__modules__inventory__adapters__inbound__brew_http__LotResponse"][];
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LotCreateBody
+         * @description POST /lots の本文。リーフは g の3項目、ティーバッグは個数を送る。
+         */
+        LotCreateBody: {
+            /**
+             * Tea Id
+             * Format: uuid
+             */
+            tea_id: string;
+            /**
+             * Count
+             * @description ティーバッグの個数
+             */
+            count?: number | null;
+            /**
+             * Total G
+             * @description リーフの全体量(g)
+             */
+            total_g?: number | string | null;
+            /**
+             * Remaining Ratio
+             * @description リーフの残りの割合（0〜1）
+             */
+            remaining_ratio?: number | string | null;
+            /**
+             * Grams Per Cup
+             * @description 1杯分の使用量(g)
+             */
+            grams_per_cup?: number | string | null;
+            /** Container */
+            container?: ("can" | "zip_bag" | "clip_bag" | "box" | "sachet") | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Opened On */
+            opened_on?: string | null;
+        };
+        /**
+         * LotPatchBody
+         * @description PATCH /lots/{lot_id} の本文。送った項目だけを変える。
+         *
+         *     container・opened_on は null を送ると未設定に戻す。ほかの項目の null は 422 にする。
+         */
+        LotPatchBody: {
+            /**
+             * Count
+             * @description ティーバッグの残りの個数
+             */
+            count?: number | null;
+            /**
+             * Remaining Ratio
+             * @description リーフの残りの割合（0〜1）
+             */
+            remaining_ratio?: number | string | null;
+            /**
+             * Grams Per Cup
+             * @description 1杯分の使用量(g)
+             */
+            grams_per_cup?: number | string | null;
+            /** Container */
+            container?: ("can" | "zip_bag" | "clip_bag" | "box" | "sachet") | null;
+            /** Opened On */
+            opened_on?: string | null;
+            /**
+             * Finished
+             * @description 飲み切ったら true（false は不可）
+             */
+            finished?: boolean | null;
+        };
+        /**
+         * MeResponse
+         * @description GET /me が返す、認証済みユーザーの最小プロフィール。
+         */
+        MeResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * NewTeaRequest
+         * @description POST /teas の本文。範囲は docs/er.md・マイグレーションの CHECK 制約に合わせる。
+         *
+         *     所有者はサーバーが決めるので受け取らない。知らない項目は 422 にする。
+         */
+        NewTeaRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "teabag" | "leaf";
+            /** Maker */
+            maker?: string | null;
+            /** Jan Code */
+            jan_code?: string | null;
+            /** Net Weight G */
+            net_weight_g?: number | null;
+            /** Pieces Per Package */
+            pieces_per_package?: number | null;
+            /** Flavor Type */
+            flavor_type?: ("flavoured" | "scented" | "none") | null;
+            /** Flavor Name */
+            flavor_name?: string | null;
+            /** Origin Country */
+            origin_country?: string | null;
+            /** Origin Region */
+            origin_region?: string | null;
+            /** Elevation M */
+            elevation_m?: number | null;
+            /** Liquor Color */
+            liquor_color?: string | null;
+            /** Mouthfeel */
+            mouthfeel?: string | null;
+            /** Rarity */
+            rarity?: number | null;
+            /** Body */
+            body?: number | null;
+            /** Astringency */
+            astringency?: number | null;
+            /** Sweetness */
+            sweetness?: number | null;
+            /** Seasonal Flush */
+            seasonal_flush?: string | null;
+            /** Has Tips */
+            has_tips?: boolean | null;
+            /** Caffeine Mg */
+            caffeine_mg?: number | null;
+            /** Brew Temp C */
+            brew_temp_c?: number | null;
+            /** Brew Time Sec */
+            brew_time_sec?: number | null;
+            /** Leaf G Per Cup */
+            leaf_g_per_cup?: number | null;
+            /** Recommended Styles */
+            recommended_styles?: string[];
+            /** Tags */
+            tags?: string[];
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * TeaResponse
+         * @description 茶葉1件（teas の値だけ。自分用メモ・出どころは重ねない）。owner_user_id が null なら共有。
+         */
+        TeaResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "teabag" | "leaf";
+            /** Maker */
+            maker: string | null;
+            /** Jan Code */
+            jan_code: string | null;
+            /** Net Weight G */
+            net_weight_g: number | null;
+            /** Pieces Per Package */
+            pieces_per_package: number | null;
+            /** Flavor Type */
+            flavor_type: ("flavoured" | "scented" | "none") | null;
+            /** Flavor Name */
+            flavor_name: string | null;
+            /** Origin Country */
+            origin_country: string | null;
+            /** Origin Region */
+            origin_region: string | null;
+            /** Elevation M */
+            elevation_m: number | null;
+            /** Liquor Color */
+            liquor_color: string | null;
+            /** Mouthfeel */
+            mouthfeel: string | null;
+            /** Rarity */
+            rarity: number | null;
+            /** Body */
+            body: number | null;
+            /** Astringency */
+            astringency: number | null;
+            /** Sweetness */
+            sweetness: number | null;
+            /** Seasonal Flush */
+            seasonal_flush: string | null;
+            /** Has Tips */
+            has_tips: boolean | null;
+            /** Caffeine Mg */
+            caffeine_mg: number | null;
+            /** Brew Temp C */
+            brew_temp_c: number | null;
+            /** Brew Time Sec */
+            brew_time_sec: number | null;
+            /** Leaf G Per Cup */
+            leaf_g_per_cup: number | null;
+            /** Recommended Styles */
+            recommended_styles: string[];
+            /** Tags */
+            tags: string[];
+            /** Description */
+            description: string | null;
+        };
+        /**
+         * TipResponse
+         * @description tips 1件。
+         */
+        TipResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Body */
+            body: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /**
+         * LotResponse
+         * @description 淹れる・取り消しで変わった在庫1件の、変わったあとの値。
+         */
+        server__modules__inventory__adapters__inbound__brew_http__LotResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Remaining G */
+            remaining_g: number | null;
+            /** Remaining Count */
+            remaining_count: number | null;
+            /** Opened On */
+            opened_on: string | null;
+        };
+        /**
+         * LotResponse
+         * @description 在庫1件。g の値は JSON の数値で返す。
+         */
+        server__modules__inventory__adapters__inbound__http__LotResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tea Id
+             * Format: uuid
+             */
+            tea_id: string;
+            /** Tea Name */
+            tea_name: string;
+            /** Form */
+            form: string;
+            /** Total G */
+            total_g: number | null;
+            /** Remaining G */
+            remaining_g: number | null;
+            /** Grams Per Cup */
+            grams_per_cup: number | null;
+            /** Remaining Cups */
+            remaining_cups: number | null;
+            /** Total Count */
+            total_count: number | null;
+            /** Remaining Count */
+            remaining_count: number | null;
+            /** Container */
+            container: string | null;
+            /** Purchased On */
+            purchased_on: string | null;
+            /** Opened On */
+            opened_on: string | null;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expected Empty On
+             * @description MVP では常に null
+             */
+            expected_empty_on?: string | null;
+            /**
+             * Deterioration Warning
+             * @description MVP では常に null
+             */
+            deterioration_warning?: string | null;
+        };
+    };
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -90,6 +671,324 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    search_teas_endpoint_v1_teas_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeaResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tea_endpoint_v1_teas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTeaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_tea_endpoint_v1_teas__tea_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tea_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeaResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lots_endpoint_v1_lots_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["server__modules__inventory__adapters__inbound__http__LotResponse"][];
+                };
+            };
+        };
+    };
+    add_lot_endpoint_v1_lots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotCreateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["server__modules__inventory__adapters__inbound__http__LotResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_lot_endpoint_v1_lots__lot_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_lot_endpoint_v1_lots__lot_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotPatchBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["server__modules__inventory__adapters__inbound__http__LotResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_endpoint_v1_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    post_brew_v1_teas__tea_id__brews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tea_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_brew_v1_brews__brew_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brew_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tip_v1_tips_random_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TipResponse"];
                 };
             };
         };

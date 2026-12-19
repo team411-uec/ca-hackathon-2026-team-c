@@ -1,0 +1,11 @@
+# 毎日1回、在庫切れのプッシュ通知を送る（docs/sequences.md の「6. 在庫切れのプッシュ通知」）
+[Unit]
+Description=team-c: 在庫切れのプッシュ通知を毎日1回送る
+
+[Timer]
+# 送る時刻は仮。VM の電源が切れていて逃したときは、起動後に1回送る
+OnCalendar=*-*-* 09:00:00 Asia/Tokyo
+Persistent=true
+
+[Install]
+WantedBy=timers.target
