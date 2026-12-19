@@ -16,6 +16,15 @@ class Settings(BaseSettings):
     )
 
 
+class RegistrationStorageSettings(BaseSettings):
+    """写真保存に使う Supabase の接続設定。"""
+
+    supabase_url: str = ""
+    supabase_service_role_key: SecretStr = SecretStr("")
+
+    model_config = Settings.model_config
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

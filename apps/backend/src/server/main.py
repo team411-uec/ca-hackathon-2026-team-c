@@ -4,13 +4,14 @@
 """
 
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from functools import partial
 
 from fastapi import APIRouter, FastAPI
 from httpx import AsyncClient
 from pydantic import SecretStr
 
+from server.config import RegistrationStorageSettings
 from server.modules.account.adapters.inbound import http as account_http
 from server.modules.account.ports import AccountAdapters
 from server.modules.catalog.adapters.inbound import http as catalog_http
@@ -229,9 +230,23 @@ async def check_database(connection: Db) -> dict[str, str]:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-    yield
-    await close_pool()
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """アプリの起動中だけ写真保存用の HTTP クライアントを保持する。"""
+    try:
+        async with AsyncExitStack() as resources:
+            storage = RegistrationStorageSettings()
+            if storage.supabase_url and storage.supabase_service_role_key.get_secret_value():
+                app.state.registration_save_photo = await resources.enter_async_context(
+                    open_registration_photo_saver(
+                        supabase_url=storage.supabase_url,
+                        service_role_key=storage.supabase_service_role_key,
+                        expires_in_seconds=300,
+                    )
+                )
+                resources.callback(delattr, app.state, "registration_save_photo")
+            yield
+    finally:
+        await close_pool()
 
 
 def create_app() -> FastAPI:
