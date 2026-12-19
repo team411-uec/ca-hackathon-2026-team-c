@@ -53,8 +53,10 @@ function ExpandedStock({
   const [editTime, setEditTime] = useState(false);
   const [cups, setCups] = useState(1);
   const seconds = edited ?? lot.steepSeconds;
-  // 淹れられるのは残りまで。残りが0でも1杯は選べるが、足りなければバックエンドが弾く
-  const maxCups = Math.max(1, Math.floor(lot.remainingCups));
+  // 淹れられるのは残りまで。残りが0でも1杯は選べるが、足りなければバックエンドが弾く。
+  // 残りが分からない（1杯分の使用量が未設定）ときは、淹れずに在庫の編集へ案内する
+  const unknown = lot.remainingCups === null;
+  const maxCups = Math.max(1, Math.floor(lot.remainingCups ?? 1));
 
   return (
     <View className="border-b border-ink px-6 pb-5 pt-5">
@@ -65,8 +67,13 @@ function ExpandedStock({
         maxCups={maxCups}
         onChangeCups={setCups}
         onBrew={() => onBrew?.(Math.min(cups, maxCups), edited)}
-        isBrewing={isBrewing || !onBrew}
+        isBrewing={isBrewing || !onBrew || unknown}
       />
+      {unknown && (
+        <Text className="mt-2 font-mincho text-note text-rust">
+          残りの量が分かりません。「在庫を編集」で1杯分の使用量を入れてください
+        </Text>
+      )}
       {editTime && (
         <View className="mt-4 items-center">
           <CountStepper
@@ -157,7 +164,7 @@ export function StockList({
                 <Button
                   className="-ml-3 mr-6"
                   subTitle={lot.name}
-                  title={`残り ${lot.remainingCups} ${lot.unit}`}
+                  title={`残り ${lot.remainingCups ?? '—'} ${lot.unit}`}
                   leftImage={lot.image}
                   showPicture
                   isStale={lot.deteriorated}

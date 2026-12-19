@@ -4,7 +4,8 @@ import { http } from '../http';
 import { findMockTea, mockTeas } from '../teas';
 
 // inventory の偽の応答。淹れる・取り消しでの増減は持たず、形だけを返す。
-// ただし POST /v1/lots で足した在庫は覚えていて、GET /v1/lots に出す（登録 → 詳細で見る、を偽の API でも確かめられるように）
+// ただし POST /v1/lots で足した在庫と、PATCH /v1/lots/{lot_id} での変更は覚えていて、GET /v1/lots に出す
+// （登録 → 詳細で見る、編集 → 一覧で見る、を偽の API でも確かめられるように）
 
 const tips = [
   '緑茶・烏龍茶・紅茶は\nすべて同じ植物から作られる',
@@ -38,38 +39,68 @@ type MockLot = {
 };
 /** POST /v1/lots で足した在庫 */
 const createdLots: MockLot[] = [];
+/** PATCH /v1/lots/{lot_id} で変えた項目（在庫の id ごと） */
+const patches = new Map<string, Partial<MockLot>>();
+
+/** 最初からある在庫（自分で作った茶葉には、最初は在庫がない。足した分だけ出る） */
+function baseLots(): MockLot[] {
+  return mockTeas
+    .filter((tea) => !tea.ownerUserId)
+    .map((tea, i): MockLot => {
+      const leaf = tea.form === 'leaf';
+      return {
+        id: `lot-${i + 1}`,
+        tea_id: tea.id,
+        tea_name: tea.name,
+        form: tea.form,
+        total_g: leaf ? 100 : null,
+        remaining_g: leaf ? 36 : null,
+        grams_per_cup: leaf ? 3 : null,
+        remaining_cups: leaf ? 12 : null,
+        total_count: leaf ? null : 20,
+        remaining_count: leaf ? null : 12,
+        container: leaf ? 'can' : 'box',
+        purchased_on: null,
+        opened_on: '2026-12-01',
+        finished: false,
+        created_at: '2026-12-01T00:00:00+09:00',
+        expected_empty_on: null,
+        deterioration_warning: null,
+      };
+    });
+}
+
+/** 変更を重ねた、いまの在庫（飲み切ったものは出さない） */
+function currentLots(): MockLot[] {
+  return [...baseLots(), ...createdLots]
+    .map((lot) => ({ ...lot, ...patches.get(lot.id) }))
+    .filter((lot) => !lot.finished);
+}
 
 export const inventoryHandlers: RequestHandler[] = [
-  http.get('/v1/lots', ({ response }) =>
-    response(200).json([
-      // 自分で作った茶葉には、最初は在庫がない（足した分だけ出る）
-      ...mockTeas
-        .filter((tea) => !tea.ownerUserId)
-        .map((tea, i): MockLot => {
-          const leaf = tea.form === 'leaf';
-          return {
-            id: `lot-${i + 1}`,
-            tea_id: tea.id,
-            tea_name: tea.name,
-            form: tea.form,
-            total_g: leaf ? 100 : null,
-            remaining_g: leaf ? 36 : null,
-            grams_per_cup: leaf ? 3 : null,
-            remaining_cups: leaf ? 12 : null,
-            total_count: leaf ? null : 20,
-            remaining_count: leaf ? null : 12,
-            container: leaf ? 'can' : 'box',
-            purchased_on: null,
-            opened_on: '2026-12-01',
-            finished: false,
-            created_at: '2026-12-01T00:00:00+09:00',
-            expected_empty_on: null,
-            deterioration_warning: null,
-          };
-        }),
-      ...createdLots,
-    ]),
-  ),
+  http.get('/v1/lots', ({ response }) => response(200).json(currentLots())),
+
+  http.patch('/v1/lots/{lot_id}', async ({ params, request, response }) => {
+    const lot = currentLots().find((entry) => entry.id === params.lot_id);
+    if (!lot) return response.untyped(new Response(null, { status: 404 }));
+    const body = await request.json();
+    // 送った項目だけを変える（送らなかった項目は変えない）。container・opened_on は null で未設定に戻る
+    const next: MockLot = { ...lot };
+    if (body.count != null) next.remaining_count = body.count;
+    if (body.container !== undefined) next.container = body.container;
+    if (body.opened_on !== undefined) next.opened_on = body.opened_on;
+    if (body.grams_per_cup != null) next.grams_per_cup = Number(body.grams_per_cup);
+    if (body.remaining_ratio != null && next.total_g != null) {
+      next.remaining_g = next.total_g * Number(body.remaining_ratio);
+    }
+    if (body.finished) next.finished = true;
+    // リーフは、残りの量か1杯分の使用量が変わったら、残り杯数を計算し直す
+    if (next.form === 'leaf' && next.remaining_g != null && next.grams_per_cup) {
+      next.remaining_cups = Math.floor(next.remaining_g / next.grams_per_cup);
+    }
+    patches.set(lot.id, next);
+    return response(200).json(next);
+  }),
 
   http.post('/v1/lots', async ({ request, response }) => {
     const body = await request.json();

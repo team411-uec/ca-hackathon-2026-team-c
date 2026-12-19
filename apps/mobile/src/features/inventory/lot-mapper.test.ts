@@ -1,4 +1,6 @@
-import { toLotPatch } from './lot-mapper';
+import type { components } from '@/api/schema.gen';
+
+import { toLotPatch, toStockItem } from './lot-mapper';
 import type { LotEditValues } from './logic/lot-editor';
 
 const leaf: LotEditValues = {
@@ -51,5 +53,44 @@ describe('toLotPatch', () => {
       storage: null,
     };
     expect(toLotPatch(unset, unset)).toEqual({});
+  });
+});
+
+type Lot =
+  components['schemas']['server__modules__inventory__adapters__inbound__http__LotResponse'];
+
+const baseLot: Lot = {
+  id: 'lot-1',
+  tea_id: 'tea-1',
+  tea_name: 'アールグレイ',
+  form: 'leaf',
+  total_g: 100,
+  remaining_g: 36,
+  grams_per_cup: 3,
+  remaining_cups: 12,
+  total_count: null,
+  remaining_count: null,
+  container: null,
+  purchased_on: null,
+  opened_on: null,
+  finished: false,
+  created_at: '2026-12-01T00:00:00+09:00',
+  expected_empty_on: null,
+  deterioration_warning: null,
+};
+
+describe('toStockItem', () => {
+  it('リーフは残り杯数、ティーバッグは残りの個数を出す', () => {
+    expect(toStockItem(baseLot)).toMatchObject({ remainingCups: 12, unit: '杯' });
+    expect(
+      toStockItem({ ...baseLot, form: 'tea_bag', remaining_cups: null, remaining_count: 8 }),
+    ).toMatchObject({ remainingCups: 8, unit: '個' });
+  });
+
+  it('1杯分の使用量が未設定で杯数が分からないときは、0 ではなく null にする', () => {
+    expect(toStockItem({ ...baseLot, grams_per_cup: null, remaining_cups: null })).toMatchObject({
+      remainingCups: null,
+      unit: '杯',
+    });
   });
 });

@@ -10,14 +10,15 @@ type LotPatch = components['schemas']['LotPatchBody'];
 
 export function toStockItem(lot: Lot): StockItem {
   const isBag = lot.remaining_count !== null;
-  const remaining = isBag ? (lot.remaining_count ?? 0) : (lot.remaining_cups ?? 0);
+  // リーフで1杯分の使用量が未設定だと remaining_cups は null。「分からない」を 0 杯にはしない
+  const remaining = isBag ? lot.remaining_count : lot.remaining_cups;
 
   return {
     id: lot.id,
     teaId: lot.tea_id,
     name: lot.tea_name,
     remainingCups: remaining,
-    capacity: lot.total_count ?? remaining,
+    capacity: lot.total_count ?? remaining ?? 0,
     unit: isBag ? '個' : '杯',
     deteriorated: Boolean(lot.deterioration_warning),
     // TODO: GET /v1/lots の応答に茶葉の蒸らし時間が入ったら、それを使う。

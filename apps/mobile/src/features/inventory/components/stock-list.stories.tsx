@@ -31,6 +31,13 @@ export const Expanded: Story = { args: { initialExpandedId: 'sample' } };
 /** 劣化注意のスタンプが付いたカードを開いたところ */
 export const ExpandedStale: Story = { args: { initialExpandedId: 'sample-2' } };
 export const Brewing: Story = { args: { initialExpandedId: 'sample', isBrewing: true } };
+/** 1杯分の使用量が未設定で、残り杯数が分からない在庫 */
+export const UnknownRemaining: Story = {
+  args: {
+    lots: [{ ...previewItems[0], remainingCups: null }, ...previewItems.slice(1)],
+    initialExpandedId: 'sample',
+  },
+};
 export const Empty: Story = { args: { lots: [] } };
 
 function EditFlow() {
