@@ -76,7 +76,7 @@ flowchart TD
 | 在庫の編集 | 個数・残りの割合スライダー・1杯分の使用量・保存容器・開封日 | `PATCH /lots/{lot_id}`、`DELETE /lots/{lot_id}` | 未 |
 | 抽出タイマー | 残り時間、一時停止、やり直し、Tips、茶葉の情報、取り消し | `GET /tips/random`、`DELETE /brews/{brew_id}` | あり（取り消しは未） |
 | 星評価 | 星3段階とメモ | `PUT /teas/{tea_id}/rating` | 未 |
-| 茶葉の詳細 | フレーバー・産地・特徴（AI推定かどうかの表示）、在庫、星評価、「ストックに追加」 | `GET /teas/{tea_id}` | 未 |
+| 茶葉の詳細 | フレーバー・産地・特徴（AI推定かどうかの表示）、在庫、星評価、「ストックに追加」 | `GET /teas/{tea_id}`、`GET /lots` | 未 |
 | 茶葉情報の編集 | 項目ごとに「自分用メモとして保存」か「みんなの茶葉情報を直す」を選ぶ。主観的な項目は自分用メモだけ | `PUT /teas/{tea_id}/notes`、`PATCH /teas/{tea_id}` | 未 |
 | 編集履歴 | （MVP外）共有の茶葉情報を誰がいつ何に変えたか、1つ前に戻す | `GET /teas/{tea_id}/edits`、`POST /teas/{tea_id}/edits/{edit_id}/revert` | MVP外（DB記録のみ） |
 | 新規追加 | カメラで登録（バーコード・パッケージ・個包装）、茶葉を探す、手入力するの3つの入口 | `POST /registrations/analyze` | あり（01/02を「カメラで登録」に統合し、02を「茶葉を探す」に変える） |

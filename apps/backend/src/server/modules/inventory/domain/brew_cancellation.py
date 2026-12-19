@@ -1,6 +1,6 @@
 """淹れた記録の消費量を元の在庫へ戻す。"""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from uuid import UUID
 
@@ -101,3 +101,37 @@ def _restore_stock[Amount: (int, Decimal)](
         balances[lot_id] += consumed
 
     return [BrewStock(lot_id=lot.lot_id, remaining=balances[lot.lot_id]) for lot in lots]
+
+
+def cap_stock_at_total[Amount: (int, Decimal)](
+    lots: Sequence[BrewStock[Amount]], totals: Mapping[UUID, Amount]
+) -> list[BrewStock[Amount]]:
+    """戻したあとの残量を、在庫ごとの全体量で頭打ちにする。
+
+    淹れたあとにスライダーで残量を直していると、取り消しで戻した量が全体量を
+    超えることがある。全体量を超える分は戻さない。
+
+    Parameters
+    ----------
+    lots : Sequence[BrewStock[Amount]]
+        戻したあとの在庫と残量。
+    totals : Mapping[UUID, Amount]
+        在庫IDごとの全体量。
+
+    Returns
+    -------
+    list[BrewStock[Amount]]
+        全体量を超えないようにした在庫と残量。順序は入力と同じ。
+
+    Raises
+    ------
+    ValueError
+        全体量が分からない在庫がある場合。
+    """
+    capped: list[BrewStock[Amount]] = []
+    for lot in lots:
+        if lot.lot_id not in totals:
+            raise ValueError("total of the stock lot is unknown")
+        remaining = min(lot.remaining, totals[lot.lot_id])
+        capped.append(BrewStock(lot_id=lot.lot_id, remaining=remaining))
+    return capped

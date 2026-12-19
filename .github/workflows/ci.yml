@@ -57,6 +57,9 @@ jobs:
               - '.github/workflows/ci.yml'
             backend:
               - 'apps/backend/**'
+              # アプリの API の型を手で直したり、コンフリクトの解消で崩したりしたときも、書き出しと比べる
+              - 'apps/mobile/src/api/openapi.json'
+              - 'apps/mobile/src/api/schema.gen.ts'
               # マイグレーションが変わると repository の SQL が壊れることがあるので、統合テストも流す
               - 'packages/supabase/**'
               - '.prototools'
@@ -127,9 +130,24 @@ jobs:
       - run: uv run ty check
       # モジュールの依存のルール（docs/backend.md）
       - run: uv run lint-imports
-      # 統合テスト（integration）のために、ローカルの Supabase を DB だけ起動する。マイグレーションもここで当たる
+      # Supabase CLI と openapi-typescript を使うため
       - run: pnpm install --frozen-lockfile
         working-directory: .
+      # API を変えたのに、アプリの API の型（openapi.json・schema.gen.ts）を書き出し直していなければ落とす
+      - name: Check API types are up to date
+        working-directory: .
+        run: |
+          (cd apps/backend && uv run python scripts/export_openapi.py)
+          (cd apps/mobile && pnpm gen:api)
+          # 消したファイルが作り直された（追跡されていない）場合も見つけるため、git diff ではなく git status で見る
+          changed=$(git status --porcelain -- apps/mobile/src/api/openapi.json apps/mobile/src/api/schema.gen.ts)
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            git diff -- apps/mobile/src/api/openapi.json apps/mobile/src/api/schema.gen.ts | head -50
+            echo "::error::アプリの API の型が古い。apps/backend で uv run python scripts/export_openapi.py、apps/mobile で pnpm gen:api を流してコミットする"
+            exit 1
+          fi
+      # 統合テスト（integration）のために、ローカルの Supabase を DB だけ起動する。マイグレーションもここで当たる
       - name: Start Supabase (DB only)
         working-directory: .
         run: pnpm exec supabase --workdir packages start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor

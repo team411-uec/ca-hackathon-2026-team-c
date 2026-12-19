@@ -11,6 +11,11 @@ export const CONTAINERS = [
 
 export type Container = (typeof CONTAINERS)[number]['value'];
 
+/** API から来た文字列が、決まった保存容器のどれかか */
+export function isContainer(value: string | null): value is Container {
+  return CONTAINERS.some((c) => c.value === value);
+}
+
 /** 保存容器の表示名。未設定なら「未設定」 */
 export function containerLabel(value: Container | null): string {
   return CONTAINERS.find((c) => c.value === value)?.label ?? '未設定';
